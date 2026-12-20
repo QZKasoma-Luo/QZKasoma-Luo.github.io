@@ -23,7 +23,7 @@ the QA gates are in place. Deployed through GitHub Actions → GitHub Pages.
   `scripts/axe.mjs`, `scripts/record-intro.mjs`.
 - Artwork scripts, run by hand and committed: `npm run scene`, `npm run og`, `npm run fonts`.
 - Lighthouse on the four home pages, gzip on: mobile 96–98 / 100 / 100 / 100, desktop
-  100 / 100 / 100 / 100. The desktop figure is from a machine without a GPU, which keeps the still.
+  100 / 100 / 100 / 100. The desktop figure is from a Mac with a GPU, where the live scene loads.
 - Opening animation videos: `docs/media/opening-desktop.webm`,
   `docs/media/opening-mobile.webm`.
 - GitHub Actions workflow builds and deploys; Pages source is GitHub Actions.
@@ -138,6 +138,8 @@ and are **not** used here; every picture on this site is drawn by the code in th
   then stop moving and draw one sharp frame.
 - Samplers are declared `highp`. Phones honour the default low precision, and a depth texture
   read at eleven bits covers flat faces with stripes.
+- The final pass writes premultiplied colour, so `rgb` must not exceed alpha. Safari wraps the
+  excess to blue; Chromium and Firefox clamp it and hide the mistake.
 
 ### Other parts
 

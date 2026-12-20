@@ -1,36 +1,36 @@
 {
   "chromium": {
     "desktop": {
-      "classes": "glass-blur glass-refract",
+      "classes": "",
       "theme": "light",
-      "navBackdrop": "blur(18px) saturate(1.55)",
-      "navBackground": "rgba(247, 245, 240, 0.56)",
+      "navBackdrop": "none",
+      "navBackground": "rgba(0, 0, 0, 0)",
       "scrollWidth": 1440,
       "innerWidth": 1440
     },
     "mobile": {
-      "classes": "glass-blur glass-refract",
+      "classes": "",
       "theme": "light",
-      "navBackdrop": "blur(18px) saturate(1.55)",
-      "navBackground": "rgba(247, 245, 240, 0.56)",
+      "navBackdrop": "none",
+      "navBackground": "rgba(0, 0, 0, 0)",
       "scrollWidth": 390,
       "innerWidth": 390
     }
   },
   "webkit": {
     "desktop": {
-      "classes": "glass-blur",
+      "classes": "",
       "theme": "light",
-      "navBackdrop": "blur(18px) saturate(1.55)",
-      "navBackground": "rgba(247, 245, 240, 0.56)",
+      "navBackdrop": "none",
+      "navBackground": "rgba(0, 0, 0, 0)",
       "scrollWidth": 1440,
       "innerWidth": 1440
     },
     "mobile": {
-      "classes": "glass-blur",
+      "classes": "",
       "theme": "light",
-      "navBackdrop": "blur(18px) saturate(1.55)",
-      "navBackground": "rgba(247, 245, 240, 0.56)",
+      "navBackdrop": "none",
+      "navBackground": "rgba(0, 0, 0, 0)",
       "scrollWidth": 390,
       "innerWidth": 390
     }
@@ -40,7 +40,7 @@
       "classes": "",
       "theme": "light",
       "navBackdrop": "none",
-      "navBackground": "rgba(247, 245, 240, 0.94)",
+      "navBackground": "rgba(0, 0, 0, 0)",
       "scrollWidth": 1440,
       "innerWidth": 1440
     },
@@ -48,7 +48,7 @@
       "classes": "",
       "theme": "light",
       "navBackdrop": "none",
-      "navBackground": "rgba(247, 245, 240, 0.94)",
+      "navBackground": "rgba(0, 0, 0, 0)",
       "scrollWidth": 390,
       "innerWidth": 390
     }

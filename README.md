@@ -340,6 +340,5 @@ INCLUDE_DRAFTS=1 npm run build
 npm run preview -- --host 127.0.0.1 --port 4322
 ```
 
-The current local baseline (with draft content included for QA) is 100 / 100 / 100 / 100
-on desktop and mobile. Screenshots and the three-browser check live under `docs/` as the
-rebuild progresses.
+The current baseline is in [PROJECT-GUIDE.md](PROJECT-GUIDE.md), section 8. Screenshots, the
+three-browser check, and the Lighthouse summary live under `docs/media/qa/`.

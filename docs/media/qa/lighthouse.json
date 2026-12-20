@@ -1,19 +1,19 @@
 {
-  "generatedAt": "2026-11-15T07:12:00.497Z",
+  "generatedAt": "2026-12-20T01:26:30.321Z",
   "runs": [
     {
       "page": "en home",
       "formFactor": "desktop",
       "scores": {
-        "performance": 0.87,
+        "performance": 1,
         "accessibility": 1,
         "bestPractices": 1,
         "seo": 1
       },
       "metrics": {
-        "fcp": "1.2 s",
-        "lcp": "1.2 s",
-        "tbt": "0 ms",
+        "fcp": "0.3 s",
+        "lcp": "0.6 s",
+        "tbt": "0 ms",
         "cls": "0"
       }
     },
@@ -21,15 +21,15 @@
       "page": "en home",
       "formFactor": "mobile",
       "scores": {
-        "performance": 0.99,
+        "performance": 0.98,
         "accessibility": 1,
         "bestPractices": 1,
         "seo": 1
       },
       "metrics": {
-        "fcp": "1.2 s",
-        "lcp": "1.2 s",
-        "tbt": "0 ms",
+        "fcp": "1.1 s",
+        "lcp": "2.5 s",
+        "tbt": "0 ms",
         "cls": "0"
       }
     },
@@ -37,15 +37,15 @@
       "page": "en research",
       "formFactor": "mobile",
       "scores": {
-        "performance": 0.99,
+        "performance": 1,
         "accessibility": 1,
         "bestPractices": 1,
         "seo": 1
       },
       "metrics": {
-        "fcp": "0.9 s",
-        "lcp": "0.9 s",
-        "tbt": "0 ms",
+        "fcp": "0.8 s",
+        "lcp": "0.8 s",
+        "tbt": "0 ms",
         "cls": "0"
       }
     },
@@ -53,15 +53,15 @@
       "page": "en projects",
       "formFactor": "mobile",
       "scores": {
-        "performance": 0.99,
+        "performance": 1,
         "accessibility": 1,
         "bestPractices": 1,
         "seo": 1
       },
       "metrics": {
-        "fcp": "0.9 s",
-        "lcp": "0.9 s",
-        "tbt": "0 ms",
+        "fcp": "0.9 s",
+        "lcp": "0.9 s",
+        "tbt": "0 ms",
         "cls": "0"
       }
     },
@@ -69,15 +69,15 @@
       "page": "en blog",
       "formFactor": "mobile",
       "scores": {
-        "performance": 0.99,
+        "performance": 1,
         "accessibility": 1,
         "bestPractices": 1,
         "seo": 1
       },
       "metrics": {
-        "fcp": "0.9 s",
-        "lcp": "0.9 s",
-        "tbt": "0 ms",
+        "fcp": "0.8 s",
+        "lcp": "0.8 s",
+        "tbt": "0 ms",
         "cls": "0"
       }
     },
@@ -85,31 +85,31 @@
       "page": "en feed",
       "formFactor": "mobile",
       "scores": {
-        "performance": 0.99,
+        "performance": 1,
         "accessibility": 1,
         "bestPractices": 1,
         "seo": 1
       },
       "metrics": {
-        "fcp": "0.9 s",
-        "lcp": "0.9 s",
-        "tbt": "0 ms",
-        "cls": "0"
+        "fcp": "0.8 s",
+        "lcp": "0.8 s",
+        "tbt": "0 ms",
+        "cls": "0.029"
       }
     },
     {
       "page": "zh home",
       "formFactor": "desktop",
       "scores": {
-        "performance": 0.87,
+        "performance": 1,
         "accessibility": 1,
         "bestPractices": 1,
         "seo": 1
       },
       "metrics": {
-        "fcp": "1.2 s",
-        "lcp": "1.2 s",
-        "tbt": "0 ms",
+        "fcp": "0.3 s",
+        "lcp": "0.7 s",
+        "tbt": "0 ms",
         "cls": "0"
       }
     },
@@ -117,15 +117,15 @@
       "page": "zh home",
       "formFactor": "mobile",
       "scores": {
-        "performance": 0.99,
+        "performance": 0.96,
         "accessibility": 1,
         "bestPractices": 1,
         "seo": 1
       },
       "metrics": {
-        "fcp": "1.2 s",
-        "lcp": "1.2 s",
-        "tbt": "0 ms",
+        "fcp": "1.1 s",
+        "lcp": "2.8 s",
+        "tbt": "0 ms",
         "cls": "0"
       }
     },
@@ -133,15 +133,15 @@
       "page": "ja home",
       "formFactor": "desktop",
       "scores": {
-        "performance": 0.87,
+        "performance": 1,
         "accessibility": 1,
         "bestPractices": 1,
         "seo": 1
       },
       "metrics": {
-        "fcp": "1.2 s",
-        "lcp": "1.2 s",
-        "tbt": "0 ms",
+        "fcp": "0.3 s",
+        "lcp": "0.7 s",
+        "tbt": "0 ms",
         "cls": "0"
       }
     },
@@ -149,15 +149,47 @@
       "page": "ja home",
       "formFactor": "mobile",
       "scores": {
-        "performance": 0.99,
+        "performance": 0.96,
         "accessibility": 1,
         "bestPractices": 1,
         "seo": 1
       },
       "metrics": {
-        "fcp": "1.2 s",
-        "lcp": "1.2 s",
-        "tbt": "0 ms",
+        "fcp": "1.1 s",
+        "lcp": "2.9 s",
+        "tbt": "0 ms",
+        "cls": "0"
+      }
+    },
+    {
+      "page": "ko home",
+      "formFactor": "desktop",
+      "scores": {
+        "performance": 1,
+        "accessibility": 1,
+        "bestPractices": 1,
+        "seo": 1
+      },
+      "metrics": {
+        "fcp": "0.3 s",
+        "lcp": "0.7 s",
+        "tbt": "0 ms",
+        "cls": "0"
+      }
+    },
+    {
+      "page": "ko home",
+      "formFactor": "mobile",
+      "scores": {
+        "performance": 0.97,
+        "accessibility": 1,
+        "bestPractices": 1,
+        "seo": 1
+      },
+      "metrics": {
+        "fcp": "1.1 s",
+        "lcp": "2.6 s",
+        "tbt": "0 ms",
         "cls": "0"
       }
     },
@@ -165,15 +197,15 @@
       "page": "zh blog",
       "formFactor": "mobile",
       "scores": {
-        "performance": 0.99,
+        "performance": 1,
         "accessibility": 1,
         "bestPractices": 1,
         "seo": 1
       },
       "metrics": {
-        "fcp": "0.9 s",
-        "lcp": "0.9 s",
-        "tbt": "0 ms",
+        "fcp": "0.8 s",
+        "lcp": "0.8 s",
+        "tbt": "0 ms",
         "cls": "0"
       }
     }

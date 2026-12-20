@@ -278,7 +278,8 @@ CI 不传 `DEEPSEEK_API_KEY`。如果新增英文内容没跑过本地 `npm run 
 1. 建模在 `src/scene/parts/`，地形在 `terrain.ts`，镜头在 `stage.ts`，画法在 `shaders.ts`；
 2. `npm run scene` 重新导出静帧（静帧和实时画面必须是同一个模型，否则切换时会跳）；
 3. `npm run build && npm run i18n:offline`，起本地服务后 `npm run og` 更新分享卡片；
-4. 着色器里的贴图采样要保持 `precision highp sampler2D`：手机默认低精度，深度图会在平面上画出假线。
+4. 着色器里的贴图采样要保持 `precision highp sampler2D`：手机默认低精度，深度图会在平面上画出假线；
+5. 最后一步输出是预乘透明度的颜色，`rgb` 不能大于 `alpha`，否则 Safari 会把光束画成蓝块。改完用 WebKit 看一眼“传感网络”站点和深色首屏。
 
 ### 加新页面
 
@@ -315,14 +316,15 @@ BASE_URL=http://127.0.0.1:4322/ node scripts/axe.mjs
 当前基线（2026-12-19，换新风格后）：
 
 - `npm run check`：0 errors / 0 warnings / 0 hints
-- 溢出：12 个页面 × 4 语言 × 6 种宽度（320–1440px），0 处
+- 溢出：12 个页面 × 4 语言 × 6 种宽度（320–1440px），0 处；三浏览器另查 5 个页面 × 4 语言 × 13 种宽度（320–1920px），连同标题栏重叠共 780 项，0 处
+- `qa:pages`：28 个页面 × 2 视口 × 3 浏览器，全过
 - axe：58 个页面/主题组合 clean
 - private：0 处；fonts:check：缺 0 字
 - intro：8/8；locale scroll：9/9；blog filter/search：24/24
-- links：169 条；外网的 LinkedIn、DOI、UCI 三条当时的环境连不上，需在本机复查
-- Safari 内核（WebKitGTK 2.52）：40 个页面 × 3 种宽度通过，3D、主题、转盘正常
-- **Firefox 还没跑**；`qa:browsers`、`qa:pages` 和 `docs/media/qa/` 里的截图、报告仍是旧风格，需在本机重跑
-- Lighthouse（服务器开 gzip，同 GitHub Pages）：四语首页手机 96–98/100/100/100（机器忙时会偶尔掉到 89，多测几次），桌面 100/100/100/100；不开压缩手机 93。桌面分数是在没有显卡、保持静帧的机器上测的，有显卡的机器请在本机补测
+- links：169 条，0 失败（LinkedIn 999 是反爬）
+- Chromium / Firefox / WebKit（本机，有显卡）：3D、主题、转盘、手机点站点都正常
+- Lighthouse（服务器开 gzip，同 GitHub Pages）：四语首页手机 96–98/100/100/100（机器忙时会偶尔掉到 89，多测几次），桌面 100/100/100/100；不开压缩手机 93。桌面在有显卡、会加载实时 3D 的 Mac 上测得
+- 结果文件：`docs/media/qa/lighthouse.json`、`docs/media/qa/three-browser-pages.json`、`docs/media/qa/report.json`
 
 Lighthouse 需要单独跑，命令示例：
 

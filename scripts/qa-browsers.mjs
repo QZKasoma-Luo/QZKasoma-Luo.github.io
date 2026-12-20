@@ -4,6 +4,9 @@ import { mkdir, writeFile } from 'node:fs/promises';
 const base = process.env.BASE_URL || 'http://127.0.0.1:4322/';
 const outDir = 'docs/media/qa';
 await mkdir(outDir, { recursive: true });
+// Firefox does not start when this folder is missing, and /tmp is emptied on restart.
+const ffHome = '/tmp/ffuser';
+await mkdir(ffHome, { recursive: true });
 
 const engines = { chromium, webkit, firefox };
 const report = {};
@@ -11,7 +14,7 @@ const report = {};
 for (const [name, engine] of Object.entries(engines)) {
   const launchOptions =
     name === 'firefox'
-      ? { env: { ...process.env, CFFIXED_USER_HOME: '/tmp/ffuser' } }
+      ? { env: { ...process.env, CFFIXED_USER_HOME: ffHome } }
       : {};
   const browser = await engine.launch(launchOptions);
   report[name] = {};
