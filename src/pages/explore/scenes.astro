@@ -1,0 +1,1095 @@
+---
+import Icon from '../../components/Icon.astro';
+import Rail from '../../explore/Rail.astro';
+import Record from '../../explore/Record.astro';
+import Stage from '../../explore/Stage.astro';
+import { LOOKS, PLACES } from '../../explore/scenes/places';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+const words: Record<string, { name: string; text: string; link: [string, string] }> = {
+  strait: {
+    name: 'The strait', link: ['Front page', '/'],
+    text: 'The shore from the front page, seen from a small boat. The buoy is sharp, the lighthouse is not. Tap the lighthouse.',
+  },
+  zhuhai: {
+    name: 'Zhuhai', link: ['Two coasts', '/explore/coasts/'],
+    text: 'The Fisher Girl holds up her pearl. Behind her stand the two shells of the opera house and the towers of the bridge.',
+  },
+  bridge: {
+    name: 'The bridge', link: ['The bridge', '/explore/bridge/'],
+    text: 'In the middle of the road, between Zhuhai and Hong Kong. Wait for the dark and keep the shutter open for four seconds.',
+  },
+  campus: {
+    name: 'Campus', link: ['Ring Road', '/explore/campus/'],
+    text: 'The Engineering and Computer Science Building at UVic. So little else is sharp that the campus looks like a toy.',
+  },
+  line: {
+    name: 'The line', link: ['Production line', '/explore/line/'],
+    text: 'Machines that place parts on circuit boards, at eye level. They do not stop for a picture.',
+  },
+  seabed: {
+    name: 'Sea floor', link: ['Sea network', '/explore/network/'],
+    text: 'Sensors that talk by sound. With the shutter open for some seconds, their messages become lines.',
+  },
+};
+const places = PLACES.map((p, i) => ({ ...p, ...words[p.id], n: String(i + 1).padStart(2, '0') }));
+const films = [['colour', 'Colour'], ['silver', 'Silver'], ['blueprint', 'Blueprint'], ['inks', 'Two inks']];
+const hole = Array.from({ length: 7 }, (_, i) => { const a = (i / 7) * Math.PI * 2 + 0.3; return `${(Math.cos(a) * 36).toFixed(1)},${(Math.sin(a) * 36).toFixed(1)}`; }).join(' ');
+// Which still lies on the stage: by place, by theme. On a phone the upright picture is cut from another part of it.
+const sheets = places.map(({ id, shift = 0 }, i) => {
+  const at = `.stage.finder${i ? `:has([value="${id}"]:checked)` : ''} .stage-view`, url = (look: string) => `--still:url(/explore/scenes-${id}-${look}.avif)`;
+  return `${at}{${url('day')};--shift:${shift}}html[data-theme="dark"] ${at}{${url('night')}}`;
+}).join('');
+const shown = (tail: string) => places.map((p) => `.finder:has([value="${p.id}"]:checked) [data-for="${p.id}"]`).join(',') + tail;
+---
+
+<BaseLayout title="Viewfinder — Qingze Luo" description="Every model on this site through one camera. Look around, pull the focus, keep the shutter open for some seconds, and save the picture." darkHead>
+  <style is:inline set:html={`${sheets}${shown('{visibility:visible}')}`}></style>
+  <Stage id="scenes" title="Viewfinder" split={['View', 'finder']} looks={LOOKS} still="scenes-strait" stills={places.map((p) => p.id)} themed night class="finder night">
+    <div slot="over" class="finder-over">
+      <canvas class="finder-iris" data-iris aria-hidden="true" hidden></canvas>
+      <div class="finder-names" aria-hidden="true" data-i18n-parts>
+        {places.map((p) => <p data-for={p.id}><span class="mono">{p.n}</span><b>{p.name}</b></p>)}
+      </div>
+      <div class="finder-shade" aria-hidden="true"></div>
+      <div class="finder-frame" data-frame aria-hidden="true"><canvas data-tape></canvas></div>
+      <div class="finder-spot" data-spot aria-hidden="true"><i></i><span class="mono" data-far data-i18n-skip hidden></span></div>
+      <div class="finder-keys needs-script" data-keys tabindex="0" role="application" aria-label="Camera. The arrow keys turn it, plus and minus change the lens, F focuses on the middle, Enter takes the picture."></div>
+      <button class="finder-back needs-script" type="button" data-back><Icon name="reset" /><span class="visually-hidden">Back to the first view</span></button>
+    </div>
+
+    <p class="stage-lead finder-lead">The models of this site through one camera. Drag to look around, tap what should be sharp, then press the round key.</p>
+
+    <div class="finder-notes" aria-live="polite">
+      {places.map((p) => (
+        <article class="finder-note" data-for={p.id}>
+          <h2 data-i18n-parts><span class="mono" data-i18n-skip>{p.n}</span> <span>{p.name}</span></h2>
+          <p>{p.text}</p>
+          <a class="more" href={p.link[1]}><span>{p.link[0]}</span><Icon name="next" /></a>
+        </article>
+      ))}
+    </div>
+
+    <div class="finder-release">
+      <button class="btn btn-solid" type="button" data-start hidden><span>Start the live view</span><Icon name="play" /></button>
+      <button class="shutter needs-script" type="button" data-release data-i18n-parts>
+        <svg viewBox="-50 -50 100 100" aria-hidden="true" focusable="false"><circle class="shutter-ring" r="46" /><circle class="shutter-run" r="46" pathLength="100" /><circle class="shutter-face" r="39" /><polygon class="shutter-hole" data-hole points={hole} /></svg>
+        <span><span class="when-off">Take the picture</span><span class="when-on">Close the shutter</span></span>
+      </button>
+      <a class="finder-last" href="#pictures" data-last hidden><img alt="" data-last-print /><span aria-live="polite">Pictures: <b class="mono" data-count>0</b></span></a>
+    </div>
+
+    <div class="finder-dials needs-script">
+      <label class="range"><span>Lens</span><output class="mono" data-i18n-skip></output><input type="range" min="0" max="100" step="1" value="45" data-dial="mm" /></label>
+      <label class="range"><span>Focus at</span><output class="mono" data-i18n-skip></output><input type="range" min="0" max="100" step="1" value="50" data-dial="focus" /></label>
+      <label class="range"><span>Aperture</span><output class="mono" data-i18n-skip></output><input type="range" min="0" max="7" step="1" value="3" data-dial="stop" /></label>
+      <label class="range"><span>Shutter</span><output class="mono" data-i18n-skip></output><input type="range" min="0" max="5" step="1" value="1" data-shutter /></label>
+      <label class="range"><span>Hour</span><output class="mono" data-i18n-skip></output><input type="range" min="0" max="1425" step="15" value="990" data-dial="hour" /></label>
+      <fieldset class="finder-films">
+        <legend>Film</legend>
+        {films.map(([id, name], i) => <label><input type="radio" name="film" value={id} checked={i === 0} /><i data-film={id} aria-hidden="true"></i><span>{name}</span></label>)}
+      </fieldset>
+    </div>
+
+    <fieldset class="finder-strip">
+      <legend class="visually-hidden">Place</legend>
+      {places.map((p, i) => (
+        <label>
+          <input type="radio" name="place" value={p.id} data-size={p.back.size} checked={i === 0} />
+          <i style={`--day:url(/explore/scenes-${p.id}-day-s.avif);--night:url(/explore/scenes-${p.id}-night-s.avif)`} aria-hidden="true"></i>
+          <span>{p.name}</span>
+        </label>
+      ))}
+    </fieldset>
+  </Stage>
+  <script is:inline>
+    // An address such as /explore/scenes/#bridge opens on that place.
+    (() => {
+      const id = location.hash.slice(1), key = /^[a-z]+$/.test(id) && document.querySelector(`.finder-strip [value="${id}"]`);
+      if (key) key.checked = true;
+    })();
+  </script>
+
+  <Rail here="scenes" />
+
+  <Record here="scenes" show={['campus', 'line', 'lab']} />
+
+  <section class="wrap roll" id="pictures" aria-labelledby="roll-title" tabindex="-1" hidden data-roll>
+    <div class="roll-head">
+      <h2 id="roll-title">Your pictures</h2>
+      <p>They stay in this tab. Close it and they are gone, unless you save them first.</p>
+    </div>
+    <ul data-prints>
+      <li class="print" data-print hidden>
+        <figure>
+          <img alt="" />
+          <figcaption><b></b><span class="mono" data-i18n-skip></span></figcaption>
+        </figure>
+        <div class="keys">
+          <button class="stage-key" type="button" data-save><span>Save</span><Icon name="resume" /></button>
+          <button class="stage-key" type="button" data-drop><span>Throw away</span><Icon name="close" /></button>
+        </div>
+      </li>
+    </ul>
+  </section>
+
+  <section class="wrap spots" aria-labelledby="spots-title">
+    <h2 id="spots-title">Six places to stand</h2>
+    <ul>
+      {places.map((p) => (
+        <li>
+          <i style={`--day:url(/explore/scenes-${p.id}-day-s.avif);--night:url(/explore/scenes-${p.id}-night-s.avif)`} aria-hidden="true"></i>
+          <h3>{p.name}</h3>
+          <a class="more" href={p.link[1]}><span>{p.link[0]}</span><Icon name="next" /></a>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section class="wrap facts">
+    <div>
+      <h2>How the lens works</h2>
+      <p>For every point of the picture the page knows how far away it is. Together with the lens, the aperture and the focus, this gives the size of the spot it leaves on the film. Its light is then spread over a spot of that size. The spots have seven corners because the lens has seven blades.</p>
+    </div>
+    <div>
+      <h2>What a slow shutter does</h2>
+      <p>While the shutter is open, the page adds up every frame it draws. What stands still stays as it is. A lamp that moves leaves a line, because it is much brighter than everything round it.</p>
+    </div>
+    <div>
+      <h2>What is simplified</h2>
+      <p>The models count as about a metre across, so little of them is sharp at once. The sun follows the path it has on the first day of spring at each place, but which way a model faces was chosen for the picture. And the film always gets the right amount of light, whatever you set.</p>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  import { launch, slider } from '../../explore/kit/player';
+  import type { Film } from '../../explore/scenes/lens';
+  import type { Camera, Dial, Picture } from '../../explore/scenes/live';
+
+  const stage = document.querySelector<HTMLElement>('.finder')!, host = stage.querySelector<HTMLElement>('[data-view]')!, canvas = host.querySelector<HTMLCanvasElement>('.stage-canvas')!;
+  const one = <T extends Element = HTMLElement>(q: string, from: ParentNode = stage) => from.querySelector<T>(q)!;
+  const strip = [...stage.querySelectorAll<HTMLInputElement>('.finder-strip input')], films = [...stage.querySelectorAll<HTMLInputElement>('.finder-films input')];
+  const lang = document.documentElement.lang || 'en', unit = (u: string, digits = 0, display: 'short' | 'narrow' = 'short') => new Intl.NumberFormat(lang, { style: 'unit', unit: u, unitDisplay: display, maximumFractionDigits: digits });
+  const mm = unit('millimeter'), cm = unit('centimeter'), m = unit('meter', 1), sec = unit('second', 1, 'narrow'), clock = new Intl.DateTimeFormat(lang, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'UTC' });
+
+  // ---- dials: what the sliders say and what they mean
+  const STOPS = [1.4, 2, 2.8, 4, 5.6, 8, 11, 16], TIMES = [1 / 250, 1 / 60, 1 / 8, 1, 4, 10], near = (list: number[], v: number) => list.reduce((best, x, i) => (Math.abs(Math.log(x / v)) < Math.abs(Math.log(list[best] / v)) ? i : best), 0);
+  const size = () => Number(strip.find((s) => s.checked)!.dataset.size), chosen = () => strip.find((s) => s.checked)!.value;
+  const say = {
+    mm: (v: number) => mm.format(v), stop: (v: number) => `f/${v}`, time: (s: number) => (s < 0.3 ? `1/${Math.round(1 / s)}` : sec.format(s)), hour: (h: number) => clock.format(h * 3.6e6),
+    focus: (d: number) => { const w = (d * size()) / 10; return d >= 90 ? '∞' : w < 100 ? cm.format(w) : m.format(w / 100); },
+  };
+  const codes: Record<Dial, { out(v: number): number; in(v: number): number; say(v: number): string }> = {
+    mm: { out: (v) => 20 * 5.25 ** (v / 100), in: (v) => (100 * Math.log(v / 20)) / Math.log(5.25), say: say.mm },
+    stop: { out: (v) => STOPS[v], in: (v) => near(STOPS, v), say: say.stop },
+    focus: { out: (v) => (v >= 100 ? 400 : 1.2 * 62 ** (v / 100)), in: (v) => (v >= 90 ? 100 : Math.max(0, Math.min(99, (100 * Math.log(v / 1.2)) / Math.log(62)))), say: say.focus },
+    hour: { out: (v) => v / 60, in: (v) => Math.round((v * 60) / 15) * 15, say: say.hour },
+  };
+  const keys = {} as Record<Dial, { set(v: number): void }>, far = one('[data-far]'), hole = one<SVGPolygonElement>('[data-hole]');
+  const look = (d: Dial, v: number) => {
+    if (d === 'focus') far.textContent = say.focus(v);
+    // The blades on the key stand like the ones in the lens.
+    if (d === 'stop') hole.style.transform = `rotate(${(Math.log2(v) * 9).toFixed(1)}deg) scale(${(1.4 / v * 0.86 + 0.14).toFixed(3)})`;
+  };
+  const release = one<HTMLButtonElement>('[data-release]'), run = one<SVGCircleElement>('.shutter-run');
+
+  const wake = launch<Camera>(host, async () => {
+    const { mount } = await import('../../explore/scenes/live');
+    const camera = await mount(host, canvas, chosen(), {
+      dial(d, v) {
+        keys[d].set(codes[d].in(v));
+        look(d, v);
+      },
+      open(part) {
+        release.setAttribute('aria-pressed', String(part !== null));
+        run.style.strokeDashoffset = String(100 - 100 * (part ?? 0));
+      },
+      picture: develop,
+    });
+    camera.shutter(TIMES[time.valueAsNumber]);
+    camera.film(films.find((f) => f.checked)!.value as Film);
+    return camera;
+  });
+  const tell = (run: (c: Camera) => void) => void wake().then((c) => c && run(c));
+
+  for (const input of stage.querySelectorAll<HTMLInputElement>('[data-dial]')) {
+    const d = input.dataset.dial as Dial, code = codes[d];
+    keys[d] = slider(input, (v) => {
+      look(d, code.out(v));
+      tell((c) => c.set(d, code.out(v)));
+    }, (v) => code.say(code.out(v)));
+  }
+  const time = one<HTMLInputElement>('[data-shutter]');
+  slider(time, (v) => tell((c) => c.shutter(TIMES[v])), (v) => say.time(TIMES[v]));
+  films.forEach((f) => f.addEventListener('change', () => tell((c) => c.film(f.value as Film))));
+  release.addEventListener('click', () => tell((c) => c.release()));
+  one('[data-back]').addEventListener('click', () => tell((c) => c.reset()));
+  const choose = () => {
+    history.replaceState(history.state, '', `#${chosen()}`);
+    tell((c) => c.go(chosen()));
+  };
+  strip.forEach((s) => s.addEventListener('change', choose));
+  window.addEventListener('hashchange', () => {
+    const s = strip.find((k) => k.value === location.hash.slice(1));
+    if (!s || s.checked) return;
+    s.checked = true;
+    choose();
+  });
+
+  // ---- the roll
+  const roll = document.querySelector<HTMLElement>('[data-roll]')!, prints = one('[data-prints]', roll), form = one('[data-print]', roll), last = one('[data-last]'), count = one('[data-count]');
+  const held: { li: HTMLElement; url: string }[] = [], whole = new Intl.NumberFormat(lang);
+  const tally = () => {
+    count.textContent = whole.format(held.length);
+    last.hidden = roll.hidden = !held.length;
+    if (held.length) one<HTMLImageElement>('[data-last-print]').src = held[0].url;
+  };
+  const drop = (li: HTMLElement) => {
+    const i = held.findIndex((h) => h.li === li);
+    if (i < 0) return;
+    URL.revokeObjectURL(held[i].url);
+    held.splice(i, 1);
+    li.remove();
+    tally();
+  };
+  async function develop(p: Picture) {
+    const blob = await new Promise<Blob | null>((done) => p.canvas.toBlob(done, 'image/jpeg', 0.93));
+    if (!blob) return;
+    const li = form.cloneNode(true) as HTMLElement, url = URL.createObjectURL(blob), img = one<HTMLImageElement>('img', li);
+    const name = strip.find((s) => s.value === p.place)!.closest('label')!.querySelector('span')!.textContent!, film = films.find((f) => f.value === p.film)!.closest('label')!.querySelector('span')!.textContent!;
+    const set = [say.mm(p.mm), say.stop(STOPS[near(STOPS, p.stop)]), say.time(p.seconds), say.hour(p.hour)].join('  '), upright = p.canvas.height > p.canvas.width;
+    Object.assign(img, { src: url, width: p.canvas.width, height: p.canvas.height, alt: `${name}, ${film}` });
+    one('figcaption b', li).textContent = name;
+    one('figcaption span', li).textContent = set;
+    li.removeAttribute('data-print');
+    li.classList.toggle('is-upright', upright);
+    li.hidden = false;
+    one('[data-drop]', li).addEventListener('click', () => drop(li));
+    one('[data-save]', li).addEventListener('click', async () => {
+      // A print for keeping: white border, name and settings below the picture.
+      const { width: w, height: h } = p.canvas, b = Math.round(Math.max(w, h) * 0.036), foot = Math.round(b * 2.5), out = Object.assign(document.createElement('canvas'), { width: w + 2 * b, height: h + b + foot }), pen = out.getContext('2d')!;
+      await Promise.all([document.fonts.load('800 30px Anybody'), document.fonts.load('500 20px "Martian Mono"')]);
+      pen.fillStyle = '#fbfbf9';
+      pen.fillRect(0, 0, out.width, out.height);
+      pen.drawImage(p.canvas, b, b);
+      pen.fillStyle = '#171819';
+      pen.textBaseline = 'middle';
+      const faces = getComputedStyle(document.documentElement), y = h + b + foot / 2;
+      pen.font = `800 ${Math.round(b * 0.62)}px ${faces.getPropertyValue('--font-display')}`;
+      pen.fillText(name, b, y);
+      const long = pen.measureText(name).width;
+      pen.font = `500 ${Math.round(b * 0.36)}px ${faces.getPropertyValue('--font-mono')}`;
+      pen.textAlign = 'right';
+      pen.fillText(set, b + w, upright ? y - b * 0.32 : y, w - long - b);
+      const sheet = await new Promise<Blob | null>((done) => out.toBlob(done, 'image/jpeg', 0.94));
+      if (!sheet) return;
+      const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(sheet), download: `viewfinder-${p.place}-${say.hour(p.hour).replace(/\D/g, '')}.jpg` });
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 4000);
+    });
+    prints.prepend(li);
+    held.unshift({ li, url });
+    if (held.length > 24) drop(held[24].li);
+    tally();
+  }
+</script>
+
+<style is:global>
+  .finder {
+    --gutter: max(var(--edge), (100vw - var(--wrap)) / 2);
+    --tallness: clamp(600px, 100svh, 1060px);
+    --side: clamp(280px, 26vw, 430px);
+    --dials: 78px;
+    --strip: 98px;
+    --gap: 12px;
+    --roof: calc(var(--head) + 10px);
+    --floor: clamp(14px, 2.6vh, 26px);
+    /* What is left for the picture, and with it the pixels to a millimetre of film */
+    --room-w: calc(100vw - 2 * var(--gutter) - var(--side) - clamp(24px, 3vw, 48px));
+    --room-h: calc(var(--tallness) - var(--roof) - var(--dials) - var(--strip) - var(--floor));
+    --film: min(var(--room-w) / 36, var(--room-h) / 24);
+    --dim: 11 15 18;
+  }
+  .finder .stage-view {
+    --u: var(--film);
+    --cx: calc(100cqw - var(--gutter) - var(--room-w) / 2);
+    --cy: calc(var(--roof) + var(--room-h) / 2);
+    --half-w: calc(18 * var(--u));
+    --half-h: calc(12 * var(--u));
+    --mid: var(--cx);
+    background: #10161a;
+  }
+  .finder-over,
+  .finder-iris {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  /* Outside the picture there is more to see, only darker. The words stand on it. */
+  .finder-shade {
+    position: absolute;
+    inset: 0;
+    --l: calc(var(--mid) - var(--half-w));
+    --r: calc(var(--mid) + var(--half-w));
+    --t: calc(var(--cy) - var(--half-h));
+    --b: calc(var(--cy) + var(--half-h));
+    background:
+      linear-gradient(90deg, rgb(var(--dim) / 0.62), transparent calc(var(--l) * 1.08)),
+      linear-gradient(rgb(var(--dim) / 0.5), transparent 130px),
+      rgb(var(--dim) / 0.6);
+    clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, var(--l) var(--t), var(--r) var(--t), var(--r) var(--b), var(--l) var(--b), var(--l) var(--t));
+  }
+  .finder-frame,
+  .finder-keys {
+    position: absolute;
+    left: calc(var(--mid) - var(--half-w));
+    top: calc(var(--cy) - var(--half-h));
+    width: calc(2 * var(--half-w));
+    height: calc(2 * var(--half-h));
+  }
+  /* Four corners and a small cross */
+  .finder-frame {
+    --c: linear-gradient(#fff 0 0);
+    --long: clamp(16px, 2.2vw, 34px);
+    background:
+      var(--c) 0 0 / var(--long) 2px, var(--c) 0 0 / 2px var(--long),
+      var(--c) 100% 0 / var(--long) 2px, var(--c) 100% 0 / 2px var(--long),
+      var(--c) 0 100% / var(--long) 2px, var(--c) 0 100% / 2px var(--long),
+      var(--c) 100% 100% / var(--long) 2px, var(--c) 100% 100% / 2px var(--long),
+      linear-gradient(rgb(255 255 255 / 0.7) 0 0) 50% 50% / 15px 1px, linear-gradient(rgb(255 255 255 / 0.7) 0 0) 50% 50% / 1px 15px;
+    background-repeat: no-repeat;
+    filter: drop-shadow(0 0 1px rgb(var(--dim) / 0.55));
+  }
+  .finder-frame canvas {
+    position: absolute;
+    left: 50%;
+    top: 12px;
+    width: min(62%, 460px);
+    height: 26px;
+    translate: -50%;
+  }
+  .finder-frame::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 5px;
+    border: 4px solid transparent;
+    border-top: 6px solid var(--signal);
+    border-bottom: 0;
+    translate: -50%;
+    opacity: 0;
+  }
+  .is-live .finder-frame::after {
+    opacity: 1;
+  }
+  .finder-keys {
+    pointer-events: auto;
+    outline-offset: 5px;
+  }
+  .finder .stage-view:not(.is-live) :is(.finder-keys, .finder-back) {
+    display: none;
+  }
+  /* Everything back to how the place was set up */
+  .finder-back {
+    position: absolute;
+    left: calc(var(--mid) + var(--half-w) - 58px);
+    top: calc(var(--cy) + var(--half-h) - 58px);
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    background: rgb(var(--dim) / 0.66);
+    color: #fff;
+    cursor: pointer;
+    pointer-events: auto;
+  }
+  .finder-back svg {
+    width: 20px;
+    height: 20px;
+  }
+  .finder-back:hover {
+    background: var(--signal);
+    color: var(--on-signal);
+  }
+  /* Focus: two brackets that close in on the point, and how far away it is */
+  .finder-spot {
+    position: absolute;
+    left: 0;
+    top: 0;
+    opacity: 0;
+  }
+  .finder-spot i {
+    position: absolute;
+    inset: -23px;
+    --c: linear-gradient(var(--signal) 0 0);
+    background:
+      var(--c) 0 0 / 13px 2px, var(--c) 0 0 / 2px 13px, var(--c) 100% 0 / 13px 2px, var(--c) 100% 0 / 2px 13px,
+      var(--c) 0 100% / 13px 2px, var(--c) 0 100% / 2px 13px, var(--c) 100% 100% / 13px 2px, var(--c) 100% 100% / 2px 13px;
+    background-repeat: no-repeat;
+  }
+  .finder-spot span {
+    position: absolute;
+    left: 31px;
+    top: -10px;
+    padding: 1px 6px;
+    background: rgb(var(--dim) / 0.82);
+    color: #fff;
+    white-space: nowrap;
+  }
+  .finder-spot.is-on {
+    animation: spot 1.7s var(--ease) both;
+  }
+  .finder-spot.is-on i {
+    animation: spot-close 0.35s var(--ease) both;
+  }
+  @keyframes spot {
+    0%, 70% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+  @keyframes spot-close {
+    from { scale: 1.7; }
+  }
+  /* While the blades are shut: where the camera goes next */
+  .finder-names p {
+    position: absolute;
+    left: var(--mid);
+    top: var(--cy);
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    margin: 0;
+    translate: -50% -50%;
+    color: #f1f4f5;
+    font-family: var(--font-display);
+    font-size: clamp(1.4rem, 2.6vw, 2.5rem);
+    font-weight: 850;
+    font-stretch: 130%;
+    letter-spacing: -0.02em;
+    line-height: 1;
+    white-space: nowrap;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.14s;
+  }
+  .finder-names p .mono {
+    color: var(--signal);
+    font-size: 0.8125rem;
+  }
+  .is-dark .finder-names p {
+    opacity: 1;
+  }
+
+  .finder .stage-front {
+    --room: calc(var(--room-h) + var(--gap));
+    grid-template: "title ." auto "lead ." auto ". ." minmax(6px, 1fr) "notes ." auto "release dials" var(--dials) "release strip" var(--strip) / var(--side) minmax(0, 1fr);
+    column-gap: clamp(24px, 3vw, 48px);
+    row-gap: 0;
+    min-height: var(--tallness);
+    padding-block: calc(var(--head) + clamp(6px, 1.6vh, 22px)) var(--floor);
+  }
+  .finder .stage-title {
+    grid-area: title;
+  }
+  .finder .stage h1,
+  .finder h1 {
+    font-size: clamp(2.3rem, min(5vw, 9.4vh), 5.4rem);
+    font-stretch: 130%;
+  }
+  html:is([lang="zh-Hans"], [lang="ja"], [lang="ko"]) .finder h1 {
+    font-size: clamp(2.3rem, min(4.6vw, 8.6vh), 4.8rem);
+  }
+  /* Six letters that should stay on one line beside the picture. */
+  @media (min-width: 901px) {
+    html[lang="ja"] .finder h1 {
+      font-size: clamp(1.9rem, min(3.9vw, 8.6vh), 4.2rem);
+      white-space: nowrap;
+    }
+  }
+  .finder-lead {
+    grid-area: lead;
+    margin-top: clamp(8px, 1.7vh, 18px);
+  }
+  .finder-notes {
+    grid-area: notes;
+    display: grid;
+    align-items: end;
+    margin-bottom: clamp(8px, 1.8vh, 20px);
+  }
+  .finder-note {
+    grid-area: 1 / 1;
+    visibility: hidden;
+  }
+  .finder-note h2 {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin: 0 0 6px;
+    font-size: clamp(1.2rem, 1.7vw, 1.6rem);
+    font-weight: 840;
+    font-stretch: 118%;
+    letter-spacing: -0.01em;
+    line-height: 1.1;
+  }
+  .finder-note h2 .mono {
+    color: var(--signal);
+  }
+  .finder-note p {
+    margin: 0;
+    max-width: 44ch;
+    color: var(--ink-soft);
+    font-size: 0.97rem;
+    line-height: 1.5;
+  }
+  .finder .more,
+  .spots .more {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 34px;
+    font-family: var(--font-display);
+    font-size: 0.9375rem;
+    font-weight: 740;
+    text-decoration: none;
+  }
+  .finder .more span,
+  .spots .more span {
+    box-shadow: 0 1.5px 0 currentColor;
+  }
+  .finder .more svg,
+  .spots .more svg {
+    width: 14px;
+    height: 14px;
+  }
+  .finder .more:hover span,
+  .spots .more:hover span {
+    background: var(--signal);
+    color: var(--on-signal);
+  }
+
+  /* The round key: a ring that fills while the shutter is open, seven blades in the middle */
+  .finder-release {
+    grid-area: release;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 14px 18px;
+    margin-top: var(--gap);
+  }
+  /* Next to the start key there is no room for the name of the round one. */
+  .finder-release .btn {
+    gap: 12px;
+    padding-inline: 16px;
+    white-space: nowrap;
+  }
+  .finder-release > .btn:not([hidden]) + .shutter > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .shutter {
+    display: inline-flex;
+    align-items: center;
+    gap: 16px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: 1.0625rem;
+    font-weight: 780;
+    line-height: 1.2;
+    text-align: left;
+    cursor: pointer;
+  }
+  .shutter > span {
+    max-width: 8em;
+  }
+  .shutter svg {
+    flex: none;
+    width: clamp(84px, 13.4vh, 124px);
+    aspect-ratio: 1;
+  }
+  .shutter circle {
+    fill: none;
+  }
+  .shutter .shutter-ring {
+    stroke: rgb(255 255 255 / 0.9);
+    stroke-width: 3;
+  }
+  .shutter .shutter-run {
+    stroke: var(--coral);
+    stroke-width: 6;
+    stroke-dasharray: 100;
+    stroke-dashoffset: 100;
+    rotate: -90deg;
+  }
+  .shutter .shutter-face {
+    fill: var(--signal);
+    transition: scale 0.2s var(--ease);
+  }
+  .shutter .shutter-hole {
+    fill: var(--on-signal);
+    transition: transform 0.3s var(--ease);
+  }
+  .shutter:hover .shutter-face {
+    scale: 1.05;
+  }
+  .shutter:active svg {
+    scale: 0.96;
+  }
+  .shutter[aria-pressed="true"] .shutter-face {
+    fill: var(--coral);
+  }
+  .shutter:focus-visible {
+    outline-offset: 6px;
+  }
+  .shutter .when-on,
+  .shutter[aria-pressed="true"] .when-off {
+    display: none;
+  }
+  .shutter[aria-pressed="true"] .when-on {
+    display: inline;
+  }
+  .is-loading .shutter svg {
+    animation: turn 2.4s linear infinite;
+  }
+  .finder-last {
+    display: grid;
+    justify-items: start;
+    gap: 5px;
+    font-family: var(--font-display);
+    font-size: 0.875rem;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .finder-last img {
+    width: auto;
+    height: clamp(50px, 8.6vh, 76px);
+    max-width: 124px;
+    object-fit: cover;
+    border: 3px solid #fbfbf9;
+    rotate: -2.5deg;
+  }
+  .finder-last:hover span {
+    background: var(--signal);
+    color: var(--on-signal);
+  }
+
+  .finder-dials {
+    grid-area: dials;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) minmax(118px, 1.1fr);
+    margin-top: var(--gap);
+    background: rgb(var(--dim) / 0.74);
+  }
+  .finder-dials > * {
+    min-width: 0;
+    margin: 0;
+    padding: 6px clamp(8px, 1vw, 16px) 2px;
+    border: 0;
+    border-left: 1px solid var(--line);
+  }
+  .finder-dials > :first-child {
+    border-left: 0;
+  }
+  .finder-dials .range {
+    grid-template: "name value" auto "slide slide" auto / auto minmax(0, 1fr);
+    gap: 0 8px;
+    font-size: 0.8125rem;
+  }
+  .finder-dials .range output {
+    overflow: hidden;
+    font-size: 0.75rem;
+    text-align: right;
+  }
+  .finder-dials .range input {
+    grid-area: slide;
+    height: 34px;
+  }
+  .finder-films {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    align-content: start;
+  }
+  .finder-films legend {
+    float: left;
+    grid-column: 1 / -1;
+    padding: 0;
+    font-family: var(--font-display);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    line-height: 1.5;
+  }
+  .finder-films label {
+    position: relative;
+    display: grid;
+    place-items: center;
+    height: 34px;
+    cursor: pointer;
+  }
+  .finder-films input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .finder-films i {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    box-shadow: 0 0 0 1.5px rgb(var(--dim)), 0 0 0 2.5px rgb(255 255 255 / 0.55);
+  }
+  .finder-films [data-film="colour"] { background: conic-gradient(#7fb4cf 0 33%, #ffef00 0 66%, #ff5a3c 0); }
+  .finder-films [data-film="silver"] { background: linear-gradient(90deg, #0e1012 33%, #8b9195 33% 66%, #f3f2ee 66%); }
+  .finder-films [data-film="blueprint"] { background: linear-gradient(135deg, #eaf2f4 33%, #2a6ca5 33% 66%, #0a2346 66%); }
+  .finder-films [data-film="inks"] { background: radial-gradient(circle at 36% 40%, #ff5c38 0 34%, transparent 36%), radial-gradient(circle at 66% 62%, #163c6e 0 30%, transparent 32%), #f3f1e8; }
+  .finder-films :checked + i,
+  .finder-films label:hover i {
+    box-shadow: 0 0 0 1.5px rgb(var(--dim)), 0 0 0 4px var(--signal);
+  }
+  .finder-films :focus-visible + i {
+    outline: 2px solid #fff;
+    outline-offset: 6px;
+  }
+  /* The name of the chosen film stands next to the word, like a reading. The others are read aloud only. */
+  .finder-films label span {
+    position: absolute;
+    white-space: nowrap;
+  }
+  .finder-films label:not(:has(:checked)) span {
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .finder-films {
+    position: relative;
+  }
+  .finder-films label:has(:checked) {
+    position: static;
+  }
+  .finder-films label:has(:checked) span {
+    right: clamp(8px, 1vw, 16px);
+    top: 6px;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.6;
+  }
+
+  /* A strip of film */
+  .finder-strip {
+    --hole: repeating-linear-gradient(90deg, transparent 0 5px, #dfe6e8 5px 12px, transparent 12px 17px);
+    grid-area: strip;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 8px;
+    min-width: 0;
+    margin: var(--gap) 0 0;
+    padding: 14px 8px;
+    border: 0;
+    background: var(--hole) 0 4px / 17px 5px repeat-x, var(--hole) 0 calc(100% - 4px) / 17px 5px repeat-x, #07090b;
+  }
+  .finder-strip label {
+    position: relative;
+    display: block;
+    min-height: 0;
+    cursor: pointer;
+  }
+  .finder-strip input {
+    position: absolute;
+    z-index: 2;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .finder-strip i {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(transparent 42%, rgb(7 9 11 / 0.82)), var(--day) center / cover;
+    transition: box-shadow 0.15s;
+  }
+  html[data-theme="dark"] .finder-strip i {
+    background-image: linear-gradient(transparent 42%, rgb(7 9 11 / 0.82)), var(--night);
+  }
+  .finder-strip span {
+    position: absolute;
+    left: 7px;
+    right: 4px;
+    bottom: 4px;
+    overflow: hidden;
+    color: #fff;
+    font-family: var(--font-display);
+    font-size: 0.78125rem;
+    font-weight: 740;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .finder-strip label:hover i,
+  .finder-strip :checked ~ i {
+    box-shadow: 0 0 0 3px var(--signal);
+  }
+  .finder-strip :checked ~ span {
+    left: 0;
+    right: auto;
+    bottom: 0;
+    padding: 1px 7px 2px;
+    background: var(--signal);
+    color: var(--on-signal);
+  }
+  .finder-strip :focus-visible ~ i {
+    outline: 3px solid #fff;
+    outline-offset: 3px;
+  }
+  /* Narrow dials: the reading goes below the name. */
+  @media (min-width: 901px) and (max-width: 1240px) {
+    .finder-dials {
+      grid-template-columns: repeat(5, minmax(0, 1fr)) minmax(96px, 1.1fr);
+    }
+    .finder-dials > * {
+      padding: 5px 8px 0;
+    }
+    .finder-dials .range {
+      grid-template: "name" 16px "value" 16px "slide" 28px / minmax(0, 1fr);
+    }
+    .finder-dials .range output {
+      text-align: left;
+    }
+    .finder-dials .range input {
+      height: 28px;
+    }
+    .finder-films {
+      grid-template-rows: 32px 28px;
+    }
+    .finder-films legend {
+      line-height: 16px;
+    }
+    .finder-films label {
+      height: 28px;
+    }
+    .finder-films label:has(:checked) span {
+      left: 8px;
+      right: auto;
+      top: 21px;
+      line-height: 16px;
+    }
+    .finder-films i {
+      width: 17px;
+      height: 17px;
+    }
+    .finder-films :checked + i,
+    .finder-films label:hover i {
+      box-shadow: 0 0 0 1.5px rgb(var(--dim)), 0 0 0 3.5px var(--signal);
+    }
+  }
+  @media (min-width: 901px) and (max-height: 720px) {
+    .finder-lead {
+      display: none;
+    }
+  }
+
+  /* ---- below the stage */
+  .roll,
+  .spots {
+    padding-top: clamp(44px, 5.6vw, 80px);
+    outline: 0;
+  }
+  .roll-head h2,
+  .spots > h2 {
+    margin: 0 0 clamp(14px, 1.6vw, 24px);
+    font-size: clamp(1.8rem, 3.2vw, 3rem);
+    font-weight: 880;
+    font-stretch: 130%;
+    letter-spacing: -0.025em;
+    line-height: 1;
+  }
+  .roll-head p {
+    max-width: 60ch;
+    margin: 0 0 24px;
+    color: var(--ink-soft);
+  }
+  .roll ul,
+  .spots ul {
+    display: grid;
+    gap: clamp(20px, 2.4vw, 40px);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .roll ul {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+    align-items: start;
+  }
+  .print figure {
+    margin: 0;
+    padding: 12px 12px 10px;
+    background: #fbfbf9;
+    color: #171819;
+    box-shadow: 0 0 0 1px var(--line), 0 10px 26px rgb(11 15 18 / 0.16);
+  }
+  .print img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .print.is-upright {
+    max-width: 300px;
+  }
+  .print figcaption {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 2px 16px;
+    padding-top: 9px;
+    font-family: var(--font-display);
+    font-size: 1.0625rem;
+    font-stretch: 116%;
+  }
+  .print figcaption b {
+    font-weight: 820;
+  }
+  .print figcaption .mono {
+    font-size: 0.6875rem;
+    white-space: pre;
+  }
+  .print .keys {
+    margin-top: 12px;
+  }
+  .print .stage-key {
+    box-shadow: inset 0 0 0 1.5px var(--line-strong);
+  }
+  .spots ul {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, max(240px, 30%)), 1fr));
+  }
+  .spots i {
+    display: block;
+    aspect-ratio: 3 / 2;
+    background: var(--day) center / cover var(--paper-2);
+  }
+  html[data-theme="dark"] .spots i {
+    background-image: var(--night);
+  }
+  .spots h3 {
+    margin: 12px 0 2px;
+    font-size: 1.25rem;
+    font-weight: 820;
+    font-stretch: 112%;
+  }
+
+  @media (max-width: 900px) {
+    .finder {
+      --film: min((100vw - 2 * var(--edge)) / 24, (78svh - 44px) / 36);
+    }
+    .finder .stage-view {
+      --mid: 50cqw;
+      --cx: calc(50cqw - var(--shift, 0) * var(--u));
+      --cy: 50cqh;
+      --half-w: calc(12 * var(--u));
+      --half-h: calc(18 * var(--u));
+      height: calc(36 * var(--film) + 44px);
+      touch-action: pan-y;
+    }
+    .finder-frame canvas {
+      width: 78%;
+    }
+    .finder .stage-front > * {
+      order: 6;
+    }
+    .finder .stage-front > .stage-title {
+      order: 1;
+    }
+    .finder .stage-front > .finder-strip {
+      order: 3;
+      grid-auto-flow: column;
+      grid-template-columns: none;
+      grid-auto-columns: 112px;
+      height: 98px;
+      margin: 0;
+      overflow-x: auto;
+      scrollbar-width: none;
+      background-attachment: local;
+    }
+    /* The round key lies on the picture, where a thumb finds it. */
+    .finder .stage-front > .finder-release {
+      order: 2;
+      z-index: 1;
+      grid-template-columns: 1fr auto 1fr;
+      height: 88px;
+      margin-top: -122px;
+      margin-bottom: 34px;
+      position: relative;
+      padding-inline: 14px;
+      pointer-events: none;
+    }
+    .finder-release > * {
+      pointer-events: auto;
+    }
+    .shutter {
+      grid-area: 1 / 2;
+    }
+    .finder-release .btn {
+      position: absolute;
+      left: 50%;
+      bottom: calc(100% + 18px);
+      translate: -50%;
+    }
+    .shutter svg {
+      width: 88px;
+      filter: drop-shadow(0 1px 5px rgb(var(--dim) / 0.5));
+    }
+    .shutter > span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    .finder-last {
+      grid-area: 1 / 1;
+    }
+    .finder-last span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .finder-last img {
+      height: 62px;
+    }
+    .finder .stage-front > .finder-dials {
+      order: 5;
+      grid-template-columns: 1fr 1fr;
+      margin-block: 12px 18px;
+    }
+    .finder-dials > * {
+      padding-block: 8px 4px;
+      border-bottom: 1px solid var(--line);
+    }
+    .finder-dials > :nth-child(odd) {
+      border-left: 0;
+    }
+    .finder-dials .range input,
+    .finder-films label {
+      height: 44px;
+    }
+    .finder .stage-front > .finder-lead {
+      margin-block: 16px 24px;
+    }
+  }
+</style>

@@ -1,0 +1,12 @@
+// The set, in the order it hangs.
+import type { Poster } from '../plates';
+import { coast } from './coast';
+import { find } from './find';
+import { flood } from './flood';
+import { near } from './near';
+import { pigy } from './pigy';
+import { ring } from './ring';
+import { span } from './span';
+import { stop } from './stop';
+
+export const POSTERS: Poster[] = [span, near, flood, stop, coast, ring, find, pigy];

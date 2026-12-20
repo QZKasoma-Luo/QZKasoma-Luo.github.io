@@ -31,6 +31,25 @@ const site = defineCollection({
   }),
 });
 
+const resume = defineCollection({
+  loader: file('./src/data/resume.yaml'),
+  schema: z.object({
+    education: z.array(
+      z.object({
+        degree: z.string(),
+        field: z.string(),
+        school: z.string(),
+        location: z.string(),
+        start: z.string(),
+        end: z.string().optional(),
+        current: z.boolean().default(false),
+      }),
+    ),
+    certificates: z.array(z.string()),
+    skills: z.array(z.object({ group: z.string(), items: z.array(z.string()) })),
+  }),
+});
+
 const pages = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/pages' }),
   schema: z.object({
@@ -109,4 +128,4 @@ const blog = defineCollection({
   }),
 });
 
-export const collections = { site, pages, projects, research, experience, blog };
+export const collections = { site, resume, pages, projects, research, experience, blog };

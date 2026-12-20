@@ -2,11 +2,12 @@
 // and a live frame at the same second are the same picture.
 import { BUOY, LINKS, NODES, ROV } from './parts/sea';
 import { LAB, PIER } from './parts/shore';
+import { CROWN, ROAD, across, onRoad } from './parts/zhuhai';
 import { TAU, apply, clamp, lerp3, normalize, pose, smooth } from './math';
 import type { Mat4, Vec3 } from './math';
 import type { Frame, View } from './renderer';
 
-export type Station = 'home' | 'shore' | 'vehicle' | 'seabed';
+export type Station = 'home' | 'shore' | 'vehicle' | 'seabed' | 'zhuhai';
 
 /** Camera stations. `cx`/`cy` are set per layout by the caller. */
 export const STATIONS: Record<Station, Omit<View, 'cx' | 'cy'>> = {
@@ -14,6 +15,7 @@ export const STATIONS: Record<Station, Omit<View, 'cx' | 'cy'>> = {
   shore: { target: [5.4, 3.42, 0], yaw: -0.42, pitch: 0.2, span: 12 },
   vehicle: { target: [-2.5, -2.15, 1.8], yaw: -0.3, pitch: 0.08, span: 6.2 },
   seabed: { target: [-4.1, -3.55, 1.2], yaw: 0.2, pitch: 0.12, span: 7.0 },
+  zhuhai: { target: across([0.6, 1.25, 0]), yaw: -0.47, pitch: 0.06, span: 13 },
 };
 
 /** Points the page pins its notes to. */
@@ -21,7 +23,11 @@ export const PINS: Record<Exclude<Station, 'home'>, Vec3> = {
   shore: [LAB.x - 0.85, LAB.y + 0.72, LAB.z + 0.5],
   vehicle: [ROV.x, ROV.y + 0.2, ROV.z],
   seabed: NODES[1].top,
+  zhuhai: CROWN,
 };
+
+/** Where the sun of the sky artwork stands when the far shore is in view. */
+export const SUNRISE = across([0.9, 3.2, -1.95]);
 
 const PERIOD = 7.2;
 const MODEM: Vec3 = [BUOY.x, -1.2 * BUOY.s, BUOY.z];
@@ -47,7 +53,8 @@ export class Stage {
     const vehicle = pose(vx, vy, vz, turn, 0.03 * Math.sin(t * 0.5), -0.05 + 0.03 * Math.sin(t * 0.37), ROV.s);
     const drift = t * 0.05;
     const fish = pose(-7.2 + 0.9 * Math.sin(drift), -1.75 + 0.12 * Math.sin(t * 0.3), 1.2, 0.15 * Math.cos(drift), 0, 0.04 * Math.sin(t * 0.5));
-    const boat = pose(0.9 - 1.2 * Math.sin(t * 0.021), 0.02 + 0.02 * Math.sin(t * 0.8), -12.5, 0.16, 0.012 * Math.sin(t * 0.6), 0.02 * Math.sin(t * 0.75), 1.35);
+    // The boat clears the view while the camera crosses the water.
+    const boat = pose(2 - Math.sin(t * 0.021) + 16 * smooth(-1, -20, view.target[2]), 0.02 + 0.02 * Math.sin(t * 0.8), -12.5, 0.16, 0.012 * Math.sin(t * 0.6), 0.02 * Math.sin(t * 0.75), 1.35);
 
     this.n = 0;
     // Tether: down from the A-frame, then a slack curve to the clamp
@@ -78,6 +85,11 @@ export class Stage {
       hop.push([p[0], p[1] + Math.sin(q * Math.PI) * 1.35, p[2]]);
     }
     this.stroke(hop, 0, 1, 1.9, 2);
+    // Two shuttle buses on the bridge, one each way
+    for (const [from, pace] of [[0.2, 0.011], [0.72, -0.013]]) {
+      const s = (((from + t * pace) % 1) + 1) % 1 * (ROAD - 1);
+      this.stroke([onRoad(s), onRoad(s + 0.34)], 0, 1, 1.5, 0);
+    }
 
     const s = (t % PERIOD) * 2.9;
     const spin = t * 0.42;

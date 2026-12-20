@@ -1,0 +1,195 @@
+/* Entries of the résumé under the rail: cabins with doors that open as the reader gets there. */
+.record {
+  padding-block: clamp(40px, 4.6vw, 76px) clamp(48px, 5.4vw, 88px);
+  border-bottom: 1px solid var(--line);
+}
+.record-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+  margin-bottom: clamp(20px, 2.2vw, 34px);
+}
+.record-head h2 {
+  font-size: clamp(1.7rem, 2.6vw, 2.7rem);
+}
+.record-head .sec-link {
+  margin-left: auto;
+  font-family: var(--font-display);
+  font-size: 0.9375rem;
+  font-weight: 720;
+  text-decoration: none;
+  box-shadow: 0 2px 0 var(--ink);
+}
+.record-head .sec-link:hover {
+  background: var(--signal);
+  color: var(--on-signal);
+  box-shadow: 0 2px 0 var(--signal);
+}
+.record-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: clamp(30px, 3.4vw, 56px) clamp(22px, 2.6vw, 44px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.record-cards h3 {
+  font-size: clamp(1.25rem, 1.65vw, 1.7rem);
+  font-weight: 840;
+  font-stretch: 114%;
+}
+.record-cards .entry-more {
+  column-gap: 16px;
+}
+.record-cards .entry-more .more {
+  gap: 6px;
+  font-size: 0.875rem;
+}
+.record-view {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  margin-bottom: 18px;
+  aspect-ratio: 16 / 10;
+  background: var(--paper-2);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 22px), calc(100% - 22px) 100%, 0 100%);
+}
+.record-view img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.6s var(--ease);
+}
+.record-cards > li:hover .record-view img {
+  transform: scale(1.045);
+}
+/* Two halves of a door. The number of the cabin stands on the left one. */
+.record-view::before,
+.record-view::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset-block: 0;
+  width: 50%;
+  background:
+    linear-gradient(var(--line-strong), var(--line-strong)) 50% 14px / calc(100% - 28px) 1.5px no-repeat,
+    linear-gradient(var(--line-strong), var(--line-strong)) 50% calc(100% - 14px) / calc(100% - 28px) 1.5px no-repeat,
+    linear-gradient(#2a323a, #1e252c);
+  transition: translate 0.85s cubic-bezier(0.7, 0, 0.2, 1) 0.12s;
+}
+.record-view::before {
+  content: attr(data-door);
+  left: 0;
+  display: grid;
+  place-items: end start;
+  padding: 0 0 24px 22px;
+  box-shadow: inset -5px 0 0 var(--signal);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 3.4vw, 3.4rem);
+  font-weight: 880;
+  font-stretch: 118%;
+  line-height: 1;
+  translate: -101%;
+}
+.record-view::after {
+  right: 0;
+  translate: 101%;
+}
+.record-view.is-shut::before,
+.record-view.is-shut::after {
+  translate: 0;
+}
+/* One entry: the cabin on the left, the words beside it */
+@media (min-width: 901px) {
+  .record-cards.is-one > li {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 6fr);
+    gap: clamp(28px, 4vw, 72px);
+    align-items: center;
+  }
+  .is-one .record-view {
+    margin: 0;
+  }
+  .is-one h3 {
+    font-size: clamp(1.5rem, 2.2vw, 2.4rem);
+  }
+  .is-one .entry-points li {
+    font-size: 1rem;
+  }
+  .is-one .entry-rows li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 0 20px;
+  }
+}
+
+/* Every entry in a line of its own */
+.record-lines {
+  margin: 0;
+  padding: 0;
+  border-top: 2px solid var(--ink);
+  list-style: none;
+}
+.record-lines a {
+  display: grid;
+  grid-template-columns: 13em minmax(0, 5fr) minmax(0, 6fr) 20px;
+  align-items: baseline;
+  gap: 2px 22px;
+  padding: 15px 14px 15px 10px;
+  border-bottom: 1px solid var(--line-strong);
+  background: linear-gradient(var(--signal), var(--signal)) 0 0 / 0 100% no-repeat;
+  text-decoration: none;
+  transition: background-size 0.24s var(--ease), color 0.12s;
+}
+.record-lines b {
+  font-family: var(--font-display);
+  font-size: clamp(1.05rem, 1.4vw, 1.35rem);
+  font-weight: 800;
+  font-stretch: 112%;
+  line-height: 1.2;
+}
+.record-lines i {
+  display: inline-block;
+  margin-right: 8px;
+  padding: 1px 6px;
+  background: var(--signal);
+  color: var(--on-signal);
+  font-style: normal;
+  font-weight: 700;
+}
+.record-where {
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+.record-lines svg {
+  width: 20px;
+  height: 20px;
+  align-self: center;
+}
+.record-lines a:is(:hover, :focus-visible) {
+  background-size: 100% 100%;
+  color: var(--on-signal);
+}
+.record-lines a:is(:hover, :focus-visible) .record-where {
+  color: inherit;
+}
+@media (max-width: 900px) {
+  .record-head .sec-link {
+    margin-left: 0;
+  }
+  .record-lines a {
+    grid-template-columns: minmax(0, 1fr) 20px;
+    padding-inline: 6px 4px;
+  }
+  .record-lines a > * {
+    grid-column: 1;
+  }
+  .record-lines svg {
+    grid-area: 1 / 2 / span 3;
+  }
+}

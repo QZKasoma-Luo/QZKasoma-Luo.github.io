@@ -34,7 +34,10 @@ void main(){
     p.z+=k*.05*sin(u_time*.6+p.x*3.);
   }
   vec4 w=u_model*vec4(p,1.);
-  v_w=w.xyz;v_n=mat3(u_model)*a_nrm.xyz;v_c=a_col.rgb;v_s=u_light*w;
+  v_w=w.xyz;
+  // Dividing by the squared axis lengths keeps normals true when a model is squashed.
+  mat3 m=mat3(u_model);v_n=m*(a_nrm.xyz/vec3(dot(m[0],m[0]),dot(m[1],m[1]),dot(m[2],m[2])));
+  v_c=a_col.rgb;v_s=u_light*w;
   gl_Position=u_vp*w;
 }`;
 
@@ -42,9 +45,9 @@ export const MODEL_FS = `${HEAD}
 in vec3 v_w,v_n,v_c;
 in vec4 v_s;
 flat in int v_m;
-uniform vec3 u_sun,u_eye;
+uniform vec3 u_sun,u_sunlight,u_eye;
 uniform vec4 u_ping;
-uniform float u_night,u_time,u_clip,u_cut;
+uniform float u_night,u_time,u_clip,u_cut,u_cast;
 uniform highp sampler2DShadow u_shadow;
 out vec4 o;
 ${NOISE}
@@ -58,7 +61,7 @@ float sun(vec3 n){
   s+=texture(u_shadow,vec3(q.xy+t*vec2(.4,-.9),q.z-b));
   s+=texture(u_shadow,vec3(q.xy+t*vec2(.9,.4),q.z-b));
   s+=texture(u_shadow,vec3(q.xy+t*vec2(-.4,.9),q.z-b));
-  return s*.25;
+  return mix(1.,s*.25,u_cast);
 }
 float rule(float v,float w){float f=fwidth(v);float d=abs(fract(v-.5)-.5)/max(f,1e-5);return (1.-smoothstep(w-.5,w+.5,d))*(1.-smoothstep(.22,.5,f));}
 vec4 section(){
@@ -98,6 +101,10 @@ vec4 section(){
 }
 void main(){
   if(u_clip>.5&&v_w.y<-.012)discard;
+  // Far water is drawn thin, so nothing may stand below it.
+  if(v_w.z<-14.&&v_w.y<0.)discard;
+  // The range rises out of a flat sheet; seen from above, its edge would show as a band.
+  if(v_m==1&&v_w.z<-50.&&v_w.y<.03)discard;
   if(v_m==5){o=section();return;}
   vec3 view=normalize(u_eye-v_w);
   vec3 n=normalize(v_n);
@@ -108,7 +115,7 @@ void main(){
   float up=n.y*.5+.5;
   vec3 amb=mix(vec3(.175,.19,.205),vec3(.335,.365,.395),up);
   amb+=vec3(.052,.05,.046)*max(dot(n,normalize(vec3(.8,-.15,.5))),0.);
-  vec3 light=vec3(.80,.765,.70)*lit+amb;
+  vec3 light=u_sunlight*lit+amb;
   float fres=pow(1.-max(dot(n,view),0.),4.);
   vec3 r=reflect(-view,n);
   float spark=pow(max(dot(r,u_sun),0.),36.)*step(.001,lit);
@@ -121,8 +128,9 @@ void main(){
     float h=v_w.y;
     float steep=1.-n.y;
     float dist=length(u_eye-v_w);
-    float far=smoothstep(60.,85.,dist);
-    float gap=dist>60.?1.15:5.;
+    bool range=v_w.z<-50.;
+    float far=range?max(smoothstep(60.,85.,dist),.62):0.;
+    float gap=range?1.15:5.;
     float a=rule(h*gap,.5),b=rule(h*gap*.2,.95);
     float grain=vn(v_w.xz*9.)*.5+vn(v_w.xz*23.)*.5;
     day*=.93+.12*grain;
@@ -153,6 +161,11 @@ void main(){
     day*=.975+.05*grain;
   }
   vec3 c=mix(day,dark,u_night);
+  // Air: whatever stands across the water is paler from here than from close by.
+  if(v_m!=1){
+    float air=smoothstep(50.,92.,1./gl_FragCoord.w);
+    c=mix(c,mix(vec3(.80,.83,.845),vec3(.028,.036,.045),u_night),air*mix(.78,.6,u_night));
+  }
   // Seen through the cut face: the water takes colour with distance and depth.
   if(v_w.y<0.&&u_clip<.5){
     float behind=max(u_cut-v_w.z,0.),deep=-v_w.y;
@@ -187,8 +200,10 @@ in vec4 v_c;in vec3 v_w;
 uniform float u_night,u_cut;
 out vec4 o;
 void main(){
+  if(v_w.z<-14.&&v_w.y<0.)discard;
   float a=v_c.a*mix(.62,.78,u_night);
   if(v_w.y<0.)a*=exp(-max(u_cut-v_w.z,0.)*.16);
+  a*=1.-smoothstep(48.,84.,1./gl_FragCoord.w)*.72;
   vec3 c=mix(v_c.rgb,vec3(.80,.88,.92),u_night);
   o=vec4(c*a,a);
 }`;
@@ -330,13 +345,14 @@ uniform vec2 u_size,u_clipz;
 uniform float u_cut;
 uniform vec4 u_fadeX;
 uniform vec4 u_fadeY;
-uniform float u_px,u_unit,u_night,u_shift;
+uniform float u_px,u_unit,u_dist,u_night,u_shift;
 out vec4 o;
 float raw(vec2 p){return texture(u_depth,p).r;}
 float view(float d){return u_clipz.x*u_clipz.y/(u_clipz.y-d*(u_clipz.y-u_clipz.x));}
 void main(){
   vec2 t=1./u_size;
-  float d=raw(v_uv),z=view(d);
+  // The hero's camera stands so far off that one scale does for the whole depth. A near one needs its own.
+  float d=raw(v_uv),z=view(d),unit=u_dist>0.?u_unit*u_dist/z:u_unit;
   vec2 off=vec2(.93,.36)*t*u_px*u_shift;
   vec4 c=texture(u_color,v_uv);
   vec4 l4=texture(u_color,v_uv-off),r4=texture(u_color,v_uv+off);
@@ -344,20 +360,26 @@ void main(){
   // Silhouettes. Raw depth is linear in screen space on any plane, so the
   // second difference is zero on faces and jumps only where the form breaks.
   vec2 e=t*u_px*.72;
-  float k=abs(raw(v_uv+vec2(e.x,0.))+raw(v_uv-vec2(e.x,0.))-2.*d)+abs(raw(v_uv+vec2(0.,e.y))+raw(v_uv-vec2(0.,e.y))-2.*d);
+  float dr=raw(v_uv+vec2(e.x,0.)),dl=raw(v_uv-vec2(e.x,0.)),du=raw(v_uv+vec2(0.,e.y)),dd=raw(v_uv-vec2(0.,e.y));
+  float k=abs(dr+dl-2.*d)+abs(du+dd-2.*d);
   // Creases weigh more as pixels grow, so a coarse canvas needs a higher bar.
-  float bar=max(1.,72./u_unit);
+  float bar=max(1.,72./unit);
   float line=smoothstep(.05*bar,.22*bar,k*z*z/u_clipz.x);
   line*=1.-smoothstep(46.,74.,z)*.72;
+  // Out there sea and sky are one: the far end of the water draws no line.
+  line*=1.-smoothstep(107.,111.,view(min(d,min(min(dr,dl),min(du,dd)))));
   // Lines lose weight with the water in front of them.
   vec4 wp=u_inverse*vec4(v_uv*2.-1.,d*2.-1.,1.);wp/=wp.w;
   if(d<.9999&&wp.y<-.02)line*=mix(.34,1.,exp(-max(u_cut-wp.z,0.)*.3));
   // Contact shade from opposite pairs, which cancels the slope of the surface.
   float ao=0.;
   if(d<.9999){
+    // Eight pairs at eight distances, so no single one shows up as a shifted copy.
+    // The far shore is a smaller model and takes a smaller reach.
+    float reach=wp.z<-14.?.6:1.;
     for(int i=0;i<8;i++){
-      float g=float(i)*.7854+.3,R=i%2==0?.085:.24;
-      vec2 q=vec2(cos(g),sin(g))*R*u_unit*t;
+      float g=float(i)*.3927+.15,R=mix(.06,.28,fract(float(i)*.625+.1))*reach;
+      vec2 q=vec2(cos(g),sin(g))*R*unit*t;
       float a=z-view(raw(v_uv+q)),b=z-view(raw(v_uv-q));
       // Both sides nearer means a real recess; one side only is just a thin part passing in front.
       float s=min(a,b)*1.7+clamp(max(a,b),0.,R)*.24;

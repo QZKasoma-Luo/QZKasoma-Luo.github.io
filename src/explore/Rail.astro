@@ -1,0 +1,22 @@
+---
+// The other pages of the set, as a strip of small prints under the stage.
+import { PAGES, href } from './pages';
+
+interface Props {
+  here?: string;
+}
+const { here } = Astro.props;
+---
+
+<nav class="rail" aria-label="All Explore pages">
+  <ul class="wrap" data-i18n-parts>
+    {PAGES.map((page, i) => (
+      <li>
+        <a href={href(page.id)} aria-current={page.id === here ? 'page' : undefined}>
+          <span class="rail-print" style={`--print-day:url(/explore/print-${page.id}-day.avif);--print-night:url(/explore/print-${page.id}-night.avif)`} aria-hidden="true"></span>
+          <span class="rail-name"><span class="mono">{String(i + 1).padStart(2, '0')}</span> <b>{page.name}</b></span>
+        </a>
+      </li>
+    ))}
+  </ul>
+</nav>

@@ -1,5 +1,6 @@
 ---
 import { getCollection, getEntry, render } from 'astro:content';
+import Explore from '../components/Explore.astro';
 import Hero from '../components/Hero.astro';
 import Icon from '../components/Icon.astro';
 import Pass from '../components/Pass.astro';
@@ -18,6 +19,12 @@ const AboutContent = about ? (await render(about)).Content : null;
 const research = (await getCollection('research')).filter(isPublic).sort(byOrder);
 const projects = (await getCollection('projects')).filter(isPublic).sort(byOrder);
 const experience = (await getCollection('experience')).filter(isPublic).sort(byOrder);
+const resume = (await getEntry('resume', 'resume'))!.data;
+// Jobs at a place the hero model shows: a picture of it, linked to that view.
+const places: Record<string, { picture: string; view: string; name: string }> = {
+  flex: { picture: '/scene/zhuhai', view: 'zhuhai', name: 'ZHUHAI, CHINA · 22.3°N' },
+};
+const pictured = experience.findIndex((job) => places[job.id]);
 const posts = (await getCollection('blog'))
   .filter(isPublic)
   .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf())
@@ -137,14 +144,18 @@ const statusLabel: Record<string, string> = {
     </div>
   </section>
 
+  <Explore />
+
   <section class="section experience" id="experience">
     <div class="wrap experience-grid">
-      <div class="section-head">
-        <span class="sign" aria-hidden="true"><Icon name="experience" /></span>
-        <h2>Experience</h2>
+      <div class="exp-rail" style={`--rows: ${pictured > 0 ? pictured : experience.length}`}>
+        <div class="section-head">
+          <span class="sign" aria-hidden="true"><Icon name="experience" /></span>
+          <h2>Experience</h2>
+        </div>
       </div>
       <div class="exp-list">
-        {experience.map((job) => (
+        {experience.map((job, i) => [
           <article class:list={['exp', { 'is-now': job.data.current }]}>
             <span class="exp-date mono">{job.data.start} — {job.data.current ? 'Present' : job.data.end}</span>
             <div class="exp-main">
@@ -156,8 +167,19 @@ const statusLabel: Record<string, string> = {
                 </ul>
               ) : null}
             </div>
-          </article>
-        ))}
+          </article>,
+          places[job.id] ? (
+            <a class="exp-view" href="#top" data-go={places[job.id].view} style={`--row: ${i + 1}`}>
+              {['day', 'night'].map((look) => (
+                <picture class={`by-${look}`}>
+                  <source type="image/avif" srcset={`${places[job.id].picture}-${look}-s.avif 640w, ${places[job.id].picture}-${look}.avif 1120w`} sizes="(max-width: 720px) 86vw, (max-width: 1180px) 560px, 36vw" />
+                  <img src={`${places[job.id].picture}-${look}.webp`} alt="" width="1120" height="641" loading="lazy" decoding="async" />
+                </picture>
+              ))}
+              <span class="exp-place"><span class="mono">{places[job.id].name}</span> <span class="exp-go">See it in the model</span></span>
+            </a>
+          ) : null,
+        ])}
       </div>
     </div>
   </section>
@@ -176,6 +198,26 @@ const statusLabel: Record<string, string> = {
       ) : (
         <span class="btn btn-ghost" aria-disabled="true">PDF being updated</span>
       )}
+      <div class="resume-facts">
+        <section>
+          <h3>Education</h3>
+          <ul data-i18n-parts>
+            {resume.education.map((e) => <li><b>{e.degree}</b><span>{e.field}</span><span class="mono">{e.start} — {e.current ? 'Present' : e.end}</span></li>)}
+          </ul>
+        </section>
+        <section>
+          <h3>Skills</h3>
+          <dl>
+            {resume.skills.map((s) => <div><dt>{s.group}</dt><dd data-i18n-skip>{s.items.join(' · ')}</dd></div>)}
+          </dl>
+        </section>
+        <section>
+          <h3>Certificates</h3>
+          <ul data-i18n-skip>
+            {resume.certificates.map((c) => <li>{c}</li>)}
+          </ul>
+        </section>
+      </div>
     </div>
   </section>
 
@@ -401,24 +443,38 @@ const statusLabel: Record<string, string> = {
 
   /* Experience: stops on a line ------------------------------------------- */
   .experience-grid {
+    --when: 178px;
     display: grid;
     grid-template-columns: minmax(430px, 0.58fr) minmax(0, 1fr);
     gap: 0 clamp(24px, 3vw, 60px);
   }
+  /* The heading follows the reader as far as the picture, and stops there. */
+  .exp-rail {
+    grid-row: 1 / span var(--rows);
+  }
   .experience .section-head {
     position: sticky;
     top: calc(var(--head) + 28px);
-    align-self: start;
+  }
+  @media (min-width: 1181px) {
+    .experience .section-head {
+      margin-bottom: 66px;
+    }
+  }
+  /* The list hands its rows to the grid, so a picture can stand beside the job it belongs to. */
+  .exp-list {
+    display: contents;
   }
   .exp {
+    grid-column: 2;
     position: relative;
     display: grid;
-    grid-template-columns: 178px minmax(0, 1fr);
+    grid-template-columns: var(--when) minmax(0, 1fr);
     gap: 8px 26px;
     padding: 0 0 46px 46px;
   }
-  :global(html:is([lang="zh-Hans"], [lang="ja"], [lang="ko"])) .exp {
-    grid-template-columns: 214px minmax(0, 1fr);
+  :global(html:is([lang="zh-Hans"], [lang="ja"], [lang="ko"])) .experience-grid {
+    --when: 214px;
   }
   .exp:last-child {
     padding-bottom: 0;
@@ -477,6 +533,46 @@ const statusLabel: Record<string, string> = {
   .exp-main li::marker {
     color: var(--mark);
   }
+  /* It starts a little above its row: a short entry should not be stretched by its picture. */
+  .exp-view {
+    grid-area: var(--row) / 1;
+    align-self: start;
+    position: relative;
+    margin-top: -46px;
+    color: inherit;
+    text-decoration: none;
+  }
+  .exp-view img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .by-night,
+  :global(html[data-theme="dark"]) .by-day {
+    display: none;
+  }
+  :global(html[data-theme="dark"]) .by-night {
+    display: block;
+  }
+  .exp-place {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 16px;
+    margin-top: 6px;
+    font-size: 0.8125rem;
+  }
+  .exp-go {
+    font-family: var(--font-display);
+    font-size: 0.9375rem;
+    font-weight: 760;
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+  }
+  .exp-view:hover .exp-go {
+    background: var(--signal);
+    color: var(--on-signal);
+  }
 
   /* Résumé ----------------------------------------------------------------- */
   .resume-band {
@@ -493,15 +589,74 @@ const statusLabel: Record<string, string> = {
     top: 0;
     bottom: 0;
     width: min(21vw, 300px);
-    background: repeating-linear-gradient(117deg, #171819 0 17px, transparent 17px 34px);
-    clip-path: polygon(38% 0, 100% 0, 100% 100%, 0 100%);
+    background: repeating-linear-gradient(90deg, #171819 0 19px, transparent 19px 38px);
+    /* Leans as a whole, so its edge is a stripe however high the band gets. */
+    transform: skewX(-27deg);
+    transform-origin: 0 100%;
   }
   .resume-grid {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 22px 48px;
     padding-right: min(23vw, 330px);
+  }
+  /* What the PDF has and no other section does */
+  .resume-facts {
+    --rule: 1px solid rgb(23 24 25 / 0.38);
+    flex: 1 0 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 6fr) minmax(0, 8fr) minmax(0, 5fr);
+    gap: 26px clamp(22px, 2.6vw, 44px);
+    margin-top: 12px;
+    font-size: 0.9375rem;
+    line-height: 1.4;
+  }
+  .resume-facts h3 {
+    margin: 0;
+    padding-bottom: 9px;
+    border-bottom: 2px solid currentColor;
+    font-size: 1rem;
+    font-weight: 800;
+    font-stretch: 112%;
+    letter-spacing: 0;
+  }
+  .resume-facts :is(ul, dl) {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .resume-facts :is(li, dl > div) {
+    padding: 8px 0 9px;
+    border-bottom: var(--rule);
+  }
+  .resume-facts :is(li:last-child, dl > div:last-child) {
+    border-bottom: 0;
+  }
+  .resume-facts li > :is(b, span) {
+    display: block;
+  }
+  .resume-facts b {
+    font-weight: 700;
+  }
+  .resume-facts .mono {
+    margin-top: 2px;
+    font-size: 0.8125rem;
+  }
+  .resume-facts dl > div {
+    display: grid;
+    grid-template-columns: 6.6em minmax(0, 1fr);
+    gap: 10px;
+  }
+  :global(html[lang="ja"]) .resume-facts dl > div {
+    grid-template-columns: 7.3em minmax(0, 1fr);
+  }
+  .resume-facts dt {
+    font-weight: 650;
+  }
+  .resume-facts dd {
+    margin: 0;
   }
   .resume-band h2 {
     font-size: clamp(1.7rem, 2.45vw, 2.6rem);
@@ -591,8 +746,30 @@ const statusLabel: Record<string, string> = {
     .experience-grid {
       grid-template-columns: 1fr;
     }
+    .exp-rail {
+      grid-row: auto;
+    }
     .experience .section-head {
       position: static;
+    }
+    .exp {
+      grid-column: 1;
+    }
+    /* One column: the picture follows its job, and the line runs on beside it. */
+    .exp-view {
+      --in: calc(46px + var(--when) + 26px);
+      grid-area: auto;
+      width: min(100% - var(--in), 560px);
+      margin: -20px 0 46px var(--in);
+    }
+    .exp-view::before {
+      content: "";
+      position: absolute;
+      left: calc(9px - var(--in));
+      top: 0;
+      bottom: -58px;
+      width: 2px;
+      background: var(--ink);
     }
   }
   @media (max-width: 900px) {
@@ -630,10 +807,18 @@ const statusLabel: Record<string, string> = {
       gap: 4px;
       padding: 0 0 36px 36px;
     }
+    .exp-view {
+      --in: 36px;
+    }
     .resume-grid {
       flex-direction: column;
       align-items: flex-start;
       padding-right: 0;
+    }
+    .resume-facts {
+      flex-basis: auto;
+      align-self: stretch;
+      grid-template-columns: minmax(0, 1fr);
     }
     .resume-band {
       padding-bottom: 92px;
@@ -643,7 +828,8 @@ const statusLabel: Record<string, string> = {
       left: 0;
       width: auto;
       height: 44px;
-      clip-path: none;
+      background: repeating-linear-gradient(117deg, #171819 0 17px, transparent 17px 34px);
+      transform: none;
     }
     .contact {
       padding-bottom: 110vw;

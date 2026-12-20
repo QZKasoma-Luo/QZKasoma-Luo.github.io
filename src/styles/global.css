@@ -28,7 +28,8 @@
   unicode-range: U+2190-2193, U+2197;
 }
 /* Heavy CJK faces for headings, cut to the characters the site uses.
-   Rebuild with `npm run fonts` after adding headings or posts. */
+   Rebuild with `npm run fonts` after adding headings or posts. The Explore pages
+   bring more characters of their own: --hei-explore, in src/explore/hei.css. */
 @font-face {
   font-family: "QZ Hei SC";
   src: url("/fonts/hei-sc.woff2") format("woff2");
@@ -121,19 +122,19 @@ html[data-theme="dark"] {
   color: var(--ink);
 }
 html[lang="zh-Hans"] {
-  --font-hei: "QZ Hei SC", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC";
+  --font-hei: var(--hei-explore, "QZ Hei SC"), "QZ Hei SC", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC";
   --font-display: "QZ Signs", "QZ Hei Punct", "Anybody", var(--font-hei), Arial, sans-serif;
   --font-body: "QZ Signs", "QZ Punct", "Public Sans", var(--font-cjk), "Helvetica Neue", Arial, sans-serif;
 }
 html[lang="ja"] {
   --font-cjk: "Hiragino Sans", "Yu Gothic", Meiryo, "Noto Sans CJK JP", "Noto Sans JP";
-  --font-hei: "QZ Hei JP", "Hiragino Sans", "Yu Gothic", Meiryo, "Noto Sans CJK JP", "Noto Sans JP";
+  --font-hei: var(--hei-explore, "QZ Hei JP"), "QZ Hei JP", "Hiragino Sans", "Yu Gothic", Meiryo, "Noto Sans CJK JP", "Noto Sans JP";
   --font-display: "QZ Signs", "Anybody", var(--font-hei), Arial, sans-serif;
   --font-body: "QZ Signs", "Public Sans", var(--font-cjk), Arial, sans-serif;
 }
 html[lang="ko"] {
   --font-cjk: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans CJK KR", "Noto Sans KR";
-  --font-hei: "QZ Hei KR", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans CJK KR", "Noto Sans KR";
+  --font-hei: var(--hei-explore, "QZ Hei KR"), "QZ Hei KR", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans CJK KR", "Noto Sans KR";
   --font-display: "QZ Signs", "Anybody", var(--font-hei), Arial, sans-serif;
   --font-body: "QZ Signs", "Public Sans", var(--font-cjk), Arial, sans-serif;
 }
@@ -317,6 +318,9 @@ pre {
   z-index: 60;
   height: var(--head);
   transition: background-color 0.2s, box-shadow 0.2s;
+}
+.site-header.night {
+  background: none;
 }
 .site-header.is-solid {
   background: var(--paper);
@@ -1082,8 +1086,8 @@ html:is([lang="zh-Hans"], [lang="ja"], [lang="ko"]) .post-header h1 {
   position: absolute;
 }
 /* Four labelled languages need room: the header gives up its extras first,
-   and at 1160px the links fold into the menu. */
-@media (max-width: 1160px) {
+   and at 1230px the links fold into the menu. English is the widest. */
+@media (max-width: 1230px) {
   .nav-links,
   .lang-switch {
     display: none;
@@ -1092,28 +1096,26 @@ html:is([lang="zh-Hans"], [lang="ja"], [lang="ko"]) .post-header h1 {
     display: block;
   }
 }
-@media (min-width: 1161px) {
+@media (min-width: 1231px) {
   .nav-actions .btn {
     padding: 0 16px;
     gap: 12px;
   }
 }
-@media (min-width: 1161px) and (max-width: 1420px) {
+@media (min-width: 1231px) and (max-width: 1510px) {
   .brand-sub {
     display: none;
   }
-}
-@media (min-width: 1161px) and (max-width: 1200px) {
   .nav {
-    gap: 9px;
+    gap: 1.2vw;
   }
 }
-@media (min-width: 1161px) and (max-width: 1350px) {
+@media (min-width: 1231px) and (max-width: 1434px) {
   .dial-open {
     display: none;
   }
 }
-@media (min-width: 1161px) and (max-width: 1290px) {
+@media (min-width: 1231px) and (max-width: 1374px) {
   .nav-actions .btn-label {
     display: none;
   }
@@ -1123,6 +1125,14 @@ html:is([lang="zh-Hans"], [lang="ja"], [lang="ko"]) .post-header h1 {
     padding: 0;
     justify-content: center;
     --cut: 9px;
+  }
+}
+@media (min-width: 1231px) and (max-width: 1270px) {
+  .nav {
+    gap: 9px;
+  }
+  .nav-links a {
+    padding-inline: 6px;
   }
 }
 @media (max-width: 720px) {

@@ -5,6 +5,7 @@
  *   public/scene/chart.svg          contour chart, traced from the same terrain
  *   public/scene/hero-{day,night}*  first frame of the hero, transparent
  *   public/scene/network*           the seabed view used by the research section
+ *   public/scene/zhuhai-{day,night}*  the far shore, beside the job that was there
  *
  * Run it after changing anything in src/scene/. The outputs are committed, so
  * CI never needs a browser. Usage: npm run scene [-- --only=chart|stills]
@@ -124,7 +125,9 @@ async function chart() {
 async function stills() {
   const { chromium } = await import('playwright');
   const { default: sharp } = await import('sharp');
-  const { BOX, BOX_WIDTH, frame } = await server.ssrLoadModule('/src/scene/layout.ts');
+  const { BOX, BOX_WIDTH, SUN_AT, frame } = await server.ssrLoadModule('/src/scene/layout.ts');
+  const { locate, projection } = await server.ssrLoadModule('/src/scene/renderer.ts');
+  const { STATIONS, SUNRISE } = await server.ssrLoadModule('/src/scene/stage.ts');
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const page = await browser.newPage();
   page.on('pageerror', (e) => console.error(String(e)));
@@ -133,6 +136,8 @@ async function stills() {
 
   const height = 900, width = Math.round((height * BOX_WIDTH) / BOX.span);
   const home = frame('home', width, height, BOX.left / BOX_WIDTH);
+  // Drawn at about the size it is shown, so its lines and dots keep their weight.
+  const shore = { width: 640, height: 366, scale: 3.5, view: { ...STATIONS.zhuhai, cx: 0.552, cy: 0.4, span: 8.2 } };
   const shots = [
     ...[false, true].map((night) => ({
       name: `hero-${night ? 'night' : 'day'}`, widths: [1640, 1080], quality: night ? [50, 44] : [54, 45],
@@ -142,16 +147,29 @@ async function stills() {
       name: 'network', widths: [1800, 1000], quality: [48, 44],
       shot: { width: 1200, height: 800, scale: 2, time: 8.35, night: true, station: 'seabed', view: { target: [-3.4, -3.35, 1.2], cx: 0.5, cy: 0.5, span: 7.6 }, fade: { x: [-1, -0.9, 2, 3], y: [-1, -0.5, 2, 3] } },
     },
+    ...[false, true].map((night) => ({
+      name: `zhuhai-${night ? 'night' : 'day'}`, widths: [1120, 640], quality: night ? [50, 44] : [54, 45], sky: sky(shore, night),
+      shot: { ...shore, time: 8.8, night, station: 'zhuhai', fade: { x: [0, 0.11, 0.88, 1], y: [0, 0.2, 2, 3] } },
+    })),
   ];
-  for (const { name, widths, quality, shot } of shots) {
+  /** The sun of the hero's sky artwork, or its moon, where it stands behind the larger shell. */
+  function sky({ width, height, scale, view }, night) {
+    const [x, y] = locate(projection(view, width / height).vp, SUNRISE).map((v, i) => v * (i ? height : width));
+    const r = ((SUN_AT.r * STATIONS.zhuhai.span) / BOX.span) * (height / view.span), u = r / SUN_AT.r;
+    const bars = Array.from({ length: 19 }, (_, i) => `<rect x="${x - r}" y="${y + (0.12 + i * 0.086) * u}" width="${2 * r}" height="${0.088 * (1 - (i / 18) * 0.92) * u}"/>`).join('');
+    const bite = `<mask id="m"><rect width="100%" height="100%" fill="#fff"/><circle cx="${x + 0.72 * u}" cy="${y - 0.5 * u}" r="${r * 0.93}" fill="#000"/></mask>`;
+    return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${width * scale}" height="${height * scale}" viewBox="0 0 ${width} ${height}"><clipPath id="c"><circle cx="${x}" cy="${y}" r="${r}"/></clipPath>${bite}<g clip-path="url(#c)" fill="${night ? '#cfd9df' : '#ffef00'}"${night ? ' mask="url(#m)"' : ''}><rect x="${x - r}" y="${y - r}" width="${2 * r}" height="${r + 0.1 * u}"/>${bars}</g></svg>`);
+  }
+  for (const { name, widths, quality, shot, sky: behind } of shots) {
     await page.setViewportSize({ width: shot.width, height: shot.height });
     const context = await browser.newContext({ viewport: { width: shot.width, height: shot.height }, deviceScaleFactor: shot.scale });
     const tab = await context.newPage();
     await tab.goto('http://127.0.0.1:4390/scripts/scene/index.html');
     await tab.waitForFunction(() => window.shoot, null, { timeout: 60000 });
     if (!(await tab.evaluate((s) => window.shoot(s), shot))) throw new Error(`${name} did not render`);
-    const png = await tab.screenshot({ omitBackground: true });
+    let png = await tab.screenshot({ omitBackground: true });
     await context.close();
+    if (behind) png = await sharp(png).composite([{ input: behind, blend: 'dest-over' }]).png().toBuffer();
     for (const [i, w] of widths.entries()) {
       const suffix = i ? '-s' : '';
       const image = sharp(png).resize({ width: w });

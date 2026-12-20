@@ -76,8 +76,9 @@ function check(name, ok, extra = '') {
 }
 
 // 5. Internal link navigation does not replay it; a refresh does.
+//    The window is wide enough for the links to stand in the header (they fold at 1230 px).
 {
-  const context = await browser.newContext({ viewport: { width: 1200, height: 800 } });
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await context.newPage();
   await page.goto(base, { waitUntil: 'domcontentloaded' });
   await page.waitForTimeout(300);

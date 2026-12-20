@@ -1,31 +1,34 @@
 ---
-// The navigation dial: the six sections around a bearing ring. It repeats the
-// header links, so nothing depends on it; the button that opens it only appears
-// when this script has run. Digits 1–6 and the arrow keys work while it is open.
+// The navigation dial: the sections of the site around a bearing ring. It repeats
+// the header links, so nothing depends on it; the button that opens it only appears
+// when this script has run. Digits and the arrow keys work while it is open.
 import Icon from './Icon.astro';
 
 const keys = [
   { name: 'About', icon: 'about', href: '/#about' },
   { name: 'Research', icon: 'research', href: '/#research' },
   { name: 'Projects', icon: 'projects', href: '/#projects' },
+  { name: 'Explore', icon: 'explore', href: '/explore/' },
   { name: 'Experience', icon: 'experience', href: '/#experience' },
   { name: 'Blog', icon: 'blog', href: '/blog/' },
   { name: 'Contact', icon: 'contact', href: '/#contact' },
 ] as const;
+const step = 360 / keys.length;
 
 const at = (deg: number, r: number) => {
   const a = ((deg - 90) * Math.PI) / 180;
   return `${(Math.cos(a) * r).toFixed(1)} ${(Math.sin(a) * r).toFixed(1)}`;
 };
 // One plate, drawn pointing up; a notch is cut from its trailing corner.
-const plate = `M${at(-27.5, 252)}A252 252 0 0 1 ${at(27.5, 252)}L${at(27.5, 372)}L${at(23.6, 396)}A396 396 0 0 0 ${at(-27.5, 396)}Z`;
+const half = step / 2 - 2.5;
+const plate = `M${at(-half, 252)}A252 252 0 0 1 ${at(half, 252)}L${at(half, 372)}L${at(half - 3.9, 396)}A396 396 0 0 0 ${at(-half, 396)}Z`;
 const ticks = (r: number, l: number, step: number, skip = 0) =>
   Array.from({ length: 360 / step }, (_, i) => (skip && (i * step) % skip === 0 ? '' : `M${at(i * step, r)}L${at(i * step, r + l)}`)).join('');
 ---
 
 <dialog class="dial night" id="dial" aria-label="Navigation">
   <div class="chart dial-chart" aria-hidden="true"></div>
-  <div class="dial-ring" data-ring>
+  <div class="dial-ring" data-ring style={`--step:${step.toFixed(4)}deg`}>
     <svg class="dial-face" viewBox="-420 -420 840 840" aria-hidden="true" focusable="false">
       <g fill="none" stroke="currentColor">
         <circle r="412" stroke-width="1" opacity=".35" />
@@ -57,12 +60,13 @@ const ticks = (r: number, l: number, step: number, skip = 0) =>
     const ring = dial.querySelector<HTMLElement>('[data-ring]')!;
     const keys = [...dial.querySelectorAll<HTMLAnchorElement>('.dial-key')];
     const hub = dial.querySelector<HTMLElement>('[data-hub]')!, digit = dial.querySelector<HTMLElement>('[data-hub-key]')!;
+    const n = keys.length, half = Math.floor(n / 2);
     let now = 0, turn = 0;
 
     const select = (i: number, focus = false) => {
       // The needle takes the short way round.
-      turn += ((((i - now) % 6) + 9) % 6) - 3;
-      now = (i + 6) % 6;
+      turn += ((((i - now) % n) + n + half) % n) - half;
+      now = (i + n) % n;
       keys.forEach((k, j) => k.classList.toggle('is-on', j === now));
       ring.style.setProperty('--turn', String(turn));
       hub.textContent = keys[now].textContent?.trim() ?? '';
@@ -72,9 +76,9 @@ const ticks = (r: number, l: number, step: number, skip = 0) =>
 
     /** The section in view decides where the dial opens. */
     const here = () => {
-      if (location.pathname.includes('/blog/')) return 4;
-      const ids = ['about', 'research', 'projects', 'experience', 'blog', 'contact'];
-      let best = location.pathname.includes('/projects/') ? 2 : location.pathname.includes('/research/') ? 1 : 0;
+      const ids = ['about', 'research', 'projects', 'explore', 'experience', 'blog', 'contact'], page = ids.findIndex((id) => location.pathname.includes(`/${id}/`));
+      if (page >= 0) return page;
+      let best = 0;
       ids.forEach((id, i) => {
         const el = document.getElementById(id);
         if (el && el.getBoundingClientRect().top < innerHeight * 0.5) best = i;
@@ -102,7 +106,7 @@ const ticks = (r: number, l: number, step: number, skip = 0) =>
       if (step) {
         e.preventDefault();
         select(now + step, true);
-      } else if (/^[1-6]$/.test(e.key)) {
+      } else if (/^[1-9]$/.test(e.key) && keys[Number(e.key) - 1]) {
         select(Number(e.key) - 1, true);
         keys[now].click();
       }
@@ -111,7 +115,7 @@ const ticks = (r: number, l: number, step: number, skip = 0) =>
       if (e.pointerType !== 'mouse') return;
       const r = ring.getBoundingClientRect(), x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2;
       if (Math.hypot(x, y) < r.width * 0.12) return;
-      const i = Math.round(((Math.atan2(x, -y) * 180) / Math.PI + 360) / 60) % 6;
+      const i = Math.round(((Math.atan2(x, -y) / (Math.PI * 2) + 1) * n)) % n;
       if (i !== now) select(i);
     });
     // The whole ring answers a click, not only the plates.
@@ -177,7 +181,7 @@ const ticks = (r: number, l: number, step: number, skip = 0) =>
     stroke: var(--line-strong);
   }
   .dial-needle {
-    transform: rotate(calc(var(--turn, 0) * 60deg));
+    transform: rotate(calc(var(--turn, 0) * var(--step)));
     transition: transform 0.42s var(--settle);
   }
   .dial-key {
@@ -199,7 +203,7 @@ const ticks = (r: number, l: number, step: number, skip = 0) =>
     inset: 0;
     width: 100%;
     height: 100%;
-    transform: rotate(calc(var(--i) * 60deg));
+    transform: rotate(calc(var(--i) * var(--step)));
   }
   .dial-plate path {
     fill: #2a333c;
@@ -217,8 +221,8 @@ const ticks = (r: number, l: number, step: number, skip = 0) =>
   .dial-label {
     --r: 38.6%;
     position: absolute;
-    left: calc(50% + var(--r) * sin(var(--i) * 60deg));
-    top: calc(50% - var(--r) * cos(var(--i) * 60deg));
+    left: calc(50% + var(--r) * sin(var(--i) * var(--step)));
+    top: calc(50% - var(--r) * cos(var(--i) * var(--step)));
     display: grid;
     justify-items: center;
     gap: 6px;

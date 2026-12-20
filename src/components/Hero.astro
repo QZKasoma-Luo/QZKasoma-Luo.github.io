@@ -26,6 +26,7 @@ const stops = [
   { id: 'shore', no: 1, name: 'Shore lab', text: 'I do my graduate work at the University of Victoria, on this coast.', link: 'About me', href: '#about' },
   { id: 'vehicle', no: 2, name: 'Vehicle', text: 'In the SOLIDS Lab I run BlueOS in Docker, to test vehicle software without the hardware.', link: 'Lab work', href: '#experience' },
   { id: 'seabed', no: 3, name: 'Sensor network', text: 'A paper I co-authored is about detecting and predicting DDoS attacks on networks like this one.', link: 'Read about the paper', href: latest.href },
+  { id: 'zhuhai', no: 4, name: 'Zhuhai', text: 'In 2023 I built a real-time production dashboard at Flextronics in Zhuhai, across the Pacific.', link: 'About the dashboard', href: '/projects/changeover-dashboard/' },
 ] as const;
 ---
 
@@ -46,7 +47,7 @@ const stops = [
   <div class="wrap hero-grid">
     <div class="hero-copy">
       <h1 id="hero-name" data-i18n-skip><span>Qingze</span> <span>Luo</span></h1>
-      <p class="hero-place"><i class="hatch" aria-hidden="true"></i><span>VICTORIA, BC · 48.4°N</span></p>
+      <p class="hero-place"><i class="hatch" aria-hidden="true"></i><span class="place-near">VICTORIA, BC · 48.4°N</span><span class="place-far">ZHUHAI, CHINA · 22.3°N</span></p>
     </div>
     <p class="lead">{site.tagline}</p>
     <div class="hero-actions">
@@ -135,11 +136,19 @@ const stops = [
         n.classList.toggle('is-shown', n.dataset.note === to);
       });
       track.parentElement?.classList.toggle('has-note', to !== 'home');
+      track.parentElement?.classList.toggle('is-abroad', to === 'zhuhai');
       void wake().then((view) => view?.go(to));
     };
     document.addEventListener('click', (event) => {
       const button = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-go]') : null;
-      if (button) go(button.dataset.go as Station);
+      if (!button || event.metaKey || event.ctrlKey || event.shiftKey) return;
+      go(button.dataset.go as Station);
+      // A link further down the page leads back up to the drawing.
+      if (button instanceof HTMLAnchorElement) {
+        event.preventDefault();
+        host.scrollIntoView({ block: 'center' });
+        track.querySelector<HTMLElement>(`[data-go="${button.dataset.go}"]`)?.focus({ preventScroll: true });
+      }
     });
     track.classList.add('is-ready');
 
@@ -272,12 +281,24 @@ const stops = [
     line-height: 1;
     clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
     transform: scale(1.36);
-    transition: background-color 0.18s, color 0.18s;
+    transition: color 0.18s;
+  }
+  /* The rim stays dark when a pin lights up, so it also reads in front of the sun. */
+  .pin i::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 2px;
+    clip-path: inherit;
+    transition: background-color 0.18s;
   }
   .pin:hover i,
   .pin:global(.is-on) i {
-    background: var(--signal);
     color: var(--on-signal);
+  }
+  .pin:hover i::before,
+  .pin:global(.is-on) i::before {
+    background: var(--signal);
   }
 
   .hero-grid {
@@ -309,13 +330,26 @@ const stops = [
     display: block;
   }
   .hero-place {
-    display: flex;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
     gap: 12px;
     margin: clamp(18px, 3vh, 30px) 0 0;
     font-family: var(--font-mono);
     font-size: 0.875rem;
     font-weight: 600;
+  }
+  /* Both places share one spot on the line; the shore in view decides which is read. */
+  .place-near,
+  .place-far {
+    grid-area: 1 / 2;
+  }
+  .place-far,
+  .hero-grid:global(.is-abroad) .place-near {
+    visibility: hidden;
+  }
+  .hero-grid:global(.is-abroad) .place-far {
+    visibility: visible;
   }
   /* A note takes the place of the lead, so nothing else on the page has to move. */
   .lead,
@@ -420,6 +454,7 @@ const stops = [
   }
   .notes {
     display: grid;
+    align-items: start;
     max-width: 41ch;
     pointer-events: none;
   }
@@ -629,24 +664,36 @@ const stops = [
     }
     .stops {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(5, auto);
       width: 100%;
     }
     .stop {
-      min-width: 0;
+      min-width: min-content;
       min-height: 60px;
-      padding-right: 6px;
+      padding-right: 10px;
     }
     .stop-name {
       font-size: 0.8125rem;
     }
     .stop-mark::before {
-      right: -14px;
+      right: -18px;
     }
     .plate {
       order: 4;
       align-self: stretch;
       margin: 0 var(--edge) 34px;
+    }
+  }
+  /* Five names only just fit the narrowest phones. */
+  @media (max-width: 350px) {
+    .stop {
+      padding-right: 6px;
+    }
+    .stop-name {
+      font-size: 0.75rem;
+    }
+    .stop-mark::before {
+      right: -14px;
     }
   }
   @media (max-width: 460px) {

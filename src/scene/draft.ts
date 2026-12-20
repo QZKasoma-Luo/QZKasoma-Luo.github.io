@@ -1,12 +1,13 @@
 // Geometry pen. Every part of the model is drafted here into flat arrays:
 // triangles with a normal, a colour and a material id, plus thin ink lines
 // along the edges that a drafter would draw by hand.
-import { TAU, apply, cross, identity, multiply, normalize, pose, sub } from './math';
+import { TAU, apply, cross, identity, length, multiply, normalize, pose, sub } from './math';
 import type { Mat4, Vec3 } from './math';
 
 /** Material ids are read by the fragment shader (see shaders.ts). */
 export const MAT = { clay: 0, ground: 1, metal: 2, signal: 3, glass: 4, wall: 5, kelp: 6, alert: 7, solar: 8 } as const;
-export type Material = (typeof MAT)[keyof typeof MAT];
+/** One of the ids above, or one a page adds for its own shader. */
+export type Material = number;
 
 export const INK = {
   snow: 0xfbfbf7,
@@ -32,21 +33,23 @@ interface Opt {
 export interface Sheet {
   /** x y z, per vertex */
   position: Float32Array;
-  /** normal, normalised bytes; w carries a sway weight for kelp */
-  normal: Int8Array;
+  /** normal, as normalised bytes or, for polished parts, words; w carries a sway weight for kelp */
+  normal: Int8Array | Int16Array;
   /** r g b + material id */
   color: Uint8Array;
   linePosition: Float32Array;
   lineColor: Uint8Array;
+  /** Corners of the triangles, when vertices are shared between them. */
+  index?: Uint32Array;
 }
 
 export class Draft {
-  private p: number[] = [];
-  private nn: number[] = [];
-  private c: number[] = [];
-  private lp: number[] = [];
-  private lc: number[] = [];
-  private m: Mat4 = identity();
+  protected p: number[] = [];
+  protected nn: number[] = [];
+  protected c: number[] = [];
+  protected lp: number[] = [];
+  protected lc: number[] = [];
+  protected m: Mat4 = identity();
 
   /** Draft inside a moved and turned local frame. */
   at(x: number, y: number, z: number, turn: { ry?: number; rx?: number; rz?: number; s?: number } | null, fn: () => void) {
@@ -57,7 +60,7 @@ export class Draft {
     return this;
   }
 
-  private vertex(p: Vec3, n: Vec3, color: number, mat: number, sway = 0) {
+  protected vertex(p: Vec3, n: Vec3, color: number, mat: number, sway = 0) {
     this.p.push(p[0], p[1], p[2]);
     this.nn.push(Math.round(n[0] * 127), Math.round(n[1] * 127), Math.round(n[2] * 127), Math.round(sway * 127));
     this.c.push((color >> 16) & 255, (color >> 8) & 255, color & 255, mat);
@@ -92,6 +95,42 @@ export class Draft {
     this.lp.push(A[0], A[1], A[2], B[0], B[1], B[2]);
     const r = (color >> 16) & 255, g = (color >> 8) & 255, bl = color & 255, al = Math.round(alpha * 255);
     this.lc.push(r, g, bl, al, r, g, bl, al);
+    return this;
+  }
+
+  /** Curved surface through a grid of points, rows by columns. `round` joins the last column to the first. */
+  net(rows: Vec3[][], color: number, opt: Opt & { round?: boolean } = {}) {
+    const n = rows.length, w = rows[0].length, mat = opt.mat ?? MAT.clay;
+    const side = (i: number, j: number) => {
+      const a = opt.round ? (j - 1 + w) % w : Math.max(j - 1, 0), b = opt.round ? (j + 1) % w : Math.min(j + 1, w - 1);
+      return sub(rows[i][b], rows[i][a]);
+    };
+    const normals = rows.map((row, i) => row.map((_, j) => {
+      const rise = sub(rows[Math.min(i + 1, n - 1)][j], rows[Math.max(i - 1, 0)][j]);
+      // A row may shrink to one point. Its neighbour knows which way the surface runs.
+      let across = side(i, j);
+      if (length(across) < 1e-5) across = side(i > 0 ? i - 1 : 1, j);
+      const k = cross(across, rise), m = this.m;
+      return normalize([m[0] * k[0] + m[4] * k[1] + m[8] * k[2], m[1] * k[0] + m[5] * k[1] + m[9] * k[2], m[2] * k[0] + m[6] * k[1] + m[10] * k[2]]);
+    }));
+    const placed = rows.map((row) => row.map((p) => apply(this.m, p)));
+    for (let i = 0; i < n - 1; i += 1) for (let j = 0; j < (opt.round ? w : w - 1); j += 1) {
+      const q = (j + 1) % w;
+      for (const [a, b] of [[i, j], [i, q], [i + 1, q], [i, j], [i + 1, q], [i + 1, j]]) this.vertex(placed[a][b], normals[a][b], color, mat);
+    }
+    return this;
+  }
+
+  /** Flat plate from an outline in the local XZ plane. The outline must be visible from its centre. */
+  slab(shape: [number, number][], y0: number, y1: number, color: number, opt: Opt & { side?: number; sideMat?: Material } = {}) {
+    const n = shape.length, mat = opt.mat ?? MAT.clay;
+    const c = shape.reduce((m, p) => [m[0] + p[0] / n, m[1] + p[1] / n], [0, 0]);
+    for (let i = 0; i < n; i += 1) {
+      const a = shape[i], b = shape[(i + 1) % n];
+      this.tri([c[0], y1, c[1]], [b[0], y1, b[1]], [a[0], y1, a[1]], color, mat);
+      this.quad([a[0], y0, a[1]], [b[0], y0, b[1]], [b[0], y1, b[1]], [a[0], y1, a[1]], opt.side ?? color, opt.sideMat ?? mat);
+      if (opt.edge !== false) this.line([a[0], y1, a[1]], [b[0], y1, b[1]], INK.ink, 0.5).line([a[0], y0, a[1]], [b[0], y0, b[1]], INK.ink, 0.35);
+    }
     return this;
   }
 

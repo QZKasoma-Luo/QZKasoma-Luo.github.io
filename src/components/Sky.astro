@@ -1,17 +1,22 @@
 ---
-// Artwork behind the model: the latitude the site carries in its masthead, the
-// sun, and a bearing arc. Drawn in the model's own units (see scene/layout.ts),
+// Artwork behind the model: the latitude of the shore in view, the sun, and a
+// bearing arc. Drawn in the model's own units (see scene/layout.ts),
 // so it keeps its place behind the headland at every size.
-import { BOX, BOX_WIDTH } from '../scene/layout';
+import { BOX, BOX_WIDTH, SUN_AT as sun } from '../scene/layout';
 
 const f = (v: number) => Number(v.toFixed(3));
 const top = f(-BOX.top * BOX.span);
 const view = `${-BOX.left} ${top} ${BOX_WIDTH} ${BOX.span}`;
 
 // Figures: solid at the top, then rows of dots that shrink towards the horizon.
-const figures = { x: -6.5, y: -7.2, h: 5.3 };
+const figures = { y: -7.2, h: 5.3 };
 const unit = figures.h / 1378;
-const place = `translate(${(figures.x - 61 * unit).toFixed(3)} ${(figures.y + 1362 * unit).toFixed(3)}) scale(${unit.toFixed(6)})`;
+const place = (x: number, left: number) => `translate(${(x - left * unit).toFixed(3)} ${(figures.y + 1362 * unit).toFixed(3)}) scale(${unit.toFixed(6)})`;
+// Outlines of Anybody at weight 900, width 132. Victoria lies at 48.4°N, Zhuhai at 22.3°N.
+const latitudes = {
+  near: { x: -6.5, left: 61, d: 'M895 0H1414V-256H1636V-571H1414V-1350H704L61 -584V-256H895ZM586 -571 894 -986H895V-571ZM2547 16Q2909 16 3113 -105Q3317 -226 3317 -430Q3317 -616 3111 -716Q2904 -815 2547 -815Q2190 -815 1983 -716Q1776 -617 1776 -430Q1776 -226 1964 -105Q2151 16 2547 16ZM2546 -317Q2425 -317 2360 -348Q2295 -379 2295 -448Q2295 -520 2363 -547Q2431 -575 2546 -575Q2663 -575 2731 -547Q2798 -520 2798 -448Q2798 -379 2733 -348Q2668 -317 2546 -317ZM2547 -620Q2912 -620 3098 -705Q3284 -790 3284 -968Q3284 -1158 3085 -1260Q2886 -1362 2548 -1362Q2178 -1362 1993 -1260Q1809 -1158 1809 -968Q1809 -788 1995 -704Q2181 -620 2547 -620ZM2546 -844Q2430 -844 2366 -866Q2303 -888 2303 -946Q2303 -994 2368 -1018Q2433 -1041 2546 -1041Q2660 -1041 2725 -1018Q2790 -994 2790 -946Q2790 -888 2727 -866Q2663 -844 2546 -844Z' },
+  far: { x: -4.9, left: 104, d: 'M110 0L1664 0L1664 -343L656 -343Q656 -368 761 -387Q866 -407 1085 -444Q1340 -493 1504 -604Q1668 -715 1668 -922Q1668 -1092 1507 -1227Q1345 -1362 921 -1362Q501 -1362 303 -1225Q104 -1088 104 -859L623 -859Q623 -950 704 -984Q784 -1019 916 -1019Q1025 -1019 1084 -994Q1143 -970 1143 -905Q1143 -849 1091 -822Q1038 -795 724 -740Q404 -683 257 -582Q110 -481 110 -312ZM1892 0L3446 0L3446 -343L2438 -343Q2438 -368 2543 -387Q2648 -407 2867 -444Q3122 -493 3286 -604Q3450 -715 3450 -922Q3450 -1092 3288 -1227Q3127 -1362 2703 -1362Q2283 -1362 2084 -1225Q1886 -1088 1886 -859L2405 -859Q2405 -950 2485 -984Q2566 -1019 2698 -1019Q2807 -1019 2866 -994Q2925 -970 2925 -905Q2925 -849 2872 -822Q2820 -795 2506 -740Q2186 -683 2039 -582Q1892 -481 1892 -312Z' },
+};
 const pitch = 0.118;
 const rows = Array.from({ length: 33 }, (_, i) => {
   const y = figures.y + 1.7 + i * pitch;
@@ -19,7 +24,6 @@ const rows = Array.from({ length: 33 }, (_, i) => {
   return { y: y.toFixed(3), r: (pitch * 1.36 * (1 - t) + 0.016).toFixed(3), shift: i % 2 ? pitch / 2 : 0 };
 });
 
-const sun = { x: 2.05, y: -5.0, r: 1.62 };
 const bars = Array.from({ length: 19 }, (_, i) => {
   const t = i / 18;
   return { y: (sun.y + 0.12 + i * 0.086).toFixed(3), w: (0.088 * (1 - t * 0.92)).toFixed(3) };
@@ -36,19 +40,20 @@ const ticks = Array.from({ length: 73 }, (_, i) => {
 
 <svg class="sky" viewBox={view} fill="none" aria-hidden="true" focusable="false">
   <defs>
-    <clipPath id="sky-figures"><path transform={place} d="M895 0H1414V-256H1636V-571H1414V-1350H704L61 -584V-256H895ZM586 -571 894 -986H895V-571ZM2547 16Q2909 16 3113 -105Q3317 -226 3317 -430Q3317 -616 3111 -716Q2904 -815 2547 -815Q2190 -815 1983 -716Q1776 -617 1776 -430Q1776 -226 1964 -105Q2151 16 2547 16ZM2546 -317Q2425 -317 2360 -348Q2295 -379 2295 -448Q2295 -520 2363 -547Q2431 -575 2546 -575Q2663 -575 2731 -547Q2798 -520 2798 -448Q2798 -379 2733 -348Q2668 -317 2546 -317ZM2547 -620Q2912 -620 3098 -705Q3284 -790 3284 -968Q3284 -1158 3085 -1260Q2886 -1362 2548 -1362Q2178 -1362 1993 -1260Q1809 -1158 1809 -968Q1809 -788 1995 -704Q2181 -620 2547 -620ZM2546 -844Q2430 -844 2366 -866Q2303 -888 2303 -946Q2303 -994 2368 -1018Q2433 -1041 2546 -1041Q2660 -1041 2725 -1018Q2790 -994 2790 -946Q2790 -888 2727 -866Q2663 -844 2546 -844Z" /></clipPath>
+    {Object.entries(latitudes).map(([shore, { x, left, d }]) => <clipPath id={`sky-${shore}`}><path transform={place(x, left)} d={d} /></clipPath>)}
+    <g id="sky-print">
+      <rect x="-8" y={figures.y} width="17" height="1.72" fill="currentColor" />
+      <g stroke="currentColor" stroke-linecap="round" stroke-dasharray={`0 ${pitch}`}>
+        {rows.map((r) => <path d={`M${(-8 + r.shift).toFixed(3)} ${r.y}h17`} stroke-width={r.r} />)}
+      </g>
+    </g>
     <clipPath id="sky-sun"><circle cx={sun.x} cy={sun.y} r={sun.r} /></clipPath>
     <mask id="sky-moon" maskUnits="userSpaceOnUse" x={f(sun.x - 2)} y={f(sun.y - 2)} width="4" height="4">
       <rect x={f(sun.x - 2)} y={f(sun.y - 2)} width="4" height="4" fill="#fff" />
       <circle cx={f(sun.x + 0.72)} cy={f(sun.y - 0.5)} r={f(sun.r * 0.93)} fill="#000" />
     </mask>
   </defs>
-  <g class="sky-figures" clip-path="url(#sky-figures)">
-    <rect x={figures.x} y={figures.y} width="13.4" height="1.72" fill="currentColor" />
-    <g stroke="currentColor" stroke-linecap="round" stroke-dasharray={`0 ${pitch}`}>
-      {rows.map((r) => <path d={`M${(figures.x + r.shift).toFixed(3)} ${r.y}h13.4`} stroke-width={r.r} />)}
-    </g>
-  </g>
+  {Object.keys(latitudes).map((shore) => <g class={`sky-figures sky-${shore}`} clip-path={`url(#sky-${shore})`}><use href="#sky-print" /></g>)}
   <g class="sky-sun"><g clip-path="url(#sky-sun)">
     <rect x={f(sun.x - sun.r)} y={f(sun.y - sun.r)} width={f(sun.r * 2)} height={f(sun.r + 0.1)} />
     {bars.map((b) => <rect x={f(sun.x - sun.r)} y={b.y} width={f(sun.r * 2)} height={b.w} />)}
@@ -73,6 +78,22 @@ const ticks = Array.from({ length: 73 }, (_, i) => {
   .sky-figures {
     color: var(--slate);
     opacity: 0.62;
+    transition: opacity 0.42s, transform 0.7s var(--ease);
+  }
+  /* The figures turn over like a counter when the view changes shore. */
+  .sky-far,
+  :global(.is-far) .sky-near {
+    opacity: 0;
+  }
+  .sky-far {
+    transform: translateY(1.1px);
+  }
+  :global(.is-far) .sky-near {
+    transform: translateY(-1.1px);
+  }
+  :global(.is-far) .sky-far {
+    opacity: 0.62;
+    transform: none;
   }
   .sky-sun {
     fill: var(--signal);

@@ -1,0 +1,473 @@
+---
+import { getCollection } from 'astro:content';
+import Icon from '../../components/Icon.astro';
+import Rail from '../../explore/Rail.astro';
+import Record from '../../explore/Record.astro';
+import Stage from '../../explore/Stage.astro';
+import { BELL, CR, FIGURES, LETTERS, LF, SIGNS, SPACE } from '../../explore/teleprinter/code';
+import { LOOKS } from '../../explore/teleprinter/looks';
+import { record } from '../../explore/record';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { isPublic } from '../../lib/content';
+
+const all = (await getCollection('blog')).filter(isPublic).sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+const posts = all.slice(0, 3).map((post, i) => ({ id: post.id, title: post.data.title, date: post.data.date.toISOString().slice(0, 10), number: String(all.length - i).padStart(2, '0') }));
+/** The résumé as a telegram, newest first: what, where, when. The machine writes Latin letters, so it stays as it is in every language. */
+const [studies, ...jobs] = await record(), wire = [...jobs.filter((e) => e.dates).reverse().map((e) => [e.title, e.where!.split(' · ')[0], e.dates!]), ...studies.rows.map((r) => [r.name, r.text!, r.note])];
+const telegram = ['QINGZE LUO', Astro.site!.host, ...wire.flatMap((lines) => ['', ...lines])];
+
+/** The whole alphabet, A to Z and then the patterns that print nothing. */
+const order = [...Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ', (c) => SIGNS.indexOf(c)), SPACE, CR, LF, LETTERS, FIGURES, 0];
+/** Two patterns among the figures do something instead of printing. Drawn, because few fonts have them. */
+const WHO = SIGNS.indexOf('D'), bell = 'M-5 4.2h10L3.4 2v-3.4a3.4 3.4 0 0 0-6.8 0V2zM-1.5 6h3', who = 'M-5-3.2v6.4L-.8 0zM5-3.2v6.4L.8 0zM-3.2-5h6.4L0-.8zM-3.2 5h6.4L0 .8z';
+const extra: Record<number, string> = { [SPACE]: '␣', [CR]: '<', [LF]: '≡', [LETTERS]: 'A…', [FIGURES]: '1…', 0: '' };
+const chart = order.map((code, i) => ({
+  code, x: i * 20 + 10,
+  upper: extra[code] ?? SIGNS[code], lower: code in extra ? '' : SIGNS[code + 32], mark: code === BELL ? bell : code === WHO ? who : null,
+}));
+---
+
+<BaseLayout title="Teleprinter — Qingze Luo" description="A teleprinter that prints my latest blog posts, my résumé, or anything you type, at telex speed. Its yellow tape carries the same text as rows of holes.">
+  <Stage id="teleprinter" title="Teleprinter" looks={LOOKS} class="tele">
+    <div slot="back" class="tele-number" aria-hidden="true"><p class="figure" data-figure data-i18n-skip>{posts[0]?.number}</p></div>
+
+    <div class="tele-desk">
+      <p class="stage-lead">Type, and this machine prints along at telex speed. The yellow tape carries the same text as rows of holes.</p>
+
+      <form class="tele-form needs-script" data-form>
+        <label for="tele-text">Your text</label>
+        <input id="tele-text" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="enter" data-text />
+        <button class="stage-key" type="submit">New line</button>
+      </form>
+
+      <section class="tele-posts" aria-labelledby="tele-posts">
+        <h2 id="tele-posts">Ready to print</h2>
+        <ol data-i18n-parts>
+          {posts.map((p) => (
+            <li data-post={p.number} data-date={p.date} data-latin={p.title}>
+              <span class="mono" data-i18n-skip>{p.number}</span>
+              <a href={`/blog/${p.id}/`} id={`tele-title-${p.number}`}>{p.title}</a>
+              <button class="stage-key needs-script" type="button" id={`tele-print-${p.number}`} aria-labelledby={`tele-print-${p.number} tele-title-${p.number}`} data-print>Print</button>
+            </li>
+          ))}
+          <li data-post="CV" data-lines={JSON.stringify(telegram)}>
+            <span class="mono" data-i18n-skip>CV</span>
+            <a href="#record-title" id="tele-title-CV">My résumé, in short</a>
+            <button class="stage-key needs-script" type="button" id="tele-print-CV" aria-labelledby="tele-print-CV tele-title-CV" data-print>Print</button>
+          </li>
+        </ol>
+      </section>
+
+      <div class="tele-keys keys">
+        <button class="btn btn-solid" type="button" data-start hidden><span>Start the live view</span><Icon name="play" /></button>
+        <div class="keys needs-script" role="group" aria-label="View" data-looks>
+          <button class="stage-key" type="button" data-look="all" aria-pressed="true">Machine</button>
+          <button class="stage-key" type="button" data-look="sheet" aria-pressed="false">Sheet</button>
+          <button class="stage-key" type="button" data-look="tape" aria-pressed="false">Tape</button>
+        </div>
+        <button class="stage-key needs-script" type="button" data-sound aria-pressed="false"><Icon name="sound" /><span>Sound</span></button>
+      </div>
+      <p class="visually-hidden" role="status" data-i18n-parts><span data-say="busy" hidden>The machine is printing.</span><span data-say="done" hidden>Everything is on the paper.</span></p>
+    </div>
+  </Stage>
+
+  <Rail here="teleprinter" />
+
+  <Record here="teleprinter" all />
+
+  <section class="wrap facts">
+    <div>
+      <h2>Why this page</h2>
+      <p>My blog is a list of titles. Here a title comes out of a machine one letter at a time, and you can watch it being coded. Your own text works too, also from the keys of the model. Nothing you type leaves this page.</p>
+    </div>
+    <div>
+      <h2>How it works</h2>
+      <p>The telegraph alphabet ITA2 has five holes for a sign, so there are only 32 patterns. Two of them switch between letters and figures, so most of the others have two meanings. Telex ran at 50 baud, and that is one sign every 150 milliseconds. A Chinese character goes out as four figures, from the code book for telegrams.</p>
+    </div>
+    <div>
+      <h2>What is simplified</h2>
+      <p>The machine is made up and does not copy a real model. Its tape is larger than life, and a line holds only 36 signs. It also prints Chinese characters under their numbers, so you need no code book to read them.</p>
+      <p class="small">Numbers of the characters: <a href="https://www.unicode.org/reports/tr38/">Unihan database</a>, © Unicode, Inc.</p>
+    </div>
+  </section>
+
+  <figure class="wrap tele-code">
+    <figcaption data-i18n-parts><b>All 32 patterns</b> <span>The upper sign is printed after the key for letters, the lower one after the key for figures.</span></figcaption>
+    <div class="tele-strip" tabindex="0" role="img" aria-label="The patterns of the letters A to Z and of the six that print nothing">
+      <svg viewBox="0 0 644 132" width="1288" height="264" aria-hidden="true" data-i18n-skip>
+        <path class="code-band" d="M0 46H644V132H0z" />
+        {chart.map(({ code, x, upper, lower, mark }) => (
+          <g transform={`translate(${x} 0)`}>
+            <text class:list={{ 'code-long': upper.length > 1 }} y="14">{upper}</text>
+            {lower && <text class="code-low" y="34">{lower}</text>}
+            {mark && <path class:list={['code-sign', { 'is-full': mark === who }]} transform="translate(0 28)" d={mark} />}
+            {[0, 1, 2, 3, 4].map((k) => <circle cy={58 + (k + (k > 1 ? 1 : 0)) * 12.4} r={(code >> k) & 1 ? 4.6 : 1.1} class={(code >> k) & 1 ? 'is-hole' : undefined} />)}
+            <circle cy={58 + 2 * 12.4} r="2.5" class="is-hole" />
+          </g>
+        ))}
+      </svg>
+    </div>
+    <ul class="tele-legend" data-i18n-parts>
+      <li><b aria-hidden="true"><svg viewBox="-7 -7 14 14"><path class="code-sign" d="M-5.5 .5v3.5h11V.5" /></svg></b> <span>space</span></li>
+      <li><b class="mono" data-i18n-skip>&lt;</b> <span>back to the start of the line</span></li>
+      <li><b class="mono" data-i18n-skip>≡</b> <span>next line</span></li>
+      <li><b class="mono" data-i18n-skip>A…</b> <span>letters follow</span></li>
+      <li><b class="mono" data-i18n-skip>1…</b> <span>figures follow</span></li>
+      <li><b aria-hidden="true"><svg viewBox="-7 -7 14 14"><path class="code-sign is-full" d={who} /></svg></b> <span>who is there?</span></li>
+      <li><b aria-hidden="true"><svg viewBox="-7 -7 14 14"><path class="code-sign" d={bell} /></svg></b> <span>the bell</span></li>
+    </ul>
+  </figure>
+</BaseLayout>
+
+<script>
+  import { launch } from '../../explore/kit/player';
+  import { ABROAD } from '../../explore/teleprinter/code';
+  import type { Desk, Spot } from '../../explore/teleprinter/live';
+
+  const host = document.querySelector<HTMLElement>('[data-view]')!, canvas = host.querySelector('canvas')!;
+  const one = <T extends Element = HTMLElement>(q: string) => document.querySelector<T>(q)!, all = <T extends Element = HTMLElement>(q: string) => [...document.querySelectorAll<T>(q)];
+  const rows = all('[data-post]'), figure = one('[data-figure]');
+  let now: HTMLElement | null = null;
+
+  const say = (what: string) => all('[data-say]').forEach((el) => (el.hidden = el.dataset.say !== what));
+  /** Header, title and address of a post. A title in kana or hangul goes out in English: the code has no signs for it. */
+  function message(row: HTMLElement) {
+    if (row.dataset.lines) return JSON.parse(row.dataset.lines) as string[];
+    const link = row.querySelector('a')!, title = link.textContent!.trim();
+    return [`NR ${row.dataset.post} ${row.dataset.date}`, ABROAD.test(title) ? row.dataset.latin! : title, new URL(link.href).pathname];
+  }
+  const wake = launch<Desk>(host, async () => {
+    const { mount } = await import('../../explore/teleprinter/live'), desk = await mount(host, canvas, {
+      done(part) {
+        if (!now) return;
+        now.style.setProperty('--done', part.toFixed(3));
+        if (part < 1) return;
+        now.classList.remove('is-on');
+        now = null;
+        say('done');
+      },
+    });
+    // The newest post comes in by itself, unless the reader was faster.
+    if (!now && !field.value && rows[0]) print(rows[0], desk);
+    return desk;
+  });
+  function print(row: HTMLElement, desk: Desk) {
+    now?.classList.remove('is-on');
+    now = row;
+    row.style.setProperty('--done', '0');
+    row.classList.add('is-on');
+    figure.textContent = row.dataset.post!;
+    desk.send(message(row));
+  }
+  rows.forEach((row) => row.querySelector('[data-print]')!.addEventListener('click', () => {
+    say('busy');
+    now?.classList.remove('is-on');
+    now = row;
+    void wake().then((desk) => desk && now === row && print(row, desk));
+  }));
+
+  // What was added to the field since the last look goes to the machine. Paper does not forget, so nothing is taken back.
+  const field = one<HTMLInputElement>('[data-text]');
+  let had = field.value;
+  const feed = () => {
+    const is = field.value, most = Math.min(had.length, is.length);
+    let a = 0, b = 0;
+    while (a < most && had[a] === is[a]) a += 1;
+    while (b < most - a && had[had.length - 1 - b] === is[is.length - 1 - b]) b += 1;
+    const added = is.slice(a, is.length - b).slice(0, 240);
+    had = is;
+    if (added) void wake().then((desk) => desk?.type(added));
+  };
+  field.addEventListener('input', (e) => {
+    if (!(e as InputEvent).isComposing) feed();
+  });
+  field.addEventListener('compositionend', feed);
+  one('[data-form]').addEventListener('submit', (e) => {
+    e.preventDefault();
+    feed();
+    field.value = had = '';
+    void wake().then((desk) => desk?.type('\n'));
+  });
+
+  const looks = all('[data-look]');
+  const look = (at: string) => {
+    looks.forEach((k) => k.setAttribute('aria-pressed', String(k.dataset.look === at)));
+    void wake().then((desk) => desk?.look(at as Spot));
+  };
+  looks.forEach((key) => key.addEventListener('click', () => look(key.dataset.look!)));
+  // On a phone the keyboard covers half the page. What is left should show the line that is being typed.
+  field.addEventListener('focus', () => {
+    if (window.matchMedia('(max-width: 900px) and (pointer: coarse)').matches) look('sheet');
+  });
+  const sound = one('[data-sound]');
+  sound.addEventListener('click', () => {
+    const on = sound.getAttribute('aria-pressed') !== 'true';
+    sound.setAttribute('aria-pressed', String(on));
+    void wake().then((desk) => desk?.sound(on));
+  });
+</script>
+
+<style is:global>
+  .tele .stage-view {
+    --col: clamp(272px, 28.5vw, 440px);
+    --u: min(100cqh / 17.4, 100cqw / 28);
+    --cx: min(max(var(--edge), 50cqw - var(--wrap) / 2) + var(--col) + 10.1 * var(--u), 100cqw - 8.6 * var(--u));
+    --cy: 51cqh;
+  }
+  .stage-view.is-key {
+    cursor: pointer;
+  }
+  .tele-number {
+    position: absolute;
+    top: calc(var(--head) + 2cqh);
+    right: max(var(--edge), 50cqw - var(--wrap) / 2);
+  }
+  .tele-number .figure {
+    position: static;
+    font-size: min(40cqh, 25cqw);
+  }
+  .tele .stage-front {
+    grid-template: "title" auto "desk" minmax(0, 1fr) / minmax(0, 1fr);
+  }
+  html[lang="en"] .tele h1 {
+    font-size: clamp(2.4rem, min(4.6vw, 7.5vh), 5.6rem);
+  }
+  .tele-desk {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(12px, 2.4vh, 24px);
+    width: clamp(272px, 28.5vw, 440px);
+    margin-top: clamp(10px, 2vh, 20px);
+    pointer-events: none;
+  }
+  .tele-desk > * {
+    pointer-events: auto;
+  }
+  .tele .stage-lead {
+    max-width: none;
+    font-size: clamp(0.9375rem, 1.08vw, 1.1rem);
+  }
+
+  /* The field: as wide as a line, with the ticks of the model's scale under it. */
+  .tele-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 8px;
+  }
+  .tele-form label,
+  .tele-posts h2 {
+    grid-column: 1 / -1;
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 0.875rem;
+    font-weight: 760;
+    font-stretch: 100%;
+    letter-spacing: 0;
+    line-height: 1.3;
+  }
+  .tele-form input {
+    min-width: 0;
+    height: 46px;
+    padding: 0 12px 6px;
+    border: 0;
+    border-radius: 0;
+    background:
+      repeating-linear-gradient(90deg, var(--ink) 0 1px, transparent 1px calc((100% - 1px) / 24)) 0 100% / 100% 5px no-repeat,
+      var(--surface);
+    box-shadow: inset 0 0 0 1.5px var(--ink);
+    color: var(--ink);
+    caret-color: var(--mark);
+    font-family: var(--font-mono), var(--font-body);
+    font-size: 1rem;
+    font-weight: 600;
+    text-transform: uppercase;
+  }
+  .tele-form input:focus-visible {
+    outline: 3px solid var(--mark);
+    outline-offset: 1px;
+  }
+  .tele-form .stage-key {
+    min-height: 46px;
+  }
+
+  .tele-posts ol {
+    margin: 5px 0 0;
+    padding: 0;
+    border-top: 2px solid var(--ink);
+    list-style: none;
+  }
+  .tele-posts li {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1.9em minmax(0, 1fr) auto;
+    align-items: center;
+    min-height: clamp(46px, 6.7vh, 60px);
+    padding-block: 3px;
+    border-bottom: 1px solid var(--line-strong);
+  }
+  .tele-posts li .mono {
+    font-size: 0.75rem;
+  }
+  .tele-posts a {
+    display: -webkit-box;
+    overflow: hidden;
+    margin-right: 10px;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.28;
+    text-decoration: none;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+  .tele-posts a:hover {
+    background: var(--signal);
+    color: var(--on-signal);
+  }
+  .tele-posts .stage-key {
+    min-height: 40px;
+    padding-inline: 12px;
+  }
+  /* How much of the post is on the paper */
+  .tele-posts li::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: -2px;
+    width: calc(100% * var(--done, 0));
+    height: 4px;
+    background: var(--signal);
+    box-shadow: 0 0 0 1px var(--on-signal);
+    opacity: 0;
+  }
+  .tele-posts .is-on::after {
+    opacity: 1;
+  }
+  .tele-keys {
+    align-items: center;
+    margin-top: auto;
+  }
+  .tele-keys [data-sound] {
+    padding-inline: 11px 13px;
+  }
+
+  /* The table of the code, like a piece of tape */
+  .tele-code {
+    margin-block: 0 clamp(56px, 7vw, 100px);
+  }
+  .tele-code figcaption {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 14px;
+    padding-top: 12px;
+    border-top: 2px solid var(--ink);
+    font-size: 0.9375rem;
+    line-height: 1.45;
+  }
+  .tele-code figcaption b {
+    font-family: var(--font-display);
+    font-weight: 760;
+  }
+  .tele-code figcaption span,
+  .tele-legend {
+    color: var(--ink-soft);
+  }
+  .tele-strip {
+    margin-top: 16px;
+    overflow-x: auto;
+  }
+  .tele-strip svg {
+    display: block;
+    width: 100%;
+    min-width: 860px;
+    height: auto;
+  }
+  .tele-strip text {
+    fill: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    font-weight: 700;
+    text-anchor: middle;
+  }
+  .tele-strip .code-low {
+    font-weight: 500;
+  }
+  .tele-strip .code-long {
+    font-size: 10px;
+  }
+  .code-sign {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 1.3;
+  }
+  .code-sign.is-full {
+    fill: var(--ink);
+    stroke: none;
+  }
+  .code-band {
+    fill: var(--paper-2);
+  }
+  .tele-strip circle {
+    fill: var(--slate);
+  }
+  .tele-strip .is-hole {
+    fill: var(--ink);
+  }
+  .tele-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 26px;
+    margin: 14px 0 0;
+    padding: 0;
+    font-size: 0.875rem;
+    list-style: none;
+  }
+  .tele-legend b {
+    display: inline-block;
+    min-width: 1.6em;
+    color: var(--ink);
+  }
+  .tele-legend svg {
+    width: 15px;
+    height: 15px;
+    vertical-align: -2px;
+  }
+
+  @media (min-width: 901px) and (max-height: 720px) {
+    .tele-posts li:nth-child(3) {
+      display: none;
+    }
+  }
+  @media (max-width: 900px) {
+    .tele .stage-view {
+      --u: min(100cqw / 15.2, 100cqh / 17.8);
+      --cx: min(54cqw, 100cqw - 8.45 * var(--u));
+      --cy: 52cqh;
+      height: min(116vw, 66svh);
+    }
+    html[lang="en"] .tele h1 {
+      font-size: clamp(1.7rem, 8.9vw, 4.6rem);
+    }
+    .tele-number {
+      top: 0;
+      right: 4cqw;
+    }
+    .tele-number .figure {
+      font-size: 44cqw;
+    }
+    .tele-desk {
+      width: auto;
+      margin-block: 10px 24px;
+      gap: 20px;
+    }
+    /* Right under the paper it prints on */
+    .tele-form {
+      order: -1;
+    }
+    .tele-form input,
+    .tele-form .stage-key,
+    .tele-posts .stage-key {
+      min-height: 46px;
+    }
+  }
+</style>

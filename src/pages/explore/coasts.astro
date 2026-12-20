@@ -1,0 +1,358 @@
+---
+import Icon from '../../components/Icon.astro';
+import Rail from '../../explore/Rail.astro';
+import Record from '../../explore/Record.astro';
+import Stage from '../../explore/Stage.astro';
+import { LOOKS } from '../../explore/coasts/looks';
+import { ENDS } from '../../explore/coasts/model';
+import { LOWEST, PINS } from '../../explore/coasts/places';
+import { START } from '../../explore/coasts/scene';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+const names: Record<string, [string, string?]> = { zhuhai: ['Zhuhai', '2023'], macao: ['Macao'], lantau: ['Lantau'], victoria: ['Victoria'], uvic: ['UVic', '2020'], sidney: ['Sidney', '2022'] };
+const at = Math.round(((START.gate + ENDS) / (2 * ENDS)) * 100);
+---
+
+<BaseLayout title="Two coasts — Qingze Luo" description="Two relief models at one scale: the mouth of the Pearl River at Zhuhai and the sea around Victoria. Push the gantry and one coast becomes the other.">
+  <Stage id="coasts" title="Two coasts" looks={LOOKS} class="coasts">
+    <p slot="back" class="figure coasts-lat" data-lat data-i18n-skip aria-hidden="true">35°N</p>
+    <div slot="over" class="marks" aria-hidden="true" data-i18n-parts>
+      {PINS.map((p) => <div class:list={['mark', { 'is-hot': p.own, 'is-minor': !p.own }]} data-pin={p.id} data-rise="20"><span>{names[p.id][0]}{names[p.id][1] ? <b class="mono">{names[p.id][1]}</b> : null}</span></div>)}
+    </div>
+
+    <p class="stage-lead coasts-lead">The mouth of the Pearl River and the sea around Victoria, at the same scale. I have worked on both coasts. Push the gantry along the table and one becomes the other.</p>
+
+    <div class="coasts-panel needs-script">
+      <p class="coasts-caption"><b>Under the beam</b> <span>north on the left</span></p>
+      {[['estuary', 'Pearl River'], ['salish', 'Salish Sea']].map(([id, name]) => (
+        <div class="coasts-row">
+          <span class="key">{name}</span>
+          <output class="mono" data-read={id} data-i18n-skip></output>
+          <svg viewBox="0 -44 432 64" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+            <path class="cut-sea" data-sea={id} /><path class="cut-land" data-land={id} /><path class="cut-level" d="M0 0H432" vector-effect="non-scaling-stroke" /><path class="cut-pen" data-pen={id} vector-effect="non-scaling-stroke" />
+          </svg>
+        </div>
+      ))}
+    </div>
+
+    <div class="coasts-keys">
+      <button class="btn btn-solid" type="button" data-start hidden><span>Start the live view</span><Icon name="play" /></button>
+      <button class="stage-key needs-script" type="button" data-above aria-pressed="false"><span>From above</span><Icon name="top" /></button>
+      <button class="stage-key needs-script" type="button" data-keep aria-pressed="false"><span>Lay the bridge across</span><Icon name="bridge" /></button>
+    </div>
+
+    <label class="range coasts-water needs-script"><span>Water</span><input type="range" min={LOWEST} max="0" step="5" value="0" data-water /><output class="mono">0 m</output></label>
+
+    <div class="coasts-push needs-script">
+      <button class="stage-key" type="button" data-to="0">Victoria</button>
+      <input class="slide" type="range" min="0" max="100" step="0.5" value={at} data-push aria-label="Position of the gantry" />
+      <button class="stage-key" type="button" data-to="100">Zhuhai</button>
+    </div>
+  </Stage>
+
+  <Rail here="coasts" />
+
+  <Record here="coasts" show={['line', 'mill', 'campus']} />
+
+  <section class="wrap facts">
+    <div>
+      <h2>What is real</h2>
+      <p>Both windows are 64 by 43.2 kilometres, so a distance on one side can be laid on the other. Coastlines and the line of the bridge come from OpenStreetMap. The hills come from public elevation data, one height every 67 metres. The section under the beam is read from the same numbers.</p>
+    </div>
+    <div>
+      <h2>What is simplified</h2>
+      <p>Heights are drawn four times too tall, or the hills would hardly show. The sea floor is known only roughly, about one sounding every two kilometres, and is smoothed in between. The ships are invented, and so are the layers on the cut faces.</p>
+    </div>
+    <div>
+      <h2>Sources</h2>
+      <p>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>, under the Open Database License. Heights from the <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noreferrer">Terrain Tiles</a> collection, which draws here on SRTM and GMTED2010 (U.S. Geological Survey), 3DEP (U.S. Geological Survey), ETOPO1 (U.S. National Oceanic and Atmospheric Administration) and Canadian terrain data under the Open Government Licence – Canada.</p>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  import { launch, slider } from '../../explore/kit/player';
+  import type { Table } from '../../explore/coasts/live';
+
+  const host = document.querySelector<HTMLElement>('[data-view]')!, canvas = host.querySelector('canvas')!;
+  const one = <T extends Element>(q: string) => document.querySelector<T>(q)!;
+  const lang = document.documentElement.lang || 'en', metres = new Intl.NumberFormat(lang, { style: 'unit', unit: 'meter', maximumFractionDigits: 0 });
+  const push = one<HTMLInputElement>('[data-push]'), lat = one<HTMLElement>('[data-lat]');
+  const ids = ['estuary', 'salish'] as const;
+  const land = ids.map((id) => one<SVGPathElement>(`[data-land=${id}]`)), sea = ids.map((id) => one<SVGPathElement>(`[data-sea=${id}]`)), pen = ids.map((id) => one<SVGPathElement>(`[data-pen=${id}]`)), out = ids.map((id) => one<HTMLElement>(`[data-read=${id}]`));
+  let hand = false;
+
+  /** Heights as an outline over the sea level, at one scale for both rows. */
+  const outline = (h: Float32Array, up: boolean) => {
+    let d = 'M0 0';
+    for (let i = 0; i < h.length; i += 1) d += `L${((i / (h.length - 1)) * 432).toFixed(1)} ${(up ? -Math.max(0, h[i]) * 0.052 : Math.min(20, Math.max(0, -h[i]) * 0.055)).toFixed(1)}`;
+    return `${d}L432 0z`;
+  };
+  const degrees = (v: number) => {
+    const text = `${Math.round(48.5 + (22.3 - 48.5) * Math.min(1, Math.max(0, v)))}°N`;
+    if (lat.textContent !== text) lat.textContent = text;
+  };
+  const place = slider(push, (v) => {
+    hand = true;
+    void wake().then((t) => t?.push(v / 100));
+  }, (v) => `${Math.round(v)} %`);
+  const wake = launch<Table>(host, async () => {
+    const { mount } = await import('../../explore/coasts/live');
+    return mount(host, canvas, {
+      moved(v) {
+        degrees(v);
+        // While the slider leads, the gantry only follows it.
+        if (hand) hand = Math.abs(v * 100 - push.valueAsNumber) > 0.3;
+        else place.set(v * 100);
+      },
+      section: (...lines) => lines.forEach((h, i) => {
+        land[i].setAttribute('d', outline(h, true));
+        sea[i].setAttribute('d', outline(h, false));
+      }),
+      pen: (v, ...read) => read.forEach((h, i) => {
+        pen[i].setAttribute('d', `M${(v * 432).toFixed(1)} -44V20`);
+        const text = metres.format(Math.round(h));
+        if (out[i].textContent !== text) out[i].textContent = text;
+      }),
+    });
+  });
+  host.addEventListener('pointerdown', () => (hand = false));
+  document.querySelectorAll<HTMLElement>('[data-to]').forEach((b) => b.addEventListener('click', () => {
+    hand = false;
+    void wake().then((t) => t?.push(Number(b.dataset.to) / 100));
+  }));
+  for (const key of ['above', 'keep'] as const) one(`[data-${key}]`).addEventListener('click', (e) => {
+    const b = e.currentTarget as HTMLElement, on = b.getAttribute('aria-pressed') !== 'true';
+    b.setAttribute('aria-pressed', String(on));
+    void wake().then((t) => t?.[key](on));
+  });
+  slider(one<HTMLInputElement>('[data-water]'), (v) => void wake().then((t) => t?.water(v)), (v) => metres.format(v));
+  degrees(push.valueAsNumber / 100);
+</script>
+
+<style is:global>
+  .coasts .stage-view {
+    --u: min(100cqh / 21.6, 100cqw / 34);
+    --cx: max(59.5cqw, calc(var(--edge) + clamp(232px, 19.4cqw, 310px) + 12.7 * var(--u)));
+    --cy: 49cqh;
+  }
+  .coasts .stage-view.can-push {
+    cursor: ew-resize;
+  }
+  .coasts-lat {
+    right: max(4.2cqw, 50cqw - 800px);
+    top: 11cqh;
+    font-size: min(25cqh, 14.5cqw);
+  }
+  .mark span b {
+    margin-left: 7px;
+    font-size: 0.6875rem;
+    font-weight: 600;
+  }
+  .coasts .stage-front {
+    grid-template: "title title" auto "lead ." auto "panel ." auto "keys water" auto ". water" minmax(10px, 1fr) "push push" auto / clamp(232px, 19.4vw, 310px) minmax(0, 1fr);
+    align-items: start;
+  }
+  .coasts .stage-title {
+    grid-area: title;
+  }
+  .coasts-lead {
+    grid-area: lead;
+    margin-top: clamp(10px, 2vh, 20px);
+  }
+  .coasts-panel {
+    grid-area: panel;
+    margin-top: clamp(12px, 2.6vh, 26px);
+  }
+  .coasts-caption {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 12px;
+    margin: 0 0 8px;
+    padding-bottom: 6px;
+    border-bottom: 2px solid var(--ink);
+    font-size: 0.875rem;
+    line-height: 1.3;
+  }
+  .coasts-caption b {
+    font-family: var(--font-display);
+    font-weight: 740;
+  }
+  .coasts-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+  .coasts-row .key {
+    font-size: 0.8125rem;
+  }
+  .coasts-row output {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .coasts-row svg {
+    display: block;
+    width: 100%;
+    height: clamp(30px, 6.2vh, 62px);
+    margin-top: -6px;
+    overflow: hidden;
+  }
+  .coasts-keys {
+    grid-area: keys;
+    display: grid;
+    justify-items: start;
+    gap: 8px;
+    margin-top: clamp(8px, 2vh, 20px);
+  }
+  /* The water gauge stands upright beside the table. */
+  .coasts-water {
+    grid-area: water;
+    align-self: end;
+    justify-self: end;
+    grid-template: auto clamp(80px, 14.5vh, 180px) auto / auto;
+    justify-items: center;
+    gap: 6px;
+  }
+  .coasts-water output {
+    min-width: 4em;
+    text-align: center;
+  }
+  .coasts-water input {
+    writing-mode: vertical-lr;
+    direction: rtl;
+    width: 40px;
+    height: 100%;
+    background:
+      linear-gradient(0deg, var(--slate) calc(var(--v) * (100% - 14px) + 7px), transparent 0) 50% 100% / 18px 100% no-repeat,
+      linear-gradient(var(--ink), var(--ink)) 50% 0 / 2px 100% no-repeat,
+      repeating-linear-gradient(0deg, var(--ink) 0 1.5px, transparent 1.5px calc((100% - 1.5px) / 10)) calc(50% + 14px) 0 / 8px 100% no-repeat;
+    cursor: ns-resize;
+  }
+  .coasts-water input::-webkit-slider-thumb {
+    width: 30px;
+    height: 14px;
+  }
+  .coasts-water input::-moz-range-thumb {
+    width: 30px;
+    height: 14px;
+  }
+  .cut-land {
+    fill: var(--ink);
+  }
+  .cut-sea {
+    fill: var(--slate);
+  }
+  .cut-level {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 1;
+  }
+  .cut-pen {
+    fill: none;
+    stroke: var(--signal);
+    stroke-width: 3;
+  }
+  .coasts-push {
+    grid-area: push;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 14px;
+    margin-top: 10px;
+  }
+  .coasts-push .slide::-webkit-slider-thumb {
+    appearance: none;
+    width: 14px;
+    height: 28px;
+    border: 2px solid var(--on-signal);
+    border-radius: 0;
+    background: var(--signal);
+    box-shadow: 0 0 0 1.5px var(--paper);
+  }
+  .coasts-push .slide::-moz-range-thumb {
+    box-sizing: border-box;
+    width: 14px;
+    height: 28px;
+    border: 2px solid var(--on-signal);
+    border-radius: 0;
+    background: var(--signal);
+    box-shadow: 0 0 0 1.5px var(--paper);
+  }
+  /* Low windows: the keys move under the table. */
+  @media (min-width: 901px) and (max-height: 820px) {
+    .coasts .stage-front {
+      grid-template: "title title title" auto "lead . ." auto "panel . ." auto ". keys water" minmax(0, 1fr) "push push push" auto / clamp(232px, 19.4vw, 310px) minmax(0, 1fr) auto;
+      column-gap: 22px;
+    }
+    .coasts-keys {
+      align-self: end;
+      justify-self: end;
+      justify-items: end;
+      margin: 0;
+    }
+    .coasts-water {
+      margin-top: -90px;
+    }
+  }
+  @media (max-width: 900px) {
+    .coasts .stage-view {
+      --u: calc(100cqw / 27.6);
+      --cx: 49cqw;
+      --cy: 55cqh;
+      height: min(94vw, 70svh);
+    }
+    .coasts-lat {
+      right: auto;
+      left: 4cqw;
+      top: 2cqh;
+      font-size: 21cqw;
+    }
+    .stage-front > .coasts-lead {
+      order: 1;
+      margin-block: 4px 6px;
+    }
+    .stage-front > .coasts-push {
+      order: 2;
+      margin-block: 18px 22px;
+    }
+    .coasts-panel {
+      margin-top: 0;
+    }
+    .coasts-row svg {
+      height: 52px;
+    }
+    .coasts-keys {
+      display: flex;
+      flex-wrap: wrap;
+      margin-block: 18px 12px;
+    }
+    .stage-front > .coasts-water {
+      align-self: stretch;
+      justify-self: stretch;
+      grid-template: auto / auto minmax(0, 1fr) minmax(4.2em, auto);
+      justify-items: stretch;
+      margin-bottom: 20px;
+    }
+    .coasts-water input {
+      writing-mode: horizontal-tb;
+      direction: ltr;
+      width: 100%;
+      height: 36px;
+      background:
+        linear-gradient(90deg, var(--slate), var(--slate)) 0 50% / calc(var(--v) * (100% - 14px) + 7px) 14px no-repeat,
+        linear-gradient(var(--ink), var(--ink)) 0 50% / 100% 2px no-repeat;
+      cursor: pointer;
+    }
+    .coasts-water input::-webkit-slider-thumb {
+      width: 14px;
+      height: 28px;
+    }
+    .coasts-water input::-moz-range-thumb {
+      width: 14px;
+      height: 28px;
+    }
+  }
+</style>

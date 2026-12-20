@@ -1,0 +1,388 @@
+---
+import Icon from '../../components/Icon.astro';
+import Rail from '../../explore/Rail.astro';
+import Record from '../../explore/Record.astro';
+import Stage from '../../explore/Stage.astro';
+import { LOOKS } from '../../explore/campus/looks';
+import { LAP, STOPS } from '../../explore/campus/years';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+const notes: Record<string, { date: string; title: string; text: string; link?: [string, string] }> = {
+  start: { date: 'Sep 2020 — Aug 2022', title: 'Bachelor’s degree', text: 'I start Computer Science at UVic. The yellow buildings are engineering and computer science.' },
+  sidney: { date: 'Sep — Dec 2022', title: 'Sidney, BC', text: 'Four months of production planning at Nicholson Manufacturing, 22\u00a0km north of campus.', link: ['About the job', '/#experience'] },
+  zhuhai: { date: 'Jan — Jul 2023', title: 'Zhuhai, China', text: 'Seven months as an engineering technician at Flextronics. The line points the shortest way there, 10,300\u00a0km.', link: ['The dashboard I built', '/projects/changeover-dashboard/'] },
+  back: { date: 'Aug 2023 — May 2025', title: 'Back to the degree', text: 'Coursework again. In 2024 a group of us wrote k-nearest neighbours for the graphics card in CUDA.', link: ['The CUDA project', '/projects/cuda-knn/'] },
+  degree: { date: 'Jun 2025', title: 'First degree done', text: 'I finish the BSc in Computer Science.' },
+  masters: { date: 'Sep 2025', title: 'Master’s degree', text: 'I start the MASc in Electrical and Computer Engineering, and work in the SOLIDS Lab.', link: ['Lab work', '/#experience'] },
+  next: { date: 'Jan 2027', title: 'Next: co-op', text: 'From here I am open to co-op work.', link: ['Contact', '/#contact'] },
+};
+const first = 'masters';
+const start = STOPS.find((s) => s.id === first)!.at;
+/** Stops close behind the one before them. Where the strip is short they stand higher, so that a finger finds both. */
+const lifted = STOPS.reduce<string[]>((up, s, i) => (i && s.at - STOPS[i - 1].at < 8 && !up.includes(STOPS[i - 1].id) ? [...up, s.id] : up), []);
+/** id, name, length of its leader; the small ones are left out on a phone. */
+const names: [string, string, number, boolean?][] = [['library', 'Library', 44], ['fountain', 'Fountain', 18], ['engineering', 'Engineering', 34], ['centre', 'University Centre', 26, true], ['union', 'Student Union', 30], ['clearihue', 'Clearihue', 26, true]];
+---
+
+<BaseLayout title="Ring Road — Qingze Luo" description="The University of Victoria campus as a turntable you can drag. One lap of Ring Road stands for seven years.">
+  <Stage id="campus" title="Ring Road" looks={LOOKS} class="campus">
+    <p slot="back" class="figure campus-year" data-year data-i18n-skip aria-hidden="true">2025</p>
+    <div slot="over" class="marks" aria-hidden="true" data-i18n-parts>
+      {names.map(([id, name, rise, minor]) => <div class:list={['mark', { 'is-hot': id === 'engineering', 'is-minor': minor }]} data-mark={id} data-rise={rise}><span>{name}</span></div>)}
+      <div class="mark is-hot" data-away="sidney"><span>Sidney · 22 km</span></div>
+      <div class="mark is-hot" data-away="zhuhai"><span>Zhuhai · 10,300 km</span></div>
+    </div>
+
+    <p class="stage-lead campus-lead">UVic is built inside a circle. Ring Road is 1.9&nbsp;km round and runs one way, counter-clockwise. Here one lap stands for seven years: turn the disc to move through mine.</p>
+
+    <div class="campus-notes" aria-live="polite">
+      {STOPS.map((s) => {
+        const n = notes[s.id];
+        return (
+          <div class:list={['campus-note', { 'is-shown': s.id === first }]} data-note={s.id}>
+            <p class="mono">{n.date}</p>
+            <h2>{n.title}</h2>
+            <p>{n.text}</p>
+            {n.link ? <a href={n.link[1]}>{n.link[0]}</a> : null}
+          </div>
+        );
+      })}
+    </div>
+
+    <div class="campus-tools keys">
+      <button class="btn btn-solid" type="button" data-start hidden><span>Start the live view</span><Icon name="play" /></button>
+      <button class="stage-key needs-script" type="button" data-play aria-pressed="false"><span class="when-off">Run the lap</span><span class="when-on">Stop</span><span class="when-off key-icon"><Icon name="play" /></span><span class="when-on key-icon"><Icon name="pause" /></span></button>
+      <button class="stage-key needs-script" type="button" data-names aria-pressed="true"><span>Names</span><Icon name="names" /></button>
+    </div>
+
+    <div class="campus-deck needs-script">
+      <label class="range campus-sun"><span>Time of day</span><input type="range" min="5" max="23" step="0.25" value="16.5" data-hour /><output>16:30</output></label>
+      <div class="lap">
+        <button class="tool" type="button" data-step="-1" aria-label="Previous stop"><Icon name="back" /></button>
+        <div class="lap-track">
+          <label class="range"><span class="visually-hidden">Month</span><input type="range" min="0" max={LAP} step="1" value={start} data-month /><output class="visually-hidden">Sep 2025</output></label>
+          {STOPS.map((s) => <button class:list={['lap-stop', { 'is-on': s.id === first, 'is-lifted': lifted.includes(s.id) }]} type="button" data-stop={s.id} data-at={s.at} style={`--at:${(s.at / LAP).toFixed(4)}`} aria-label={`${notes[s.id].date}: ${notes[s.id].title}`}></button>)}
+          <span class="lap-years mono" aria-hidden="true">{[2021, 2022, 2023, 2024, 2025, 2026, 2027].map((y) => <i style={`--at:${(((y - 2020) * 12 - 8) / LAP).toFixed(4)}`}>{y}</i>)}</span>
+        </div>
+        <button class="tool" type="button" data-step="1" aria-label="Next stop"><Icon name="next" /></button>
+      </div>
+    </div>
+  </Stage>
+
+  <Rail here="campus" />
+
+  <Record here="campus" show={['campus', 'lab', 'class']} />
+
+  <section class="wrap facts">
+    <div>
+      <h2>What is real</h2>
+      <p>The outlines of buildings, paths, woods and car parks come from OpenStreetMap. So does Ring Road: measured on the map it is a circle with a radius of 306 to 309 metres. The traffic runs the way it does on campus.</p>
+    </div>
+    <div>
+      <h2>What is simplified</h2>
+      <p>Heights are rounded and drawn taller than life, or the disc would look flat. Roofs, lamps and most of the trees are made up. The layers of earth under the disc are decoration, not geology.</p>
+    </div>
+    <div>
+      <h2>Where it comes from</h2>
+      <p>I drew the model in code; no 3D library or downloaded model is used. Months I spent away from campus are the broken part of the yellow line.</p>
+      <p class="small">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>, under the Open Database License.</p>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  import { launch, slider } from '../../explore/kit/player';
+  import type { Campus } from '../../explore/campus/live';
+
+  const host = document.querySelector<HTMLElement>('[data-view]')!, canvas = host.querySelector('canvas')!;
+  const all = <T extends HTMLElement>(q: string) => [...document.querySelectorAll<T>(q)];
+  const one = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
+  const stops = all<HTMLButtonElement>('[data-stop]'), year = one('[data-year]'), play = one<HTMLButtonElement>('[data-play]');
+  const at = (b: HTMLElement) => Number(b.dataset.at);
+  let now = Number(one<HTMLInputElement>('[data-month]').value);
+
+  const lang = document.documentElement.lang || 'en';
+  const asMonth = new Intl.DateTimeFormat(lang, { year: 'numeric', month: 'long', timeZone: 'UTC' });
+  const read = (m: number) => asMonth.format(new Date(Date.UTC(2020, 8 + m, 15)));
+  const clock = (h: number) => `${Math.floor(h)}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`;
+
+  const note = (id?: string) => {
+    all('[data-note]').forEach((n) => n.classList.toggle('is-shown', n.dataset.note === id));
+    stops.forEach((b) => b.classList.toggle('is-on', b.dataset.stop === id));
+  };
+  const figure = (m: number) => {
+    const text = String(2020 + Math.floor((m + 8) / 12));
+    if (year.textContent === text) return;
+    year.textContent = text;
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) year.animate([{ transform: 'translateY(7%)', opacity: 0.1 }, { transform: 'none', opacity: 0.6 }], { duration: 320, easing: 'cubic-bezier(.2,.75,.2,1)' });
+  };
+  const near = (m: number) => [...stops].reverse().find((b) => m >= at(b));
+  const months = slider(one<HTMLInputElement>('[data-month]'), (m) => {
+    const stop = near(m);
+    now = m;
+    note(stop?.dataset.stop);
+    figure(m);
+    void wake().then((c) => c?.turn(m));
+  }, read);
+  const pressed = (on: boolean) => play.setAttribute('aria-pressed', String(on));
+
+  const wake = launch<Campus>(host, async () => {
+    const { mount } = await import('../../explore/campus/live');
+    return mount(host, canvas, { month: 60, hour: 16.5 }, {
+      month(m, moving) {
+        figure(m);
+        if (!moving) return;
+        now = m;
+        months.set(m);
+        note(near(m)?.dataset.stop);
+      },
+      landed(m) {
+        now = m;
+        months.set(m);
+        note(near(m)?.dataset.stop);
+      },
+      ended: () => pressed(false),
+    });
+  });
+
+  const go = (b: HTMLElement) => {
+    now = at(b);
+    months.set(now);
+    note(b.dataset.stop);
+    figure(now);
+    pressed(false);
+    void wake().then((c) => c?.turn(now, b.dataset.stop));
+  };
+  stops.forEach((b) => b.addEventListener('click', () => go(b)));
+  all('[data-step]').forEach((b) => b.addEventListener('click', () => {
+    const up = b.dataset.step === '1', list = up ? stops : [...stops].reverse();
+    go(list.find((s) => (up ? at(s) > now : at(s) < now)) ?? list[0]);
+  }));
+  play.addEventListener('click', () => {
+    const on = play.getAttribute('aria-pressed') !== 'true';
+    pressed(on);
+    void wake().then((c) => c?.play(on));
+  });
+  const names = one('[data-names]');
+  names.addEventListener('click', () => {
+    const on = names.getAttribute('aria-pressed') !== 'true';
+    names.setAttribute('aria-pressed', String(on));
+    host.classList.toggle('is-bare', !on);
+    void wake();
+  });
+  slider(one<HTMLInputElement>('[data-hour]'), (h) => void wake().then((c) => c?.hour(h)), clock);
+</script>
+
+<style is:global>
+  .campus .stage-view {
+    --u: min((50cqh - 112px) / 9.4, 62cqw / 25.6);
+    --cx: 66.4cqw;
+    --cy: 50cqh;
+  }
+  /* The table stands on the paper. */
+  .campus .stage-view::before {
+    content: "";
+    position: absolute;
+    left: calc(var(--cx) - 13.2 * var(--u));
+    top: calc(var(--cy) - 4.6 * var(--u));
+    width: calc(26.4 * var(--u));
+    height: calc(15 * var(--u));
+    background: radial-gradient(closest-side, rgba(23, 24, 25, 0.3) 66%, rgba(23, 24, 25, 0.1) 84%, transparent);
+  }
+  .campus .stage-front {
+    grid-template: "title" auto "lead" auto "note" auto "tools" auto "." minmax(12px, 1fr) "deck" auto / minmax(0, 1fr);
+  }
+  .campus-year {
+    right: max(4.2cqw, 50cqw - 800px);
+    top: 10.5cqh;
+    font-size: min(27cqh, 16.2cqw);
+  }
+  .campus-lead {
+    grid-area: lead;
+    width: clamp(264px, 25.5vw, 372px);
+    margin-top: clamp(14px, 2.4vh, 24px);
+  }
+  .campus-notes {
+    grid-area: note;
+    display: grid;
+    width: clamp(270px, 26vw, 372px);
+    margin-top: clamp(16px, 3vh, 30px);
+  }
+  .campus-note {
+    grid-area: 1 / 1;
+    min-height: 148px;
+    padding: 2px 0 2px 18px;
+    border-left: 6px solid var(--signal);
+    visibility: hidden;
+  }
+  .campus-note.is-shown {
+    visibility: visible;
+    animation: campus-note 0.34s var(--ease);
+  }
+  @keyframes campus-note {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+  .campus-note h2 {
+    margin: 2px 0 6px;
+    font-size: 1.32rem;
+    font-weight: 840;
+    font-stretch: 110%;
+  }
+  .campus-note p {
+    margin: 0 0 4px;
+    font-size: 0.97rem;
+    line-height: 1.48;
+  }
+  .campus-note a {
+    font-family: var(--font-display);
+    font-size: 0.9375rem;
+    font-weight: 760;
+  }
+  .campus-note a:hover {
+    background: var(--signal);
+    color: var(--on-signal);
+  }
+  .campus-tools {
+    grid-area: tools;
+    justify-self: start;
+    margin-top: clamp(12px, 2.4vh, 22px);
+  }
+  .campus-deck {
+    grid-area: deck;
+    display: grid;
+    grid-template-columns: minmax(230px, 330px) minmax(0, 1fr);
+    align-items: end;
+    gap: clamp(20px, 3.4vw, 60px);
+  }
+  .lap {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 14px;
+  }
+  .lap-track {
+    position: relative;
+    container: lap / inline-size;
+  }
+  .lap-track .range {
+    display: block;
+  }
+  .lap-track input {
+    --ticks: 84;
+    background:
+      linear-gradient(var(--signal), var(--signal)) 0 50% / calc(var(--v) * (100% - 14px) + 7px) 5px no-repeat,
+      linear-gradient(var(--ink), var(--ink)) 0 50% / 100% 2px no-repeat,
+      repeating-linear-gradient(90deg, var(--ink) 0 1px, transparent 1px calc((100% - 1px) / 84)) 7px calc(50% + 8px) / calc(100% - 14px) 5px no-repeat;
+  }
+  .lap-stop {
+    position: absolute;
+    left: calc(7px + (100% - 14px) * var(--at));
+    top: -13px;
+    width: 28px;
+    height: 30px;
+    margin-left: -14px;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+  .lap-stop::before {
+    content: "";
+    position: absolute;
+    left: 8px;
+    top: 5px;
+    width: 12px;
+    height: 12px;
+    border: 2px solid var(--ink);
+    background: var(--paper);
+    transform: rotate(45deg);
+    transition: background-color 0.2s, transform 0.4s var(--settle);
+  }
+  .lap-stop:hover::before,
+  .lap-stop.is-on::before {
+    background: var(--signal);
+  }
+  .lap-stop.is-on::before {
+    transform: rotate(45deg) scale(1.3);
+  }
+  @container lap (max-width: 800px) {
+    .lap-stop.is-lifted {
+      top: -43px;
+    }
+    .lap-stop.is-lifted::after {
+      content: "";
+      position: absolute;
+      left: 13px;
+      top: 21px;
+      width: 2px;
+      height: 41px;
+      background: var(--ink);
+      pointer-events: none;
+    }
+    /* The knob stands at its foot. */
+    .lap-stop.is-lifted.is-on::after {
+      height: 29px;
+    }
+  }
+  /* Too short for seven years side by side: every other one. */
+  @container lap (max-width: 330px) {
+    .lap-years i:nth-child(even) {
+      display: none;
+    }
+  }
+  .lap-years i {
+    position: absolute;
+    left: calc(7px + (100% - 14px) * var(--at));
+    top: 33px;
+    font-style: normal;
+    font-size: 0.6875rem;
+    line-height: 1;
+    transform: translateX(-50%);
+  }
+  @media (max-width: 900px) {
+    .campus .stage-view {
+      --u: min(100cqh / 22.2, 100cqw / 25.6);
+      --cx: 50cqw;
+      --cy: 52cqh;
+    }
+    .campus .stage-view::before {
+      top: calc(var(--cy) - 8 * var(--u));
+      height: calc(20 * var(--u));
+    }
+    .campus-year {
+      right: auto;
+      left: 4cqw;
+      top: 1cqh;
+      font-size: 24.6cqw;
+    }
+    .stage-front > .campus-lead {
+      order: 1;
+      width: auto;
+      margin-block: 4px 6px;
+    }
+    .campus-deck {
+      order: 2;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 22px;
+      margin-block: 36px 26px;
+    }
+    .campus-sun {
+      order: 2;
+    }
+    .campus-notes {
+      width: auto;
+    }
+    .campus-note {
+      min-height: 0;
+    }
+    .campus-tools {
+      margin-block: 18px 28px;
+    }
+    .lap {
+      gap: 8px;
+    }
+  }
+</style>

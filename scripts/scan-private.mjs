@@ -4,9 +4,11 @@ import { join } from 'node:path';
 const roots = ['src', 'public', 'dist'];
 const patterns = [
   { name: 'email address', re: /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi },
-  { name: 'North American phone number', re: /(?:\+1[\s.-]?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}|\b\d{3}[-.]\d{3}[-.]\d{4}\b)/g },
+  // More digits behind it, and it is a fraction again (x + 1.3999999999999997).
+  { name: 'North American phone number', re: /(?:\+1[\s.-]?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}(?!\d)|\b\d{3}[-.]\d{3}[-.]\d{4}\b)/g },
   { name: 'private key', re: /BEGIN (?:RSA |OPENSSH |EC |DSA )?PRIVATE KEY/g },
-  { name: 'long numeric identifier', re: /\b\d{9,}\b/g },
+  // A fraction of thirteen digits or more is rounding noise from the bundler (0.42 + 0.26 → 0.6799999999999999).
+  { name: 'long numeric identifier', re: /(?<!\.)\b\d{9,}\b|(?<=\.)\d{9,12}\b/g },
 ];
 
 const files = [];

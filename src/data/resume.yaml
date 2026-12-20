@@ -1,0 +1,29 @@
+# What stands in public/Qingze_Luo_Resume.pdf and nowhere else in the data of this site.
+# Jobs are in src/content/experience, the paper in src/content/research, projects in src/content/projects.
+# Change the PDF and this file together.
+resume:
+  education:
+    - degree: Master of Applied Science
+      field: Electrical and Computer Engineering
+      school: University of Victoria
+      location: Victoria, BC, Canada
+      start: Sep 2025
+      current: true
+    - degree: Bachelor of Science
+      field: Computer Science
+      school: University of Victoria
+      location: Victoria, BC, Canada
+      start: Sep 2020
+      end: Jun 2025
+  certificates:
+    - CompTIA Security+
+    - 'Microsoft Certified: Azure Fundamentals (AZ-900)'
+  skills:
+    - group: Languages
+      items: [Java, Python, HTML/CSS, C, C++/CUDA]
+    - group: Frameworks
+      items: [Vue.js, ASP.NET, Node.js]
+    - group: Databases
+      items: [MySQL, SQL Server]
+    - group: Tools
+      items: [Microsoft Azure, GitHub, GitLab, 'Linux (Ubuntu, Kali)']

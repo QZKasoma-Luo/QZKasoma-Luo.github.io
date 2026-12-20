@@ -237,6 +237,11 @@ function hasText($, el) {
   return $(el).text().replace(/\s+/g, ' ').trim().length > 0;
 }
 
+/** Words that stand in the element itself, not in an element inside it. */
+function hasOwnText(el) {
+  return el.children.some((node) => node.type === 'text' && /\p{L}/u.test(node.data));
+}
+
 const TERM_OVERRIDES = {
   zh: [
     ['Enhancing Underwater Network Security: ML-Based Detection and Prediction of DDoS Attacks in IoUT Networks', '增强水下网络安全：基于机器学习的 IoUT 网络 DDoS 攻击检测与预测'],
@@ -348,7 +353,8 @@ function polish(text, lang) {
   for (const [from, to] of TERM_OVERRIDES[lang] ?? []) {
     value = value.split(from).join(to);
   }
-  return value;
+  // A number and its unit stay on one line. Tags are passed over.
+  return value.replace(/(<[^>]*>)|(\d) (?=(?:km|m|t|公里|米|吨)(?![A-Za-z-]))/g, (_, tag, digit) => tag ?? `${digit}\u00a0`);
 }
 
 function shouldTranslate(text) {
@@ -375,11 +381,19 @@ function collectPage($) {
     entries.push({ el, source: html });
   };
 
-  const walk = (el) => {
+  const walk = (el, split = false) => {
     for (const child of $(el).children().toArray()) {
       const tag = (child.tagName ?? '').toUpperCase();
       if (!tag || isSkipped($, child)) continue;
-      if (tag === 'LI' || tag === 'BLOCKQUOTE') {
+      // Inside data-i18n-parts every label is a string of its own, however deep it sits.
+      const inParts = split || child.attribs?.['data-i18n-parts'] !== undefined;
+      if (inParts && !hasOwnText(child)) {
+        walk(child, true);
+        continue;
+      }
+      // A list item is one sentence, unless it holds a picture or an icon.
+      const media = $(child).find('img, svg, video, canvas, picture').length > 0;
+      if ((tag === 'LI' || tag === 'BLOCKQUOTE') && !media) {
         if (hasText($, child)) {
           processElement(child);
           continue;
@@ -387,9 +401,8 @@ function collectPage($) {
         walk(child);
         continue;
       }
-      if (FORCE_WALK_TAGS.has(tag) || hasBlockDescendant($, child)
-        || $(child).find('img, svg, video, canvas, picture').length > 0) {
-        walk(child);
+      if (FORCE_WALK_TAGS.has(tag) || hasBlockDescendant($, child) || media) {
+        walk(child, inParts);
         continue;
       }
       processElement(child);

@@ -1,0 +1,252 @@
+---
+// The Explore set on the front page: the crowd of dots on a dark sheet, and a print of
+// every page. Point at a print and the dots stand like its model.
+import { LOOKS } from '../explore/hub/looks';
+import { PAGES, href } from '../explore/pages';
+import '../explore/view.css';
+import Icon from './Icon.astro';
+
+const { w, h, x, y } = LOOKS.wide;
+---
+
+<section class="section live night" id="explore">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="sign" aria-hidden="true"><Icon name="explore" /></span>
+      <h2>Explore</h2>
+      <a class="sec-link" href="/explore/">All on one page ↗</a>
+    </div>
+    <div class="live-set">
+      <div class="live-view" data-view style={`--w:${w};--h:${h};--tx:${x};--ty:${y}`}>
+        <div class="stage-still" aria-hidden="true"><img src="/explore/hub-wide-night.avif" alt="" width={900} height={Math.round((900 * h) / w)} loading="lazy" decoding="async" /></div>
+        <canvas class="stage-canvas" aria-hidden="true"></canvas>
+        <div class="marks" aria-hidden="true" data-i18n-parts>
+          <div class="mark is-off" data-tag="zhuhai" data-rise="26"><span>Zhuhai</span></div>
+          <div class="mark is-off" data-tag="victoria" data-rise="26"><span>Victoria</span></div>
+        </div>
+      </div>
+      <p class="live-text live-lead">Eleven live pages about my work and the places I know, drawn in your browser while you watch.</p>
+      <ul class="live-list">
+        {PAGES.map((page, i) => (
+          <li>
+            <a class="live-page" href={href(page.id)} data-page={page.id}>
+              <span class="live-print"><img src={`/explore/sheet-${page.id}.avif`} alt="" width="672" height="420" loading="lazy" decoding="async" /></span>
+              <span class="mono">{String(i + 1).padStart(2, '0')}</span>
+              <b>{page.name}</b>
+              <span class="live-text">{page.text}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { rows } from '../explore/hub/rows';
+  import { accelerated, calm, saver } from '../scene/support';
+
+  const host = document.querySelector<HTMLElement>('#explore [data-view]'), strip = document.querySelector<HTMLElement>('#explore .live-list');
+  if (host && strip) {
+    const narrow = window.matchMedia('(max-width: 900px)'), list = rows(strip, narrow);
+    // The dots start when the reader gets near, so they cost the first view nothing.
+    if (!calm() && !saver()) {
+      const near = new IntersectionObserver(([entry]) => {
+        if (!entry.isIntersecting) return;
+        near.disconnect();
+        if (!accelerated()) return;
+        void import('../explore/hub/live')
+          .then(({ mount }) => mount(host, host.querySelector<HTMLCanvasElement>('canvas')!, list.pages, { shown: list.mark, opened: list.open }, { night: true, later: true, roof: 4 }))
+          .then(list.ready, (e) => console.warn('The dots could not start.', e));
+      }, { rootMargin: '240px' });
+      near.observe(host);
+    }
+    // On a phone the prints are a strip. The one at its front decides what the dots show.
+    let busy = 0;
+    strip.addEventListener('scroll', () => {
+      busy ||= requestAnimationFrame(() => {
+        busy = 0;
+        if (!narrow.matches) return;
+        const id = list.pages[Math.round((strip.scrollLeft / Math.max(1, strip.scrollWidth - strip.clientWidth)) * (list.pages.length - 1))];
+        if (id && id !== list.now) list.point(id, 90);
+      });
+    }, { passive: true });
+  }
+</script>
+
+<style>
+  .live {
+    overflow: clip;
+  }
+  .live-set {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 43fr) minmax(0, 57fr);
+    gap: clamp(20px, 3vw, 56px);
+  }
+  .live-view {
+    --look: wide;
+    --u: min(100cqw / 2.5, (100cqh - 96px) / 2.06);
+    --cx: 48cqw;
+    --cy: calc(50cqh - 46px);
+    position: relative;
+    z-index: 0;
+    min-height: 420px;
+    margin: -20px 0 0 calc(var(--edge) * -0.7);
+    container-type: size;
+    touch-action: pan-y;
+    cursor: grab;
+  }
+  .live-view .stage-still img {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .live-view:global(.is-held) {
+    cursor: grabbing;
+    user-select: none;
+  }
+  .live-list {
+    --gap: clamp(12px, 1.2vw, 20px);
+    container-type: inline-size;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(16px, 1.7vw, 28px) var(--gap);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .live-page {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: baseline;
+    gap: 0 9px;
+    text-decoration: none;
+  }
+  .live-print {
+    grid-column: 1 / -1;
+    display: block;
+    overflow: hidden;
+    margin-bottom: 9px;
+    background: var(--surface);
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%);
+  }
+  .live-print img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    transition: transform 0.5s var(--ease);
+  }
+  /* Eleven prints fill four rows of three: the first is two wide and as high as the others. */
+  @media (min-width: 901px) {
+    .live-list li:first-child {
+      grid-column: span 2;
+    }
+    .live-list li:first-child img {
+      aspect-ratio: auto;
+      height: calc((100cqi - 2 * var(--gap)) / 4.8);
+      object-position: 50% 64%;
+    }
+  }
+  .live-page .mono {
+    font-size: 0.75rem;
+  }
+  .live-page b {
+    justify-self: start;
+    padding: 2px 7px 3px 6px;
+    margin-left: -6px;
+    background: linear-gradient(var(--signal), var(--signal)) 0 0 / 0 100% no-repeat;
+    font-family: var(--font-display);
+    font-size: clamp(0.95rem, 1.15vw, 1.15rem);
+    font-weight: 800;
+    font-stretch: 112%;
+    letter-spacing: -0.012em;
+    line-height: 1.2;
+    transition: background-size 0.24s var(--ease), color 0.12s;
+  }
+  .live-page:is(:hover, :focus-visible, :global(.is-current)) b {
+    background-size: 100% 100%;
+    color: var(--on-signal);
+  }
+  .live-page:is(:hover, :focus-visible, :global(.is-current)) img {
+    transform: scale(1.05);
+  }
+  .live-page:focus-visible {
+    outline-offset: 6px;
+  }
+  /* One sentence under the dots: about the set, or about the page they show. */
+  .live-text {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    z-index: 1;
+    width: 36%;
+    max-width: 34ch;
+    margin: 0;
+    font-size: clamp(1rem, 1.2vw, 1.15rem);
+    line-height: 1.45;
+    transition: opacity 0.2s;
+    pointer-events: none;
+  }
+  .live-page .live-text {
+    opacity: 0;
+  }
+  .live-page:is(:hover, :focus-visible, :global(.is-current)) .live-text {
+    opacity: 1;
+  }
+  .live-list:has(:is(.live-page:hover, .live-page:focus-visible, :global(.is-current))) .live-page:not(:hover, :focus-visible, :global(.is-current)) .live-text,
+  .live-set:has(.live-page:is(:hover, :focus-visible, :global(.is-current))) .live-lead {
+    opacity: 0;
+  }
+
+  @media (max-width: 900px) {
+    .live-set {
+      display: block;
+    }
+    .live-view {
+      --look: tall;
+      --u: min(100cqw / 2.6, 100cqh / 2.15);
+      --cx: 50cqw;
+      --cy: 50cqh;
+      height: clamp(280px, 76vw, 460px);
+      min-height: 0;
+      margin: -14px calc(var(--edge) * -1) 18px;
+    }
+    .live-text {
+      position: static;
+      width: auto;
+      max-width: none;
+      opacity: 1 !important;
+      font-size: 1rem;
+    }
+    .live-lead {
+      margin-bottom: 22px;
+    }
+    .live-list {
+      grid-template-columns: none;
+      grid-auto-flow: column;
+      grid-auto-columns: min(74%, 320px);
+      gap: 14px;
+      margin-inline: calc(var(--edge) * -1);
+      padding: 2px var(--edge) 12px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scroll-padding-inline: var(--edge);
+      scrollbar-width: none;
+    }
+    .live-list li {
+      scroll-snap-align: start;
+    }
+    .live-page b {
+      font-size: 1.15rem;
+    }
+    .live-page .live-text {
+      grid-column: 1 / -1;
+      margin-top: 6px;
+      color: var(--ink-soft);
+      font-size: 0.9375rem;
+    }
+  }
+</style>

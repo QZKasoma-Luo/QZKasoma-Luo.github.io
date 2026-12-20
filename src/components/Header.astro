@@ -5,15 +5,17 @@ import LangSwitch from './LangSwitch.astro';
 
 interface Props {
   site: CollectionEntry<'site'>['data'];
+  /** The page starts with a dark sheet that runs under the header. */
+  dark?: boolean;
 }
 
-const { site } = Astro.props;
+const { site, dark = false } = Astro.props;
 const resumeAvailable = Boolean(site.resume);
 const path = Astro.url.pathname;
 const here = (root: string) => (path.startsWith(root) ? 'true' : undefined);
 ---
 
-<header class="site-header">
+<header class:list={['site-header', { night: dark }]} data-dark={dark ? '' : undefined}>
   <div class="nav">
     <a class="brand" href="/">
       <span class="brand-mark" aria-hidden="true">
@@ -33,6 +35,7 @@ const here = (root: string) => (path.startsWith(root) ? 'true' : undefined);
       <a href="/#about">About</a>
       <a href="/#research" aria-current={here('/research')}>Research</a>
       <a href="/#projects" aria-current={here('/projects')}>Projects</a>
+      <a href="/explore/" aria-current={here('/explore')}>Explore</a>
       <a href="/#experience">Experience</a>
       <a href="/blog/" aria-current={here('/blog')}>Blog</a>
       <a href="/#contact">Contact</a>
@@ -66,6 +69,7 @@ const here = (root: string) => (path.startsWith(root) ? 'true' : undefined);
           <a href="/#about">About</a>
           <a href="/#research">Research</a>
           <a href="/#projects">Projects</a>
+          <a href="/explore/">Explore</a>
           <a href="/#experience">Experience</a>
           <a href="/#resume">Résumé</a>
           <a href="/blog/">Blog</a>
@@ -82,7 +86,11 @@ const here = (root: string) => (path.startsWith(root) ? 'true' : undefined);
     const root = document.documentElement;
     // No id on the header: it sticks to the top edge, and LocaleScroll would take it for the section being read.
     const header = document.querySelector('.site-header');
-    const solid = () => header?.classList.toggle('is-solid', window.scrollY > 24);
+    const solid = () => {
+      const down = window.scrollY > 24;
+      header?.classList.toggle('is-solid', down);
+      if (header && 'dark' in header.dataset) header.classList.toggle('night', !down);
+    };
     solid();
     window.addEventListener('scroll', solid, { passive: true });
 

@@ -139,9 +139,11 @@ export function ground() {
 export function mountains() {
   const xs: number[] = [], zs: number[] = [];
   for (let x = -96; x <= 78; x += 0.52) xs.push(x);
-  for (let z = -86; z <= -56; z += 1.1) zs.push(z);
+  for (let z = -86; z < -52; z += 1.1) zs.push(z);
   const h = (x: number, z: number) => {
-    const body = smooth(-56, -68, z) * smooth(-88, -74, z);
+    // The foot wanders like a coast, and comes forward to stand right behind the city.
+    const foot = -53 - 9 * fbm(x * 0.11 + 3, 7.7, 4) * (1 - smooth(8, 16, x) * smooth(60, 50, x));
+    const body = smooth(foot, -68, z) * smooth(-88, -74, z);
     const swell = 0.55 + 0.45 * Math.sin(x * 0.061 + 0.8) * Math.cos(x * 0.023 - 0.4);
     return 0.01 + body * swell * (1.2 + 9.4 * ridge(x * 0.058 + 2.2, z * 0.058, 5));
   };

@@ -1,0 +1,139 @@
+/* An entry of the résumé, as Entry.astro writes it. */
+.entry-tab {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 8px;
+}
+.entry-tab b {
+  padding: 1px 7px;
+  background: var(--signal);
+  color: var(--on-signal);
+  font-weight: 700;
+}
+.entry-where {
+  margin: 5px 0 12px;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.entry-points,
+.entry-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.entry-points li {
+  position: relative;
+  margin-top: 9px;
+  padding-left: 16px;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+.entry-points li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.5em;
+  width: 7px;
+  height: 7px;
+  background: var(--signal);
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+:is(h2, h3) + .entry-rows {
+  margin-top: 12px;
+}
+.entry-rows li {
+  padding: 11px 0;
+  border-top: 1px solid var(--line);
+  font-size: 0.9375rem;
+  line-height: 1.35;
+}
+.entry-rows :is(b, span, i) {
+  display: block;
+  font-style: normal;
+}
+.entry-rows b {
+  font-weight: 650;
+}
+.entry-rows span {
+  color: var(--ink-soft);
+}
+.entry-rows i {
+  margin-top: 2px;
+  color: var(--muted);
+}
+.entry-rows a {
+  text-decoration-color: var(--line-strong);
+}
+.entry-rows a:hover {
+  background: var(--signal);
+  color: var(--on-signal);
+}
+.entry-lists {
+  margin: 0;
+}
+.entry-lists div {
+  display: grid;
+  grid-template-columns: 6.4em 1fr;
+  gap: 10px;
+  padding: 4px 0;
+  border-top: 1px solid var(--line);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+html[lang="ja"] .entry-lists div {
+  grid-template-columns: 7.4em 1fr;
+}
+.entry-lists dt {
+  color: var(--muted);
+  font-weight: 600;
+}
+.entry-lists dd {
+  margin: 0;
+}
+.entry-note,
+.entry-paper {
+  margin: 12px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+.entry-paper :is(b, span) {
+  display: block;
+}
+.entry-paper b {
+  color: var(--ink);
+  font-weight: 650;
+}
+.entry-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 22px;
+  margin: 10px 0 0;
+}
+.entry-more .more {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  font-family: var(--font-display);
+  font-size: 0.9375rem;
+  font-weight: 740;
+  text-decoration: none;
+}
+.entry-more .more span {
+  box-shadow: 0 1.5px 0 currentColor;
+}
+.entry-more .more svg {
+  width: 14px;
+  height: 14px;
+}
+.entry-more .more:hover span {
+  background: var(--signal);
+  color: var(--on-signal);
+}

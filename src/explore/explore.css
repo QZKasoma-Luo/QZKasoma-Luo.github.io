@@ -1,0 +1,431 @@
+/* Shared by the Explore pages: the stage, its controls, the rail and the notes. */
+.stage {
+  position: relative;
+  isolation: isolate;
+  margin-top: calc(var(--head) * -1);
+  overflow: clip;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+}
+.stage-view {
+  --look: wide;
+  --w: var(--wide-w);
+  --h: var(--wide-h);
+  --tx: var(--wide-x);
+  --ty: var(--wide-y);
+  --still: var(--wide-day);
+  /* Pixels per model unit, and where the model's centre goes. Each page sets its own. */
+  --u: calc(100cqh / 18);
+  --cx: 50cqw;
+  --cy: 50cqh;
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  container-type: size;
+  overflow: clip;
+  touch-action: pan-y;
+  cursor: grab;
+  background:
+    radial-gradient(1.5px 1.5px at 50% 50%, var(--line) 98%, transparent) 0 0 / 46px 46px,
+    linear-gradient(180deg, transparent 55%, color-mix(in srgb, var(--paper-2) 80%, transparent));
+}
+html[data-theme="dark"] .stage-view,
+.stage-view.night {
+  --still: var(--wide-night);
+}
+.stage-view.is-held {
+  cursor: grabbing;
+  user-select: none;
+}
+.stage-front {
+  display: grid;
+  min-height: clamp(600px, 100svh, 1060px);
+  padding-block: calc(var(--head) + clamp(14px, 3.6vh, 40px)) clamp(20px, 3.2vh, 34px);
+  pointer-events: none;
+}
+.stage-front > * {
+  pointer-events: auto;
+}
+.stage-title {
+  justify-self: start;
+  pointer-events: none;
+}
+.stage-title > * {
+  pointer-events: auto;
+}
+.stage-up {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  font-family: var(--font-display);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+.stage-up span {
+  box-shadow: 0 1.5px 0 currentColor;
+}
+.stage-up:hover span {
+  background: var(--signal);
+  color: var(--on-signal);
+}
+.stage h1 {
+  margin: 6px 0 0 -0.03em;
+  font-size: clamp(2.7rem, min(6vw, 11vh), 6.4rem);
+  font-stretch: 140%;
+  letter-spacing: -0.035em;
+  line-height: 0.9;
+  text-transform: uppercase;
+}
+/* Two short words stand on top of each other, like the name on the front page. */
+html[lang="en"] .stage h1 span {
+  display: block;
+}
+html:is([lang="zh-Hans"], [lang="ja"], [lang="ko"]) .stage h1 {
+  font-size: clamp(2.4rem, min(5.2vw, 10.5vh), 5.4rem);
+  letter-spacing: -0.015em;
+  line-height: 1.08;
+}
+.stage-lead {
+  max-width: 38ch;
+  margin: 0;
+  font-size: clamp(1rem, 1.12vw, 1.14rem);
+  line-height: 1.5;
+}
+html:is([lang="zh-Hans"], [lang="ja"], [lang="ko"]) .stage-lead {
+  max-width: 25em;
+}
+
+/* Halftone figures behind a model: solid at the top, then rows of shrinking dots. */
+.figure {
+  position: absolute;
+  z-index: -1;
+  margin: 0;
+  color: transparent;
+  background: var(--slate);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-mask: url("/explore/halftone.svg") 0 0 / auto 100% repeat-x;
+  mask: url("/explore/halftone.svg") 0 0 / auto 100% repeat-x;
+  font-family: "Anybody", "Arial Black", Arial, sans-serif;
+  font-weight: 900;
+  font-stretch: 150%;
+  letter-spacing: -0.05em;
+  line-height: 0.82;
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+  opacity: 0.6;
+}
+
+/* Sliders: a scale with a yellow key on it. */
+.range {
+  display: grid;
+  grid-template-columns: auto minmax(90px, 1fr) minmax(4.2em, auto);
+  align-items: center;
+  gap: 14px;
+  font-family: var(--font-display);
+  font-size: 0.875rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.range output {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.range input,
+input[type="range"].slide {
+  --v: 0;
+  appearance: none;
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  margin: 0;
+  background:
+    linear-gradient(var(--signal), var(--signal)) 0 50% / calc(var(--v) * (100% - 14px) + 7px) 4px no-repeat,
+    linear-gradient(var(--ink), var(--ink)) 0 50% / 100% 2px no-repeat,
+    repeating-linear-gradient(90deg, var(--ink) 0 1.5px, transparent 1.5px calc((100% - 1.5px) / 12)) 0 calc(50% + 8px) / 100% 6px no-repeat;
+  cursor: pointer;
+}
+.range input:focus-visible {
+  outline-offset: 0;
+}
+.range input::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 24px;
+  border: 2px solid var(--on-signal);
+  border-radius: 0;
+  background: var(--signal);
+  box-shadow: 0 0 0 1.5px var(--paper);
+}
+.range input::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 14px;
+  height: 24px;
+  border: 2px solid var(--on-signal);
+  border-radius: 0;
+  background: var(--signal);
+  box-shadow: 0 0 0 1.5px var(--paper);
+}
+.range input::-moz-range-track {
+  background: none;
+}
+
+/* Switches and small keys on the stage */
+.keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.stage-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  background: var(--key, var(--surface));
+  color: var(--ink);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%);
+  font-family: var(--font-display);
+  font-size: 0.875rem;
+  font-weight: 740;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.18s, color 0.18s;
+}
+.stage-key svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.stage-key[aria-pressed="true"] {
+  background: var(--signal);
+  color: var(--on-signal);
+}
+/* Only for a pointer that can hover: a finger would leave the key yellow behind it. */
+@media (hover: hover) {
+  .stage-key:hover {
+    background: var(--signal);
+    color: var(--on-signal);
+  }
+  /* A switch that keeps its name shows whether it is on, also while the pointer is still there. */
+  .stage-key[aria-pressed="false"]:not(:has(.when-off)):hover {
+    background: var(--key, var(--surface));
+    color: var(--ink);
+    box-shadow: inset 0 -4px var(--signal);
+  }
+}
+.stage-key:focus-visible {
+  outline: 0;
+  box-shadow: inset 0 0 0 3px var(--mark);
+}
+.stage-key[aria-pressed="true"]:focus-visible {
+  box-shadow: inset 0 0 0 3px var(--on-signal);
+}
+.key-icon {
+  display: inline-flex;
+}
+/* A key with two names shows the one that fits its state. */
+[aria-pressed="true"] > .when-off,
+[aria-pressed="false"] > .when-on {
+  display: none;
+}
+.stage .needs-script {
+  visibility: hidden;
+}
+.stage.has-script .needs-script {
+  visibility: visible;
+}
+/* A choice further up may show one of several sliders, but not before it works. */
+.stage:not(.has-script) .needs-script * {
+  visibility: hidden !important;
+}
+.is-loading [data-busy]::after {
+  content: "";
+  width: 12px;
+  height: 12px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: turn 0.8s linear infinite;
+}
+@keyframes turn {
+  to {
+    rotate: 1turn;
+  }
+}
+
+/* The strip of prints ------------------------------------------------- */
+.rail {
+  border-bottom: 1px solid var(--line);
+  background: var(--paper-2);
+}
+.rail ul {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(106px, 1fr);
+  gap: 0;
+  margin-block: 0;
+  padding: 14px 0 16px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  list-style: none;
+}
+.rail ul::-webkit-scrollbar {
+  display: none;
+}
+.rail li {
+  scroll-snap-align: center;
+}
+.rail a {
+  display: block;
+  margin-right: 8px;
+  padding: 6px;
+  text-decoration: none;
+  transition: background-color 0.18s, color 0.18s;
+}
+.rail-print {
+  display: block;
+  aspect-ratio: 16 / 10;
+  background: var(--print-day) center / cover no-repeat var(--paper);
+}
+html[data-theme="dark"] .rail-print {
+  background-image: var(--print-night);
+}
+.rail-name {
+  display: flex;
+  align-items: baseline;
+  gap: clamp(5px, 0.5vw, 7px);
+  margin-top: 7px;
+  font-family: var(--font-display);
+  font-size: clamp(0.75rem, 0.9vw, 0.8125rem);
+  line-height: 1.25;
+}
+.rail-name .mono {
+  font-size: 0.6875rem;
+}
+.rail-name b {
+  font-weight: 740;
+}
+/* The longest Japanese name on one line. */
+html[lang="ja"] .rail ul {
+  grid-auto-columns: minmax(142px, 1fr);
+}
+html[lang="ja"] .rail-name {
+  gap: 5px;
+}
+html[lang="ja"] .rail-name b {
+  font-size: 0.75rem;
+  word-break: auto-phrase;
+}
+.rail a:hover,
+.rail a[aria-current] {
+  background: var(--signal);
+  color: var(--on-signal);
+}
+.rail a:focus-visible {
+  outline-offset: -3px;
+}
+
+/* What is under the stage ---------------------------------------------- */
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: clamp(28px, 4vw, 64px);
+  padding-block: clamp(48px, 6vw, 88px);
+}
+.facts h2 {
+  margin-bottom: 14px;
+  padding-top: 12px;
+  border-top: 2px solid var(--ink);
+  font-size: 1.3rem;
+  font-weight: 820;
+  font-stretch: 108%;
+}
+.facts p,
+.facts li {
+  color: var(--ink-soft);
+  font-size: 1rem;
+  line-height: 1.6;
+}
+.facts ul {
+  margin: 0;
+  padding-left: 1.2em;
+  list-style: square;
+}
+.facts a {
+  color: var(--ink);
+  font-weight: 600;
+}
+.facts a:hover {
+  background: var(--signal);
+  color: var(--on-signal);
+}
+.facts ul + p {
+  margin-top: 14px;
+}
+.facts .small {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+@media (max-width: 900px) {
+  .stage {
+    display: flex;
+    flex-direction: column;
+    padding-top: var(--head);
+  }
+  .stage-view {
+    --look: tall;
+    --w: var(--tall-w);
+    --h: var(--tall-h);
+    --tx: var(--tall-x);
+    --ty: var(--tall-y);
+    --still: var(--tall-day);
+    order: 2;
+    position: relative;
+    inset: auto;
+    z-index: 0;
+    height: min(112vw, 70svh);
+  }
+  html[data-theme="dark"] .stage-view,
+  .stage-view.night {
+    --still: var(--tall-night);
+  }
+  .stage-front {
+    display: contents;
+  }
+  .stage-front > * {
+    order: 3;
+    margin-inline: var(--edge);
+  }
+  .stage-front > .stage-title {
+    order: 1;
+    margin-block: 14px 8px;
+  }
+  .stage h1 {
+    font-size: clamp(2.4rem, 12.5vw, 5rem);
+  }
+  html:is([lang="zh-Hans"], [lang="ja"], [lang="ko"]) .stage h1 {
+    font-size: clamp(2.2rem, 10.5vw, 4.4rem);
+  }
+  .stage-lead,
+  html:is([lang="zh-Hans"], [lang="ja"], [lang="ko"]) .stage-lead {
+    max-width: none;
+  }
+  .stage-key {
+    padding-inline: 12px;
+  }
+  .rail ul {
+    width: 100%;
+    padding-inline: var(--edge);
+    grid-auto-columns: 148px;
+  }
+}

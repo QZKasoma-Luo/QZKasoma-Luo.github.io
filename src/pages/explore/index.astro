@@ -1,0 +1,311 @@
+---
+import Icon from '../../components/Icon.astro';
+import Rail from '../../explore/Rail.astro';
+import Stage from '../../explore/Stage.astro';
+import { LOOKS } from '../../explore/hub/looks';
+import { PAGES, href } from '../../explore/pages';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="Explore — Qingze Luo" description="Eleven live pages about my work and the places I know: my car in a spaceship, a campus on a turntable, a bridge to ride across, and eight more.">
+  <Stage id="hub" title="Explore" up={{ href: '/', name: 'Home' }} looks={LOOKS} class="hub">
+    <div slot="over" class="marks" aria-hidden="true" data-i18n-parts>
+      <div class="mark is-off" data-tag="zhuhai" data-rise="30"><span>Zhuhai <b class="mono" data-clock="Asia/Shanghai" data-i18n-skip></b></span></div>
+      <div class="mark is-off" data-tag="victoria" data-rise="30"><span>Victoria <b class="mono" data-clock="America/Vancouver" data-i18n-skip></b></span></div>
+    </div>
+
+    <p class="stage-lead hub-lead">Eleven live pages about my work and the places I know. Pick one, and the dots take its shape.</p>
+
+    <ol class="hub-list">
+      {PAGES.map((page, i) => (
+        <li>
+          <a class="hub-row" href={href(page.id)} data-page={page.id}>
+            <span class="mono">{String(i + 1).padStart(2, '0')}</span>
+            <b>{page.name}</b>
+            <Icon name="next" />
+            <span class="hub-text">{page.text}</span>
+          </a>
+        </li>
+      ))}
+    </ol>
+
+    <p class="hub-text hub-globe">This is the earth right now, and the darker half has night. Zhuhai and Victoria are 10,336&nbsp;km apart.</p>
+
+    <div class="hub-keys keys">
+      <button class="btn btn-solid" type="button" data-start hidden><span>Start the live view</span><Icon name="play" /></button>
+      <button class="stage-key needs-script" type="button" data-tour aria-pressed="false" data-busy><span class="key-icon when-off"><Icon name="play" /></span><span class="key-icon when-on"><Icon name="pause" /></span><span class="when-off">Take the tour</span><span class="when-on">Stop the tour</span></button>
+    </div>
+  </Stage>
+
+  <Rail />
+
+  <section class="wrap facts">
+    <div>
+      <h2>One crowd of dots</h2>
+      <p>The globe and all eleven models are one crowd of 26,130 dots. Each model was drawn once by the code of its own page and then turned into 9,000 dots with their depth, so it can still be turned a little. The dots it has no use for shrink away. Drag it, or brush over it with the mouse.</p>
+    </div>
+    <div>
+      <h2>The globe</h2>
+      <p>The dots sit on one long spiral from pole to pole, and each knows whether it is land or sea. The line between day and night follows the clock. The yellow line is the shortest way between Zhuhai and the campus in Victoria.</p>
+    </div>
+    <div>
+      <h2>What to expect</h2>
+      <p>Places, distances and projects on these pages are real. Where a model is simplified or invented, its page says so. Everything is drawn in your browser while you watch, without any 3D library.</p>
+      <p class="small">Coastlines: <a href="https://www.naturalearthdata.com/">Natural Earth</a>, public domain.</p>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  import type { Hub } from '../../explore/hub/live';
+  import { rows } from '../../explore/hub/rows';
+  import { launch } from '../../explore/kit/player';
+  import { calm, saver } from '../../scene/support';
+
+  const stage = document.querySelector<HTMLElement>('.hub')!, host = stage.querySelector<HTMLElement>('[data-view]')!, canvas = host.querySelector<HTMLCanvasElement>('.stage-canvas')!;
+  const tour = stage.querySelector<HTMLElement>('[data-tour]')!, phone = window.matchMedia('(max-width: 900px)'), list = rows(stage.querySelector<HTMLElement>('.hub-list')!, phone);
+  let hub: Hub | null = null;
+  const touring = (on: boolean) => tour.setAttribute('aria-pressed', String(on));
+
+  const wake = launch<Hub>(host, async () => {
+    const { mount } = await import('../../explore/hub/live'), quiet = calm();
+    hub = await mount(host, canvas, list.pages, { shown: list.mark, opened: list.open });
+    list.ready(hub);
+    // On a phone the list itself is the tour: scrolling through it calls up one model after the other.
+    if (!quiet && !saver() && !phone.matches) {
+      touring(true);
+      hub.tour(true);
+    }
+    return hub;
+  });
+  tour.addEventListener('click', () => {
+    const on = tour.getAttribute('aria-pressed') !== 'true';
+    touring(on);
+    void wake().then((h) => h?.tour(on, true));
+  });
+
+  // On a phone the dots stay in view while the rows pass under them.
+  const links = [...stage.querySelectorAll<HTMLElement>('[data-page]')];
+  let busy = 0;
+  const read = () => {
+    busy = 0;
+    if (!phone.matches) return;
+    // A phone held sideways has them side by side.
+    const view = host.getBoundingClientRect(), foot = view.left > 40 ? 0 : view.bottom, line = foot + (window.innerHeight - foot) * (foot ? 0.34 : 0.55);
+    const id = window.scrollY < 24 ? null : links.filter((l) => l.getBoundingClientRect().top <= line).pop()?.dataset.page ?? null;
+    if (id !== list.now) list.point(id, 60);
+  };
+  window.addEventListener('scroll', () => (busy ||= requestAnimationFrame(read)), { passive: true });
+  phone.addEventListener('change', () => {
+    touring(false);
+    hub?.tour(false);
+    list.point(null);
+    hub?.leave();
+    read();
+  });
+
+  // The time at both ends of the yellow line
+  const clocks = [...stage.querySelectorAll<HTMLElement>('[data-clock]')].map((el) => ({ el, read: new Intl.DateTimeFormat(document.documentElement.lang || 'en', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: el.dataset.clock }) }));
+  const tick = () => {
+    const time = new Date();
+    clocks.forEach(({ el, read: to }) => (el.textContent = to.format(time)));
+    setTimeout(tick, 60050 - (time.getTime() % 60000));
+  };
+  tick();
+</script>
+
+<style is:global>
+  .hub .stage-view {
+    /* Clear of the menu bar above and of the sentence below */
+    --u: min(40cqh, 21.4cqw, (100cqh - 220px) / 2);
+    --cx: 71.5cqw;
+    --cy: calc(50cqh - 6px);
+  }
+  .hub .stage-front {
+    position: relative;
+    grid-template: "title" auto "lead" auto "list" 1fr / minmax(0, 41%);
+  }
+  .hub h1 {
+    font-size: clamp(2.6rem, min(7.4vw, 14vh), 7.6rem);
+  }
+  .hub-lead {
+    max-width: 42ch;
+    margin-top: clamp(8px, 1.6vh, 16px);
+  }
+  .hub-list {
+    align-self: end;
+    margin: clamp(10px, 2vh, 24px) 0 0;
+    padding: 0;
+    border-top: 2px solid var(--ink);
+    list-style: none;
+  }
+  /* The yellow runs in from the left, like the light of a key that is pressed. */
+  .hub-row {
+    display: grid;
+    grid-template-columns: 2.5em minmax(0, 1fr) auto;
+    align-items: center;
+    min-height: clamp(33px, 4.9vh, 52px);
+    padding-inline: 10px 14px;
+    border-bottom: 1px solid var(--line-strong);
+    background: linear-gradient(var(--signal), var(--signal)) 0 0 / 0 100% no-repeat;
+    text-decoration: none;
+    transition: background-size 0.24s var(--ease), color 0.12s;
+  }
+  .hub-row b {
+    font-family: var(--font-display);
+    font-size: clamp(1.12rem, min(2vw, 3.3vh), 2rem);
+    font-weight: 840;
+    font-stretch: 128%;
+    letter-spacing: -0.022em;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+  .hub-row .mono {
+    font-size: 0.75rem;
+  }
+  .hub-row > svg {
+    width: 20px;
+    height: 20px;
+    opacity: 0;
+    transform: translateX(-12px);
+    transition: opacity 0.16s, transform 0.24s var(--ease);
+  }
+  .hub-row.is-current,
+  .hub-row:is(:hover, :focus-visible) {
+    background-size: 100% 100%;
+    color: var(--on-signal);
+  }
+  .hub-row.is-current > svg,
+  .hub-row:is(:hover, :focus-visible) > svg {
+    opacity: 1;
+    transform: none;
+  }
+  .hub-row:focus-visible {
+    outline: 0;
+    box-shadow: inset 0 0 0 3px var(--on-signal);
+  }
+  /* What the dots show, in one sentence, next to them */
+  .hub-text {
+    position: absolute;
+    left: 48%;
+    bottom: clamp(20px, 3.2vh, 34px);
+    max-width: min(40ch, 30%);
+    margin: 0;
+    color: var(--ink);
+    font-size: 1rem;
+    line-height: 1.45;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+  }
+  .hub-row.is-current .hub-text,
+  .hub-row:is(:hover, :focus-visible) .hub-text,
+  .hub-globe {
+    opacity: 1;
+  }
+  .hub:has(.is-current) .hub-globe,
+  .hub:has(.hub-row:is(:hover, :focus-visible)) .hub-globe {
+    opacity: 0;
+  }
+  .hub-keys {
+    position: absolute;
+    right: 0;
+    bottom: clamp(20px, 3.2vh, 34px);
+    justify-content: flex-end;
+  }
+  /* While the start key is there, the two stand on top of each other, clear of the sentence. */
+  @media (min-width: 901px) {
+    .hub-keys:has([data-start]:not([hidden])) {
+      flex-direction: column;
+      align-items: flex-end;
+    }
+    .hub:has([data-start]:not([hidden])) .hub-text {
+      max-width: min(40ch, 24%, 52% - 264px);
+    }
+  }
+  .hub .mark b {
+    margin-left: 5px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* On a phone the dots stay below the menu bar and the rows pass under them. */
+  @media (max-width: 900px) {
+    .hub .stage-view {
+      --u: min(100cqh / 2.4, 100cqw / 2.75);
+      --cx: 50cqw;
+      --cy: 50cqh;
+      position: sticky;
+      top: var(--head);
+      z-index: 2;
+      height: clamp(220px, 42svh, 460px);
+      margin-top: 14px;
+      border-bottom: 2px solid var(--ink);
+      background:
+        radial-gradient(1.5px 1.5px at 50% 50%, var(--line) 98%, transparent) 50% 0 / 46px 46px,
+        var(--paper);
+    }
+    .hub .hub-lead,
+    .hub .hub-keys {
+      position: static;
+      order: 1;
+      margin-block: 0;
+    }
+    .hub .hub-keys:has([data-start]:not([hidden])) {
+      margin-top: 14px;
+      justify-content: flex-start;
+    }
+    .hub [data-tour] {
+      display: none;
+    }
+    .hub .hub-text {
+      position: static;
+      max-width: none;
+      opacity: 1;
+      font-size: 1rem;
+    }
+    .hub .hub-globe {
+      order: 3;
+      margin: 18px var(--edge);
+    }
+    .hub .hub-list {
+      order: 4;
+      margin: 0;
+      border-top: 1px solid var(--line-strong);
+    }
+    .hub-row {
+      grid-template-columns: 2em minmax(0, 1fr) auto;
+      gap: 5px 7px;
+      padding: 19px var(--edge) 22px;
+    }
+    .hub-row b {
+      font-size: clamp(1.25rem, 6.6vw, 2.1rem);
+    }
+    .hub-row .hub-text {
+      grid-column: 2 / -1;
+      color: inherit;
+    }
+    .hub li:last-child .hub-row {
+      border-bottom: 0;
+    }
+  }
+  @media (max-width: 900px) and (max-height: 520px) and (orientation: landscape) {
+    .stage.hub {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 46%);
+      align-content: start;
+    }
+    .hub .stage-view {
+      grid-area: 1 / 2 / span 12;
+      align-self: start;
+      height: calc(100svh - var(--head));
+      margin: 0;
+      border: 0;
+    }
+    .stage.hub .stage-front > * {
+      grid-column: 1;
+      margin-right: 0;
+    }
+  }
+</style>

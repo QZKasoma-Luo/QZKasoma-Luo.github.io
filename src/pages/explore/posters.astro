@@ -1,0 +1,635 @@
+---
+import Icon from '../../components/Icon.astro';
+import Rail from '../../explore/Rail.astro';
+import Record from '../../explore/Record.astro';
+import Stage from '../../explore/Stage.astro';
+import { POSTERS } from '../../explore/posters/art';
+import { LOOKS } from '../../explore/posters/looks';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+interface Sheet {
+  id: string;
+  name: string;
+  text: string;
+  link: [string, string];
+  /** Slider: name, first, last and step, start. A second name stands at the other end. */
+  range: { name: string; end?: string; label?: string; min: number; max: number; step: number; at: number };
+  /** For the list further down: what the slider does. */
+  moves: string;
+}
+const sheets: Sheet[] = [
+  {
+    id: 'span', name: 'Span',
+    text: 'The bridge between Hong Kong, Zhuhai and Macao, seen from the road. I worked in Zhuhai in 2023.',
+    link: ['The bridge', '/explore/bridge/'], range: { name: 'Sun up', end: 'Sun down', min: 0, max: 100, step: 1, at: 42 },
+    moves: 'The sun sets behind the cables.',
+  },
+  {
+    id: 'near', name: 'Nearest',
+    text: 'Is this a 4 or a 9? Ask the examples that look most like it, and count their votes. A group project of mine did this on a graphics card.',
+    link: ['Project', '/projects/cuda-knn/'], range: { name: 'Voters', min: 1, max: 41, step: 2, at: 15 },
+    moves: 'More neighbours get a vote.',
+  },
+  {
+    id: 'flood', name: 'Flood',
+    text: 'An attack that drowns an underwater network in messages. Our paper in IEEE Access is about noticing it, and about seeing it come.',
+    link: ['The paper', '/research/ieee-access-iout-ddos/'], range: { name: 'Water level', min: 0, max: 100, step: 1, at: 45 },
+    moves: 'The water rises over the network.',
+  },
+  {
+    id: 'stop', name: 'Stop',
+    text: 'While a production line is changed over, it stands still. Every job that is done before the stop takes a piece off the dial.',
+    link: ['Production line', '/explore/line/'], range: { name: 'Jobs done early', min: 0, max: 4, step: 1, at: 2 },
+    moves: 'Jobs move ahead of the stop, and the stop gets shorter.',
+  },
+  {
+    id: 'coast', name: '10,336',
+    text: 'The coast at Zhuhai and the coast at Victoria, at one scale and in two inks you can see through. They are 10,336\u00a0km apart.',
+    link: ['Two coasts', '/explore/coasts/'], range: { name: 'West', end: 'East', label: 'Move the map of Victoria', min: 0, max: 100, step: 1, at: 30 },
+    moves: 'One map slides over the other.',
+  },
+  {
+    id: 'ring', name: 'Ring',
+    text: 'Ring Road at UVic, where I studied computer science and now do my master’s. The map turns and the hand stays where it is.',
+    link: ['Ring Road', '/explore/campus/'], range: { name: 'Distance', min: 0, max: 1933, step: 1, at: 1198 },
+    moves: 'The map turns under the hand. One lap is 1,933\u00a0m.',
+  },
+  {
+    id: 'find', name: 'Find',
+    text: 'My search demo looks things up before it answers. It is still being built, and the poster says so.',
+    link: ['Project', '/projects/rag-demo/'], range: { name: 'Search', min: 0, max: 100, step: 1, at: 80 },
+    moves: 'Lines that matter get heavier, until the word can be read.',
+  },
+  {
+    id: 'pigy', name: 'Pigy',
+    text: 'pigy is an Android app I am building. It opens with a fingerprint or the phone’s password. That part is done, so it got a poster.',
+    link: ['Project', '/projects/pigy/'], range: { name: 'Scan', min: 0, max: 100, step: 1, at: 60 },
+    moves: 'A finger is read line by line. At the end the lock opens.',
+  },
+];
+const art = Object.fromEntries(POSTERS.map((p) => [p.id, p]));
+const inks = [...new Set(POSTERS.flatMap((p) => p.inks.map((k) => k.name)))];
+---
+
+<BaseLayout title="Posters — Qingze Luo" description="Eight posters about my projects and the places I know. Each has one part you can move. Pull the line, take the inks apart, or keep one as a picture.">
+  <Stage id="posters" title="Posters" looks={LOOKS} class="posters">
+    <div slot="back" class="posters-flats" aria-hidden="true">
+      {sheets.map((s) => <i data-flat={s.id} style={`--flat:url(/explore/posters-${s.id}.avif)`}></i>)}
+      <canvas data-plain hidden></canvas>
+    </div>
+    <div slot="over" class="marks" aria-hidden="true" data-i18n-parts>
+      {['Paper', ...inks].map((name) => <div class="mark is-off" data-mark={name} data-rise="22"><span>{name}</span></div>)}
+    </div>
+
+    <p class="stage-lead posters-lead">Eight sheets about my projects and places. Each has a part you can move. Pull the line sideways for the next one.</p>
+
+    <div class="posters-notes" aria-live="polite">
+      {sheets.map((s) => (
+        <article class="posters-note" data-for={s.id}>
+          <h2>{s.name}</h2>
+          <p>{s.text}</p>
+          <a class="more" href={s.link[1]}><span>{s.link[0]}</span><Icon name="next" /></a>
+        </article>
+      ))}
+    </div>
+
+    <div class="posters-tune needs-script">
+      {sheets.map(({ id, range: r }) => (
+        <label class:list={['range', { 'has-ends': r.end }]} data-for={id}>
+          <span>{r.name}</span>
+          <input type="range" min={r.min} max={r.max} step={r.step} value={r.at} data-tune={id} aria-label={r.label} />
+          {r.end ? <span>{r.end}</span> : <output class="mono" data-i18n-skip></output>}
+        </label>
+      ))}
+    </div>
+
+    <div class="posters-keys keys">
+      <button class="btn btn-solid" type="button" data-start hidden><span>Start the live view</span><Icon name="play" /></button>
+      <button class="btn btn-ink needs-script" type="button" data-apart aria-pressed="false" data-busy><span class="when-off">Take the inks off</span><span class="when-on">Print it again</span><Icon name="layers" /></button>
+      <button class="stage-key needs-script" type="button" data-save><span>Save as PNG</span><Icon name="resume" /></button>
+    </div>
+
+    <fieldset class="posters-picks">
+      <legend class="visually-hidden">Poster</legend>
+      {sheets.map((s, i) => (
+        <label class="peg">
+          <input type="radio" name="poster" value={s.id} checked={i === 0} aria-label={s.name} />
+          <img src={`/explore/posters-${s.id}-s.avif`} alt="" width="120" height="168" decoding="async" />
+        </label>
+      ))}
+    </fieldset>
+  </Stage>
+  <script is:inline>
+    // An address such as /explore/posters/#ring opens on that poster.
+    (() => {
+      const id = location.hash.slice(1), key = /^[a-z]+$/.test(id) && document.querySelector(`.peg [value="${id}"]`);
+      if (key) key.checked = true;
+    })();
+  </script>
+
+  <Rail here="posters" />
+
+  <Record here="posters" show={['bench', 'line', 'lab']} />
+
+  <section class="wrap prints" aria-labelledby="prints-title">
+    <h2 id="prints-title">All eight</h2>
+    <ul>
+      {sheets.map((s) => (
+        <li>
+          <img src={`/explore/posters-${s.id}.avif`} srcset={`/explore/posters-${s.id}-m.avif 420w, /explore/posters-${s.id}.avif 750w`} sizes="(max-width: 600px) 43vw, 300px" alt="" width="750" height="1050" loading="lazy" decoding="async" />
+          <h3>{s.name}</h3>
+          <p>{s.moves}</p>
+          <p class="prints-inks" data-i18n-parts><i style={`--ink:${art[s.id].paper}`} aria-hidden="true"></i>{art[s.id].inks.map((k) => <Fragment><i style={`--ink:${k.color}`} aria-hidden="true"></i></Fragment>)}<span>{art[s.id].inks.map((k) => k.name).join(', ')}</span></p>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section class="wrap facts">
+    <div>
+      <h2>How they are printed</h2>
+      <p>Every poster is two inks on coloured paper. The page draws one plate for each ink, and your graphics card prints them on the sheet. That is why they can be taken apart again, and why a moved slider prints a new poster at once.</p>
+    </div>
+    <div>
+      <h2>How they hang</h2>
+      <p>A sheet is held by two clips. When the line stops, the paper swings on, bends and calms down, which is worked out for every frame. Brush over the front one with the mouse and it gives way.</p>
+    </div>
+    <div>
+      <h2>What the numbers are</h2>
+      <p>The 55&nbsp;km and the 10,336&nbsp;km are real, and so is the length of the lap. Coasts and campus come from open map data. The minutes on the dial belong to the invented line on the page <a href="/explore/line/">Production line</a>, and the digits were written by a program.</p>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  import { launch, slider } from '../../explore/kit/player';
+  import type { Loft } from '../../explore/posters/live';
+  import { able } from '../../scene/support';
+
+  const stage = document.querySelector<HTMLElement>('.posters')!, host = stage.querySelector<HTMLElement>('[data-view]')!, canvas = host.querySelector<HTMLCanvasElement>('.stage-canvas')!;
+  const one = <T extends Element>(q: string) => stage.querySelector<T>(q)!;
+  const picks = [...stage.querySelectorAll<HTMLInputElement>('.peg input')], tunes = [...stage.querySelectorAll<HTMLInputElement>('[data-tune]')];
+  const apart = one<HTMLElement>('[data-apart]'), save = one<HTMLButtonElement>('[data-save]'), lang = document.documentElement.lang || 'en';
+  const count = new Intl.NumberFormat(lang), percent = new Intl.NumberFormat(lang, { style: 'percent' }), metres = new Intl.NumberFormat(lang, { style: 'unit', unit: 'meter' });
+  const says: Record<string, (v: number) => string> = { near: (v) => count.format(v), stop: (v) => count.format(v), ring: (v) => metres.format(v) };
+  const tune = (id: string) => tunes.find((t) => t.dataset.tune === id)!, chosen = () => picks.find((p) => p.checked)!.value;
+  const share = (t: HTMLInputElement) => (t.valueAsNumber - Number(t.min)) / (Number(t.max) - Number(t.min));
+  const keys: Record<string, { set(v: number): void }> = {};
+
+  const wake = launch<Loft>(host, async () => {
+    const { mount } = await import('../../explore/posters/live');
+    return mount(host, canvas, { id: chosen(), values: Object.fromEntries(tunes.map((t) => [t.dataset.tune!, share(t)])) }, {
+      chosen(id) {
+        picks.find((p) => p.value === id)!.checked = true;
+        arrived();
+      },
+      moved(id, v) {
+        const t = tune(id), step = Number(t.step);
+        keys[id].set(Number(t.min) + Math.round((v * (Number(t.max) - Number(t.min))) / step) * step);
+      },
+    });
+  });
+
+  // Without WebGL there is no line and no paper, but the poster itself can still be printed.
+  let plain: (() => void) | null = null;
+  if (!able()) {
+    stage.classList.add('has-script', 'is-plain');
+    apart.hidden = true;
+    let busy = false;
+    plain = () => {
+      if (busy) return;
+      busy = true;
+      requestAnimationFrame(async () => {
+        const [{ press }, { POSTERS }, { fonts }] = await Promise.all([import('../../explore/posters/press'), import('../../explore/posters/art'), import('../../explore/posters/plates')]), sheet = one<HTMLCanvasElement>('[data-plain]');
+        const poster = POSTERS.find((p) => p.id === chosen())!;
+        await Promise.all([fonts(), poster.load?.()]);
+        press(poster, share(tune(poster.id)), 8, 750, sheet);
+        sheet.hidden = busy = false;
+      });
+    };
+    plain();
+  }
+
+  const arrived = () => {
+    apart.setAttribute('aria-pressed', 'false');
+    history.replaceState(history.state, '', `#${chosen()}`);
+  };
+  const choose = () => {
+    arrived();
+    if (plain) plain();
+    else void wake().then((l) => l?.choose(chosen()));
+  };
+  picks.forEach((p) => p.addEventListener('change', choose));
+  tunes.forEach((t) => (keys[t.dataset.tune!] = slider(t, () => (plain ? plain() : void wake().then((l) => l?.value(t.dataset.tune!, share(t)))), t.closest('.has-ends') ? undefined : says[t.dataset.tune!] ?? ((v) => percent.format(v / 100)))));
+  window.addEventListener('hashchange', () => {
+    const p = picks.find((k) => k.value === location.hash.slice(1));
+    if (!p || p.checked) return;
+    p.checked = true;
+    choose();
+  });
+  apart.addEventListener('click', () => {
+    const on = apart.getAttribute('aria-pressed') !== 'true';
+    apart.setAttribute('aria-pressed', String(on));
+    void wake().then((l) => l?.apart(on));
+  });
+  save.addEventListener('click', async () => {
+    const id = chosen(), v = share(tune(id));
+    save.disabled = true;
+    try {
+      const [{ press }, { POSTERS }, { fonts }] = await Promise.all([import('../../explore/posters/press'), import('../../explore/posters/art'), import('../../explore/posters/plates')]), poster = POSTERS.find((p) => p.id === id)!;
+      await Promise.all([fonts(), poster.load?.()]);
+      const blob = await new Promise<Blob | null>((done) => press(poster, v, 8, 1500).toBlob(done));
+      if (!blob) return;
+      const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `${id}.png` });
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 4000);
+    } finally {
+      save.disabled = false;
+    }
+  });
+</script>
+
+<style is:global>
+  @property --tint {
+    syntax: "<color>";
+    inherits: true;
+    initial-value: transparent;
+  }
+  .posters {
+    --gutter: max(var(--edge), (100vw - var(--wrap)) / 2);
+    --tint: #0c3a45;
+    transition: --tint 0.7s var(--ease);
+  }
+  /* The chosen key decides which words, which slider and which light the stage shows. */
+  .posters:has([value="near"]:checked) { --tint: #ffe100; }
+  .posters:has([value="flood"]:checked) { --tint: #ff4327; }
+  .posters:has([value="stop"]:checked) { --tint: #ff5c3e; }
+  .posters:has([value="coast"]:checked) { --tint: #5f7de0; }
+  .posters:has([value="ring"]:checked) { --tint: #e8d300; }
+  .posters:has([value="find"]:checked) { --tint: #1c4be0; }
+  .posters:has([value="pigy"]:checked) { --tint: #ff9d94; }
+  .posters:has([value="span"]:checked) [data-for="span"],
+  .posters:has([value="near"]:checked) [data-for="near"],
+  .posters:has([value="flood"]:checked) [data-for="flood"],
+  .posters:has([value="stop"]:checked) [data-for="stop"],
+  .posters:has([value="coast"]:checked) [data-for="coast"],
+  .posters:has([value="ring"]:checked) [data-for="ring"],
+  .posters:has([value="find"]:checked) [data-for="find"],
+  .posters:has([value="pigy"]:checked) [data-for="pigy"] {
+    visibility: visible;
+  }
+  .posters .stage-view {
+    --u: min(100cqh / 10.4, 100cqw / 16.4);
+    --cx: 60cqw;
+    --cy: 49.5cqh;
+    background:
+      radial-gradient(1.5px 1.5px at 50% 50%, var(--line) 98%, transparent) 0 0 / 46px 46px,
+      radial-gradient(58cqw 92cqh at calc(var(--cx) + 6cqw) 52%, color-mix(in srgb, var(--tint) 17%, transparent), transparent 72%),
+      var(--paper);
+  }
+  /* The wires end below the menu bar, where they would run through its words. */
+  .posters .stage-view::after {
+    content: "";
+    position: absolute;
+    z-index: 2;
+    inset: 0 0 auto;
+    height: calc(var(--head) + 22px);
+    background: linear-gradient(var(--paper) calc(100% - 20px), transparent);
+    pointer-events: none;
+  }
+  /* Until the live view stands, and where it never will, the chosen poster hangs flat
+     in the same place: seen from 24 units away, turned like the model. */
+  .posters-flats > * {
+    position: absolute;
+    z-index: 1;
+    display: none;
+    left: calc(var(--cx) - 2.5 * var(--u));
+    top: calc(var(--cy) - 3.5 * var(--u));
+    width: calc(5 * var(--u));
+    height: calc(7 * var(--u));
+    transform: perspective(calc(24 * var(--u))) rotateX(-3.15deg) rotateY(14.9deg);
+    background: var(--flat) center / 100% 100% no-repeat;
+  }
+  .posters-flats > canvas:not([hidden]) {
+    display: block;
+  }
+  .posters:not(.is-plain):has([value="near"]:checked) .stage-view:not(.is-live) [data-flat="near"],
+  .posters:not(.is-plain):has([value="flood"]:checked) .stage-view:not(.is-live) [data-flat="flood"],
+  .posters:not(.is-plain):has([value="stop"]:checked) .stage-view:not(.is-live) [data-flat="stop"],
+  .posters:not(.is-plain):has([value="coast"]:checked) .stage-view:not(.is-live) [data-flat="coast"],
+  .posters:not(.is-plain):has([value="ring"]:checked) .stage-view:not(.is-live) [data-flat="ring"],
+  .posters:not(.is-plain):has([value="find"]:checked) .stage-view:not(.is-live) [data-flat="find"],
+  .posters:not(.is-plain):has([value="pigy"]:checked) .stage-view:not(.is-live) [data-flat="pigy"] {
+    display: block;
+  }
+  .posters .stage-front {
+    grid-template: "title" auto "lead" auto "." minmax(clamp(8px, 2vh, 22px), 1fr) "notes" auto "tune" auto "keys" auto "." minmax(clamp(8px, 2vh, 22px), 0.6fr) "picks" auto / minmax(0, 1fr);
+    padding-block: calc(var(--head) + clamp(12px, 3vh, 34px)) clamp(16px, 2.8vh, 28px);
+  }
+  .posters .stage-front > * {
+    max-width: calc(41vw - var(--gutter));
+  }
+  .posters h1 {
+    font-size: clamp(2.2rem, min(5.5vw, 11vh), 6.2rem);
+  }
+  .posters .stage-title {
+    grid-area: title;
+  }
+  .posters-lead {
+    grid-area: lead;
+    margin-top: clamp(8px, 1.8vh, 18px);
+  }
+  /* The notes share one cell, and so do the sliders: nothing below them jumps. */
+  .posters-notes {
+    grid-area: notes;
+    display: grid;
+    align-items: end;
+  }
+  .posters-note {
+    grid-area: 1 / 1;
+    visibility: hidden;
+  }
+  .posters-note h2 {
+    margin: 0 0 0.16em;
+    font-size: clamp(1.9rem, min(3.5vw, 6.4vh), 3.9rem);
+    font-weight: 900;
+    font-stretch: 150%;
+    letter-spacing: -0.035em;
+    line-height: 0.95;
+    text-transform: uppercase;
+  }
+  html:is([lang="zh-Hans"], [lang="ja"], [lang="ko"]) .posters-note h2 {
+    font-size: clamp(1.8rem, min(3vw, 5.6vh), 3.3rem);
+    letter-spacing: -0.01em;
+    line-height: 1.12;
+  }
+  .posters-note p {
+    max-width: 46ch;
+    margin: 0;
+    color: var(--ink-soft);
+    font-size: 0.97rem;
+    line-height: 1.52;
+  }
+  .posters-note .more {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 34px;
+    font-family: var(--font-display);
+    font-size: 0.9375rem;
+    font-weight: 740;
+    text-decoration: none;
+  }
+  .posters-note .more span {
+    box-shadow: 0 1.5px 0 currentColor;
+  }
+  .posters-note .more svg {
+    width: 14px;
+    height: 14px;
+  }
+  .posters-note .more:hover span {
+    background: var(--signal);
+    color: var(--on-signal);
+  }
+  .posters-tune {
+    grid-area: tune;
+    display: grid;
+    max-width: min(440px, calc(41vw - var(--gutter))) !important;
+    margin-top: clamp(4px, 1.2vh, 12px);
+    padding-top: clamp(2px, 0.6vh, 6px);
+    border-top: 2px solid var(--ink);
+  }
+  .posters-tune .range {
+    grid-area: 1 / 1;
+    visibility: hidden;
+  }
+  .posters-tune .has-ends {
+    grid-template-columns: auto minmax(80px, 1fr) auto;
+  }
+  .posters-keys {
+    grid-area: keys;
+    align-items: center;
+    margin-top: clamp(6px, 1.4vh, 14px);
+  }
+  .posters-keys .btn {
+    min-height: 46px;
+  }
+  @media (max-width: 1180px) {
+    .posters-keys .btn {
+      gap: 12px;
+      padding-inline: 14px;
+    }
+    .posters-keys .stage-key {
+      padding-inline: 11px;
+    }
+  }
+  /* A low window has room for the poster's words or for the page's, not for both. */
+  @media (min-width: 901px) and (max-height: 690px) {
+    .posters .stage-front > .posters-lead {
+      display: none;
+    }
+  }
+  .posters-keys [data-save]:disabled {
+    opacity: 0.5;
+  }
+  /* Small prints on a line of their own */
+  .posters-picks {
+    grid-area: picks;
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: clamp(6px, 0.9vw, 16px);
+    width: min(100%, 470px);
+    min-width: 0;
+    margin: 0;
+    padding: 9px 0 8px;
+    border: 0;
+  }
+  .posters-picks::before {
+    content: "";
+    position: absolute;
+    inset: 3px -6px auto;
+    height: 2px;
+    background: var(--ink);
+  }
+  .peg {
+    position: relative;
+    display: block;
+    cursor: pointer;
+    transition: translate 0.3s var(--ease);
+  }
+  .peg::before {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    left: 50%;
+    top: -9px;
+    width: 12px;
+    height: 13px;
+    translate: -50%;
+    background: var(--ink);
+    clip-path: polygon(18% 0, 82% 0, 100% 100%, 0 100%);
+    transition: background-color 0.18s;
+  }
+  .peg input {
+    position: absolute;
+    z-index: 2;
+    inset: -9px calc(clamp(6px, 0.9vw, 16px) / -2) 0;
+    width: auto;
+    height: auto;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .peg img {
+    display: block;
+    width: 100%;
+    height: auto;
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 26%, transparent);
+    transition: box-shadow 0.18s;
+  }
+  .peg:has(:checked) {
+    translate: 0 8px;
+  }
+  .peg:hover img,
+  .peg:has(:checked) img {
+    box-shadow: 0 0 0 3px var(--signal);
+  }
+  .peg:has(:checked)::before {
+    top: -17px;
+    height: 21px;
+    background: var(--signal);
+    clip-path: polygon(30% 0, 70% 0, 70% 40%, 82% 44%, 100% 100%, 0 100%, 18% 44%, 30% 40%);
+    box-shadow: none;
+  }
+  .peg:has(:focus-visible) img {
+    outline: 3px solid var(--mark);
+    outline-offset: 4px;
+  }
+
+  .prints {
+    padding-top: clamp(44px, 5.6vw, 80px);
+  }
+  .prints > h2 {
+    margin: 0 0 clamp(18px, 2vw, 30px);
+    font-size: clamp(1.8rem, 3.2vw, 3rem);
+    font-weight: 880;
+    font-stretch: 130%;
+    letter-spacing: -0.025em;
+    line-height: 1;
+  }
+  .prints ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(46%, 250px), 1fr));
+    gap: clamp(24px, 3vw, 44px) clamp(14px, 1.8vw, 28px);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .prints img {
+    display: block;
+    width: 100%;
+    height: auto;
+    background: var(--paper-2);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 14%, transparent);
+  }
+  .prints h3 {
+    margin: 14px 0 4px;
+    font-size: 1.14rem;
+    font-weight: 820;
+    font-stretch: 112%;
+  }
+  .prints p {
+    margin: 0;
+    color: var(--ink-soft);
+    font-size: 0.97rem;
+    line-height: 1.5;
+  }
+  .prints .prints-inks {
+    display: flex;
+    align-items: center;
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: 0.875rem;
+  }
+  .prints-inks i {
+    width: 16px;
+    height: 16px;
+    margin-right: 3px;
+    background: var(--ink);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--text, #888) 30%, transparent);
+  }
+  .prints-inks span {
+    margin-left: 8px;
+  }
+
+  @media (max-width: 900px) {
+    .posters .stage-view {
+      --u: min(100cqw / 7.1, 100cqh / 9.6);
+      --cx: 43cqw;
+      --cy: 51cqh;
+      height: max(min(122vw, 66svh), 300px);
+      background:
+        radial-gradient(1.5px 1.5px at 50% 50%, var(--line) 98%, transparent) 0 0 / 46px 46px,
+        radial-gradient(64cqw 47cqh at 52% 50%, color-mix(in srgb, var(--tint) 20%, transparent), transparent),
+        var(--paper);
+    }
+    .posters .stage-view::after {
+      height: 16px;
+      background: linear-gradient(var(--paper), transparent);
+    }
+    .posters .stage-front > * {
+      max-width: none;
+    }
+    .stage-front > .posters-picks {
+      order: 3;
+      width: auto;
+      margin: 14px calc(var(--edge) + 4px) 12px;
+      gap: 10px;
+    }
+    .posters .stage-front > .posters-lead {
+      order: 1;
+      margin: 0 var(--edge) 4px;
+    }
+    .posters h1 {
+      font-size: clamp(2.2rem, 12.4vw, 5.4rem);
+    }
+    .posters-notes {
+      display: block;
+      margin-top: 14px;
+    }
+    .posters-note {
+      display: none;
+    }
+    .posters:has([value="span"]:checked) .posters-note[data-for="span"],
+    .posters:has([value="near"]:checked) .posters-note[data-for="near"],
+    .posters:has([value="flood"]:checked) .posters-note[data-for="flood"],
+    .posters:has([value="stop"]:checked) .posters-note[data-for="stop"],
+    .posters:has([value="coast"]:checked) .posters-note[data-for="coast"],
+    .posters:has([value="ring"]:checked) .posters-note[data-for="ring"],
+    .posters:has([value="find"]:checked) .posters-note[data-for="find"],
+    .posters:has([value="pigy"]:checked) .posters-note[data-for="pigy"] {
+      display: block;
+    }
+    .posters-note h2 {
+      font-size: clamp(2rem, 9.6vw, 3.4rem);
+    }
+    .stage-front > .posters-tune {
+      order: 4;
+      max-width: none !important;
+      margin-top: 10px;
+    }
+    .stage-front > .posters-keys {
+      order: 5;
+      gap: 6px;
+      margin-block: 10px 26px;
+    }
+    .posters-keys > * {
+      flex: 1 1 auto;
+      justify-content: space-between;
+    }
+    .posters-keys .btn {
+      padding-inline: 13px 12px;
+    }
+  }
+</style>

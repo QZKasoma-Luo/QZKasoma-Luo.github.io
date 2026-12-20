@@ -1,0 +1,71 @@
+---
+// What the résumé says about this page: the cabins of the hangar that go with it, each with
+// its entry. `all`: every entry in one line each.
+import Icon from '../components/Icon.astro';
+import Entry from './Entry.astro';
+import { href } from './pages';
+import { record } from './record';
+import './record.css';
+
+interface Props {
+  /** This page, by its id. */
+  here: string;
+  /** Cabins, in the order they are shown. */
+  show?: string[];
+  all?: boolean;
+}
+const { here, show = [], all = false } = Astro.props;
+const entries = await record(), chosen = show.map((id) => entries.find((e) => e.id === id)!), cabin = (id: string) => `${href('hangar')}#${id}`;
+---
+
+<section class="record night" aria-labelledby="record-title">
+  <div class="wrap">
+    <div class="record-head">
+      <h2 id="record-title">From my résumé</h2>
+      <slot />
+      <a class="sec-link" href={href('hangar')}>All of it in the hangar ↗</a>
+    </div>
+    {all ? (
+      <ol class="record-lines" data-i18n-parts>
+        {[...entries].reverse().map((e) => (
+          <li>
+            <a href={cabin(e.id)}>
+              <span class="mono"><i data-i18n-skip>{e.n}</i>{e.dates ? <span>{e.dates}</span> : null}</span>
+              <b>{e.title}</b>
+              <span class="record-where">{e.where ?? e.rows.map((r) => r.name).join(' · ')}</span>
+              <Icon name="next" />
+            </a>
+          </li>
+        ))}
+      </ol>
+    ) : (
+      <ul class:list={['record-cards', { 'is-one': chosen.length === 1 }]}>
+        {chosen.map((e) => (
+          <li>
+            <a class="record-view" href={cabin(e.id)} tabindex="-1" aria-hidden="true" data-door={e.n} data-i18n-skip><img src={`/explore/hangar-${e.id}-s.avif`} alt="" width="800" height="500" loading="lazy" decoding="async" /></a>
+            <div><Entry entry={e} level={3} here={href(here)} more={[['In the hangar', cabin(e.id)]]} /></div>
+          </li>
+        ))}
+      </ul>
+    )}
+  </div>
+</section>
+
+<script>
+  import { calm } from '../scene/support';
+
+  // The cabins are shut until the reader gets to them.
+  const doors = [...document.querySelectorAll<HTMLElement>('[data-door]')];
+  if (doors.length && !calm()) {
+    const seen = new IntersectionObserver((all) => all.forEach(({ target, isIntersecting }) => {
+      if (!isIntersecting) return;
+      target.classList.remove('is-shut');
+      seen.unobserve(target);
+    }), { threshold: 0.45 });
+    for (const d of doors) {
+      if (d.getBoundingClientRect().top < window.innerHeight) continue;
+      d.classList.add('is-shut');
+      seen.observe(d);
+    }
+  }
+</script>

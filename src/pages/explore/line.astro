@@ -1,0 +1,575 @@
+---
+import Icon from '../../components/Icon.astro';
+import Rail from '../../explore/Rail.astro';
+import Record from '../../explore/Record.astro';
+import Stage from '../../explore/Stage.astro';
+import { LOOKS } from '../../explore/line/looks';
+import { JOBS, plan } from '../../explore/line/plan';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+const names: Record<string, string> = {
+  reels: 'Fetch the new reels', list: 'Check the parts list', mask: 'Fetch the new stencil', program: 'Load the programs',
+  stencil: 'Change the stencil', carts: 'Swap the trolleys', rails: 'Set the belt width', oven: 'Heat the oven', first: 'Check the first board',
+};
+const first = plan(() => false), from = -JOBS.filter((j) => j.ahead).reduce((s, j) => s + j.mins, 0), long = first.stop - from, at = (m: number) => ((m - from) / long).toFixed(4);
+const notes = [
+  { id: 'printer', name: 'Printer', text: 'A blade presses solder paste through the openings of a thin metal sheet, the stencil. Every product needs its own stencil.' },
+  { id: 'placers', name: 'Placing machines', text: 'Fast heads take small parts from the reels on the trolleys and set them down on the paste. A new product needs other reels.' },
+  { id: 'oven', name: 'Oven', text: 'The boards ride through air that gets hotter and then cools down. The paste melts and holds the parts. A new product may need another heat.' },
+  { id: 'camera', name: 'Camera', text: 'It compares every board with a good one. The first board of a new product is checked before the others may follow.' },
+];
+---
+
+<BaseLayout title="Production line — Qingze Luo" description="A model of a line that builds circuit boards, and a changeover to the next product. Move work to before the stop and watch the standstill shrink from 40 minutes to 15.">
+  <Stage id="line" title="Production line" looks={LOOKS} class="pline">
+    <div slot="back" class="line-stop" aria-hidden="true"><p class="figure" data-stop data-i18n-skip>{first.stop}</p></div>
+    <div slot="over" class="marks" data-i18n-parts>
+      {notes.map((n) => <button class="mark line-mark" type="button" data-look={n.id} data-rise="22" aria-pressed="false"><span>{n.name}</span></button>)}
+    </div>
+
+    <div class="line-words">
+      <p class="stage-lead" data-note="">In 2023 I built a dashboard at Flextronics in Zhuhai. It showed how long a line stands still when it changes over to the next product. This line is invented. Change it over, then make the stop shorter.</p>
+      {notes.map((n) => <div data-note={n.id} hidden><h2>{n.name}</h2><p class="stage-lead">{n.text}</p></div>)}
+      <div class="line-keys" data-keys hidden>
+        <button class="stage-key" type="button" data-whole><Icon name="back" /><span>Whole line</span></button>
+        <button class="stage-key" type="button" data-on><span>Next machine</span><Icon name="next" /></button>
+      </div>
+    </div>
+
+    <div class="line-sheet">
+      <div class="line-head">
+        <button class="btn btn-solid" type="button" data-start hidden><span>Start the live view</span><Icon name="play" /></button>
+        <button class="stage-key line-main needs-script" type="button" data-change><span>Change over to <b data-next data-i18n-skip>B</b></span></button>
+        <p class="line-say needs-script" role="status" data-i18n-parts>
+          <span data-say="run">The line makes product <b data-now data-i18n-skip>A</b>.</span>
+          <span data-say="ahead" hidden>The line still runs. Work that needs no stop is done now.</span>
+          <span data-say="out" hidden>The last boards run through.</span>
+          <span data-say="stop" hidden>The line stands still.</span>
+          <span data-say="first" hidden>The first new board goes through.</span>
+          <span data-say="done" hidden>Done, after <b data-took>40</b> minutes without a board.</span>
+        </p>
+      </div>
+      <fieldset class="line-plan" style={`--zero:${at(0)};--stop:${at(first.stop)}`} data-plan data-i18n-parts>
+        <legend><b>Plan of the changeover</b> <span>Tick what can be done early.</span></legend>
+        <p class="line-sum"><b class="mono" data-total>{first.stop}</b> <span>minutes standing still</span></p>
+        <ol data-jobs>
+          {JOBS.map((j, i) => {
+            const b = first.bars[i];
+            return (
+              <li data-job={j.id} style={`--from:${at(b.from)};--to:${at(b.to)}`}>
+                {j.ahead ? <label><input type="checkbox" value={j.id} data-early /><i aria-hidden="true"></i><span>{names[j.id]}</span></label> : <span class="line-name">{names[j.id]}</span>}
+                <span class="line-track" aria-hidden="true"><i class="line-bar"></i></span>
+                <span class="line-mins mono" data-i18n-skip>{j.mins}</span>
+              </li>
+            );
+          })}
+        </ol>
+        <p class="line-axis" aria-hidden="true"><span style={`--at:${at(0)}`}>the line stops</span></p>
+      </fieldset>
+      <div class="line-runs needs-script" data-runs hidden>
+        <p>Your changeovers, in minutes</p>
+        <ol data-i18n-skip></ol>
+      </div>
+    </div>
+  </Stage>
+
+  <Rail here="line" />
+
+  <Record here="line" show={['line']} />
+
+  <section class="wrap facts">
+    <div>
+      <h2>Why this page</h2>
+      <p>The <a href="/projects/changeover-dashboard/">dashboard I built at Flextronics</a> let supervisors follow the state of the lines, their key figures and their changeovers. It was an internal tool and was never public, so this page shows the idea with a line of its own.</p>
+    </div>
+    <div>
+      <h2>How it works</h2>
+      <p>The clock measures the time between the last board of the old product and the first good board of the new one. Some work needs a line that stands still. Other work, like fetching reels, only needs somebody to do it early. The plan adds up the minutes, and the model plays them in fast motion.</p>
+    </div>
+    <div>
+      <h2>What is simplified</h2>
+      <p>The machines are of the usual kind but have made-up shapes, and they do not show the lines at Flextronics. All minutes are invented. One person does the work, one job after the other, and the oven heats up by itself.</p>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  import { launch } from '../../explore/kit/player';
+  import { JOBS, plan } from '../../explore/line/plan';
+  import type { Floor } from '../../explore/line/live';
+
+  const host = document.querySelector<HTMLElement>('[data-view]')!, canvas = host.querySelector('canvas')!;
+  const one = <T extends Element = HTMLElement>(q: string) => document.querySelector<T>(q)!, all = <T extends Element = HTMLElement>(q: string) => [...document.querySelectorAll<T>(q)];
+  const count = new Intl.NumberFormat(document.documentElement.lang || 'en');
+  const write = (el: Element, text: string) => {
+    if (el.textContent !== text) el.textContent = text;
+  };
+  const change = one<HTMLButtonElement>('[data-change]'), sheet = one('[data-plan]'), jobs = one('[data-jobs]'), boxes = all<HTMLInputElement>('[data-early]'), rows = JOBS.map((j) => one(`[data-job="${j.id}"]`));
+  const from = -JOBS.filter((j) => j.ahead).reduce((s, j) => s + j.mins, 0), long = plan(() => false).stop - from, at = (m: number) => (m - from) / long;
+  const early = () => boxes.filter((b) => b.checked).map((b) => b.value);
+
+  function draw() {
+    const p = plan((id) => early().includes(id));
+    p.bars.forEach((b, i) => {
+      rows[i].style.setProperty('--from', at(b.from).toFixed(4));
+      rows[i].style.setProperty('--to', at(b.to).toFixed(4));
+      rows[i].classList.toggle('is-early', b.to <= 0);
+    });
+    sheet.style.setProperty('--stop', at(p.stop).toFixed(4));
+    for (const el of all('[data-stop], [data-total]')) write(el, count.format(p.stop));
+  }
+  boxes.forEach((b) => b.addEventListener('change', draw));
+  // A browser may keep the ticks when the page is loaded again.
+  draw();
+
+  const wake = launch<Floor>(host, async () => {
+    const { mount } = await import('../../explore/line/live');
+    return mount(host, canvas, {
+      phase(p, kind, took) {
+        all('[data-say]').forEach((el) => (el.hidden = el.dataset.say !== p));
+        write(one('[data-now]'), 'AB'[kind]);
+        write(one('[data-took]'), count.format(took));
+        const busy = p !== 'run' && p !== 'done';
+        change.disabled = busy;
+        boxes.forEach((b) => (b.disabled = busy));
+        if (!busy) write(one('[data-next]'), 'BA'[kind]);
+      },
+      clock(minute, done) {
+        sheet.classList.toggle('is-on', minute !== null);
+        if (minute !== null) jobs.style.setProperty('--at', at(minute).toFixed(4));
+        rows.forEach((r, i) => r.style.setProperty('--done', done[i].toFixed(3)));
+      },
+      runs(list) {
+        const box = one('[data-runs]');
+        box.hidden = false;
+        box.querySelector('ol')!.replaceChildren(...list.map((m, i) => {
+          const li = document.createElement('li');
+          li.style.setProperty('--m', String(m / 40));
+          li.classList.toggle('is-last', i === list.length - 1);
+          li.textContent = count.format(m);
+          return li;
+        }));
+      },
+    });
+  });
+  change.addEventListener('click', () => void wake().then((f) => f?.change(early())));
+
+  const marks = all('[data-look]'), open = () => marks.findIndex((m) => m.getAttribute('aria-pressed') === 'true');
+  function look(id: string | null) {
+    marks.forEach((m) => m.setAttribute('aria-pressed', String(m.dataset.look === id)));
+    all('[data-note]').forEach((n) => (n.hidden = n.dataset.note !== (id ?? '')));
+    one('[data-keys]').hidden = !id;
+    host.closest('.stage')!.classList.toggle('is-close', !!id);
+    void wake().then((f) => f?.look(id));
+  }
+  marks.forEach((m) => m.addEventListener('click', () => look(m.getAttribute('aria-pressed') === 'true' ? null : m.dataset.look!)));
+  one('[data-on]').addEventListener('click', () => look(marks[(open() + 1) % marks.length].dataset.look!));
+  one('[data-whole]').addEventListener('click', () => {
+    const was = marks[open()];
+    look(null);
+    // The label may still be on its way back into the picture.
+    const back = (left: number) => {
+      was?.focus();
+      if (left && document.activeElement === document.body) requestAnimationFrame(() => back(left - 1));
+    };
+    back(90);
+  });
+</script>
+
+<style is:global>
+  .pline .stage-view {
+    --u: min(100cqh / 16.4, 100cqw / 24.2);
+    --cx: max(47.5cqw, 23.5cqw + 270px);
+    --cy: 55cqh;
+  }
+  .line-stop {
+    position: absolute;
+    top: calc(var(--head) + 2cqh);
+    right: max(var(--edge), 50cqw - var(--wrap) / 2);
+  }
+  .line-stop .figure {
+    position: static;
+    font-size: min(30cqh, 19cqw);
+  }
+  .line-mark {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+  }
+  .is-live .line-mark:not(.is-off) span {
+    pointer-events: auto;
+    cursor: pointer;
+  }
+  .line-mark.is-off {
+    visibility: hidden;
+  }
+  .line-mark:is(:hover, [aria-pressed="true"]) span {
+    background: var(--signal);
+    color: var(--on-signal);
+  }
+  .line-mark:focus-visible {
+    outline: 0;
+  }
+  .line-mark:focus-visible span {
+    box-shadow: 0 0 0 2px var(--on-signal), 0 0 0 5px var(--signal);
+  }
+
+  .pline .stage-front {
+    grid-template: "title title" auto "words sheet" minmax(0, 1fr) / clamp(236px, 21.6vw, 350px) minmax(0, 1fr);
+  }
+  .pline .stage-title {
+    grid-area: title;
+  }
+  html[lang="en"] .pline h1 {
+    font-size: clamp(2.4rem, min(4.6vw, 7.5vh), 5.6rem);
+  }
+  .line-words {
+    grid-area: words;
+    margin-top: clamp(10px, 2vh, 20px);
+    pointer-events: none;
+  }
+  .line-keys {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 14px;
+    pointer-events: auto;
+  }
+  .line-keys[hidden] {
+    display: none;
+  }
+  .line-keys .stage-key {
+    --key: var(--paper-2);
+    padding-inline: 12px;
+  }
+  .line-words h2 {
+    margin: 0 0 6px;
+    font-size: 1.3rem;
+    font-weight: 820;
+    font-stretch: 112%;
+  }
+  .line-words .stage-key svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  /* Close to a machine: its card takes the place of the title. */
+  .line-stop {
+    transition: opacity 0.2s;
+  }
+  .pline.is-close .line-stop {
+    opacity: 0;
+  }
+  @media (min-width: 901px) {
+    .pline .stage-title {
+      transition: opacity 0.2s, visibility 0.2s;
+    }
+    .pline.is-close .stage-title {
+      position: absolute;
+      opacity: 0;
+      visibility: hidden;
+    }
+    .pline.is-close .line-words {
+      align-self: start;
+      width: max(100%, 334px);
+      padding: 14px 18px 18px;
+      background: var(--surface);
+      box-shadow: 0 0 0 1.5px var(--ink);
+      pointer-events: auto;
+    }
+  }
+
+  /* The sheet of work, pinned to the lower right corner. */
+  .line-sheet {
+    grid-area: sheet;
+    place-self: end;
+    position: relative;
+    width: min(100%, clamp(540px, 45vw, 720px));
+    padding: 14px 16px 12px;
+    isolation: isolate;
+  }
+  .line-sheet::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--surface);
+    box-shadow: 0 0 0 1.5px var(--ink);
+    clip-path: polygon(-4px -4px, calc(100% - 16px) -4px, calc(100% + 4px) 16px, calc(100% + 4px) calc(100% + 4px), -4px calc(100% + 4px));
+  }
+  .line-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+    margin-bottom: 10px;
+  }
+  .line-main {
+    background: var(--signal);
+    color: var(--on-signal);
+  }
+  @media (hover: hover) {
+    .line-main:hover {
+      background: var(--ink);
+      color: var(--paper);
+    }
+  }
+  .line-main:disabled {
+    background: var(--paper-2);
+    color: var(--muted);
+    cursor: default;
+  }
+  .line-say {
+    flex: 1;
+    margin: 0;
+    font-size: 0.9375rem;
+    line-height: 1.35;
+  }
+  .line-plan {
+    position: relative;
+    --name: 198px;
+    --mins: 30px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .line-plan legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 10px;
+    width: 100%;
+    padding: 6px 160px 6px 0;
+    border-top: 2px solid var(--ink);
+    font-size: 0.8125rem;
+    line-height: 1.4;
+  }
+  .line-plan legend b {
+    font-family: var(--font-display);
+    font-weight: 760;
+  }
+  .line-plan legend span {
+    color: var(--muted);
+  }
+  .line-sum {
+    position: absolute;
+    right: 0;
+    top: -27px;
+    margin: 0;
+    font-size: 0.8125rem;
+    line-height: 1.4;
+  }
+  .line-plan ol {
+    position: relative;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  /* The time the line stands still */
+  .line-plan ol::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    left: calc(var(--name) + (100% - var(--name) - var(--mins)) * var(--zero));
+    width: calc((100% - var(--name) - var(--mins)) * (var(--stop) - var(--zero)));
+    border-left: 2px solid var(--coral);
+    background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--coral) 24%, transparent) 0 2px, transparent 2px 7px);
+    transition: width 0.45s var(--ease);
+  }
+  .line-plan li {
+    display: grid;
+    grid-template-columns: var(--name) minmax(0, 1fr) var(--mins);
+    align-items: center;
+    min-height: clamp(20px, 2.72vh, 27px);
+    border-top: 1px solid var(--line);
+    font-size: 0.875rem;
+    line-height: 1.2;
+  }
+  .line-plan label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 100%;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .line-plan label input {
+    position: absolute;
+    width: 24px;
+    height: 24px;
+    margin: 0 0 0 -4px;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .line-plan label i {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    box-shadow: inset 0 0 0 2px var(--ink);
+  }
+  .line-plan label input:checked + i {
+    background: linear-gradient(var(--on-signal), var(--on-signal)) center / 8px 8px no-repeat var(--signal);
+  }
+  .line-plan label:hover i {
+    box-shadow: inset 0 0 0 2px var(--ink), 0 0 0 3px var(--signal);
+  }
+  .line-plan label input:focus-visible + i {
+    outline: 3px solid var(--mark);
+    outline-offset: 2px;
+  }
+  .line-plan label:has(:disabled) {
+    cursor: default;
+  }
+  .line-name {
+    padding-left: 24px;
+  }
+  .line-track {
+    position: relative;
+    align-self: stretch;
+  }
+  .line-bar {
+    position: absolute;
+    inset-block: 4px;
+    left: calc(100% * var(--from));
+    width: calc(100% * (var(--to) - var(--from)) - 2px);
+    background: linear-gradient(90deg, var(--signal) calc(100% * var(--done, 0)), transparent 0) var(--ink);
+    transition: left 0.45s var(--ease), width 0.45s var(--ease);
+  }
+  .is-early .line-bar {
+    background-color: var(--slate);
+  }
+  .is-on .line-bar {
+    box-shadow: 0 0 0 1px var(--ink);
+  }
+  .line-mins {
+    font-size: 0.75rem;
+    text-align: right;
+  }
+  .line-plan ol::after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    left: calc(var(--name) + (100% - var(--name) - var(--mins)) * var(--at, 0));
+    width: 3px;
+    margin-left: -1.5px;
+    background: var(--signal);
+    box-shadow: 0 0 0 1.5px var(--on-signal);
+    opacity: 0;
+  }
+  .line-plan.is-on ol::after {
+    opacity: 1;
+  }
+  .line-axis {
+    position: relative;
+    height: 18px;
+    margin: 0;
+    border-top: 1px solid var(--line);
+    font-size: 0.75rem;
+    line-height: 20px;
+  }
+  .line-axis span {
+    position: absolute;
+    left: calc(var(--name) + (100% - var(--name) - var(--mins)) * var(--at));
+    white-space: nowrap;
+  }
+  .line-runs {
+    position: absolute;
+    right: 16px;
+    bottom: calc(100% + 12px);
+    padding: 8px 12px 8px;
+    background: var(--surface);
+    box-shadow: 0 0 0 1.5px var(--ink);
+  }
+  .line-runs[hidden] {
+    display: none;
+  }
+  .line-runs p {
+    margin: 0 0 4px;
+    font-size: 0.75rem;
+    line-height: 1.3;
+  }
+  .line-runs ol {
+    display: flex;
+    align-items: flex-end;
+    gap: 5px;
+    height: 58px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .line-runs li {
+    display: grid;
+    align-content: start;
+    justify-items: center;
+    width: 24px;
+    height: calc(17px + 40px * var(--m));
+    background: linear-gradient(var(--slate), var(--slate)) 0 100% / 100% calc(40px * var(--m)) no-repeat;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    line-height: 15px;
+  }
+  .line-runs .is-last {
+    background-image: linear-gradient(var(--ink), var(--ink));
+  }
+
+  @media (min-width: 901px) and (max-height: 780px) {
+    .line-words .stage-lead {
+      font-size: 0.9375rem;
+      line-height: 1.45;
+    }
+    .line-sheet {
+      padding: 10px 16px 8px;
+    }
+    .line-head {
+      margin-bottom: 6px;
+    }
+  }
+  @media (max-width: 900px) {
+    html[lang="en"] .pline h1 {
+      font-size: clamp(2.1rem, 9.3vw, 4.6rem);
+    }
+    .pline .stage-view {
+      --u: calc(100cqw / 13.6);
+      --cx: 50cqw;
+      --cy: 52cqh;
+      height: min(150vw, 78svh);
+    }
+    .line-stop {
+      top: 0;
+      right: 4cqw;
+    }
+    .line-stop .figure {
+      font-size: 40cqw;
+    }
+    .stage-front > .line-words {
+      order: 1;
+      margin-block: 4px 10px;
+    }
+    .line-sheet {
+      width: auto;
+      margin-block: 8px 22px;
+    }
+    .line-plan {
+      --name: 158px;
+    }
+    .line-plan li {
+      min-height: 30px;
+      font-size: 0.8125rem;
+    }
+    .line-plan legend {
+      padding-right: 0;
+    }
+    .line-sum {
+      position: static;
+      padding-bottom: 6px;
+    }
+    .line-runs {
+      position: static;
+      margin-top: 12px;
+      padding: 8px 0 0;
+      box-shadow: none;
+    }
+  }
+</style>

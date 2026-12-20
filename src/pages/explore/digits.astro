@@ -1,0 +1,520 @@
+---
+import Icon from '../../components/Icon.astro';
+import Rail from '../../explore/Rail.astro';
+import Record from '../../explore/Record.astro';
+import Stage from '../../explore/Stage.astro';
+import { LOOKS } from '../../explore/digits/looks';
+import { FIRST, examples, study, vote } from '../../explore/digits/near';
+import { PASSES, PLAN } from '../../explore/digits/sort';
+import { picture, write } from '../../explore/digits/strokes';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { random } from '../../scene/math';
+
+// What the page shows before anybody draws: a real result, worked out while the site is built.
+const strokes = write(FIRST.digit, random(FIRST.seed)), book = examples(), first = vote(study(book, picture(strokes)).sorted, book.labels, FIRST.k);
+const path = strokes.map((line) => `M${line.map(([x, y]) => `${(50 + (x - 5) * 5.2).toFixed(1)} ${(50 + (y - 7) * 5.2).toFixed(1)}`).join('L')}`).join('');
+/** One bar for every pass, as high as its partners are far apart. */
+const stairs = PLAN.map(({ step }, i) => `M${i + 0.12} 12V${(11 - step * 0.98).toFixed(2)}H${i + 0.88}V12z`).join('');
+---
+
+<BaseLayout title="Nearest digits — Qingze Luo" description="Draw a digit. Your graphics chip compares it with 4,096 others, sorts them by how close they are, and lets the nearest ones vote. A moving model of a k-nearest-neighbours classifier.">
+  <Stage id="digits" title="Nearest digits" looks={LOOKS} class="digits">
+    <div slot="back" class="digits-big" aria-hidden="true"><p class="figure" data-figure data-i18n-skip>{first.best}</p></div>
+
+    <p class="stage-lead">Draw a digit. Your graphics chip compares it with 4,096 others and sorts them by how close they are. Then the nearest ones vote.</p>
+
+    <div class="digits-in">
+      <div class="pad">
+        <svg viewBox="0 0 100 100" aria-hidden="true" data-sample><path d={path} fill="none" stroke="currentColor" stroke-width="6.2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        <canvas class="needs-script" aria-hidden="true" data-pad></canvas>
+        <p class="pad-hint" data-hint hidden>Draw here</p>
+      </div>
+      <div class="pad-keys needs-script" role="group" aria-label="Write a digit for me">
+        {[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((v) => <button type="button" data-write={v} data-i18n-skip>{v}</button>)}
+        <button class="pad-clear" type="button" data-clear>Clear</button>
+      </div>
+    </div>
+
+    <div class="digits-desk">
+      <div class="digits-say" role="status">
+        <p data-say="empty" hidden>Draw a digit in the square, or press one of the keys.</p>
+        <p data-say="draw" hidden>The higher a pin, the closer its digit is to yours.</p>
+        <p data-say="sort" hidden>The sort swaps pairs until the nearest are in the middle.</p>
+        <p data-say="done">This looks like a <b data-best data-i18n-skip>{first.best}</b>. Votes for it: <b data-most>{first.votes[first.best]}</b> of <b data-of>{FIRST.k}</b>.</p>
+      </div>
+      <button class="btn btn-solid" type="button" data-start hidden><span>Start the live view</span><Icon name="play" /></button>
+      <div class="digits-sort">
+        <p class="digits-cap"><b>Bitonic sort</b> <span>Each bar is a pass, as high as its pairs are far apart.</span> <output class="mono needs-script" data-i18n-skip data-pass-out>{PASSES} / {PASSES}</output></p>
+        <div class="stairs">
+          <button class="stage-key needs-script" type="button" data-play aria-pressed="false"><span class="key-icon when-off"><Icon name="play" /></span><span class="key-icon when-on"><Icon name="pause" /></span><span class="when-off">Sort</span><span class="when-on">Pause</span></button>
+          <div class="stairs-run" data-run>
+            <svg viewBox={`0 0 ${PASSES} 12`} preserveAspectRatio="none" aria-hidden="true"><path d={stairs} /></svg>
+            <svg class="stairs-done" viewBox={`0 0 ${PASSES} 12`} preserveAspectRatio="none" aria-hidden="true"><path d={stairs} /></svg>
+            <input class="needs-script" type="range" min="0" max={PASSES} step="1" value={PASSES} aria-label="Passes of the sort that are done" data-seek />
+          </div>
+        </div>
+      </div>
+      <div class="digits-votes">
+        <label class="range needs-script"><span>Voters</span><input type="range" min="1" max="41" step="2" value={FIRST.k} data-k /><output class="mono" data-i18n-skip>{FIRST.k}</output></label>
+        <ol aria-label="Votes for each digit">
+          {first.votes.map((n, v) => <li class:list={{ 'is-best': v === first.best }} style={`--v:${(n / FIRST.k).toFixed(3)}`} data-vote={v} data-i18n-skip><b>{v}</b><i aria-hidden="true"></i><span>{n}</span></li>)}
+        </ol>
+      </div>
+    </div>
+  </Stage>
+
+  <Rail here="digits" />
+
+  <Record here="digits" show={['bench']} />
+
+  <section class="wrap facts">
+    <div>
+      <h2>Why this page</h2>
+      <p>In 2024 I worked on a <a href="/projects/cuda-knn/">digit classifier in CUDA</a>, a group project. It measures the distance to every known digit and sorts the results with a bitonic sort. This page does the same two steps in your browser.</p>
+    </div>
+    <div>
+      <h2>How it works</h2>
+      <p>Every digit is a picture of 16 × 16 pixels. The distance between two pictures is the sum of the squared differences of their pixels. A bitonic sort always compares fixed pairs, so a graphics chip can do all 2,048 pairs of a pass at once. After 78 passes everything is in order.</p>
+    </div>
+    <div>
+      <h2>What is simplified</h2>
+      <p>The project used the MNIST set of real handwriting. Here a small program writes the 4,096 examples: it takes a few simple strokes for every digit and bends them at random. So a digit written in an unusual way can fool it.</p>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  import { launch, slider } from '../../explore/kit/player';
+  import { FIRST } from '../../explore/digits/near';
+  import { Pad, onPaper } from '../../explore/digits/pad';
+  import { write } from '../../explore/digits/strokes';
+  import { calm } from '../../scene/support';
+  import type { Desk, Step } from '../../explore/digits/live';
+  import { random } from '../../scene/math';
+
+  const host = document.querySelector<HTMLElement>('[data-view]')!, stage = host.closest<HTMLElement>('.stage')!, canvas = host.querySelector('canvas')!;
+  const one = <T extends Element = HTMLElement>(q: string) => document.querySelector<T>(q)!, all = <T extends Element = HTMLElement>(q: string) => [...document.querySelectorAll<T>(q)];
+  const count = new Intl.NumberFormat(document.documentElement.lang || 'en');
+  const put = (el: Element, text: string) => {
+    if (el.textContent !== text) el.textContent = text;
+  };
+  const seek = one<HTMLInputElement>('[data-seek]'), run = one('[data-run]'), out = one('[data-pass-out]'), play = one('[data-play]'), passes = Number(seek.max);
+
+  const tell = {
+    step(s: Step) {
+      all('[data-say]').forEach((el) => (el.hidden = el.dataset.say !== s));
+      stage.classList.toggle('is-told', s === 'done');
+      one('[data-hint]').hidden = s !== 'empty';
+    },
+    clock(pass: number, playing: boolean) {
+      run.style.setProperty('--p', (pass / passes).toFixed(4));
+      const n = String(Math.floor(pass));
+      if (document.activeElement !== seek || playing) seek.value = n;
+      put(out, `${n} / ${passes}`);
+      seek.setAttribute('aria-valuetext', `${n} / ${passes}`);
+      play.setAttribute('aria-pressed', String(playing));
+    },
+    votes(votes: number[], best: number, k: number) {
+      all('[data-vote]').forEach((li, v) => {
+        li.style.setProperty('--v', (votes[v] / k).toFixed(3));
+        li.classList.toggle('is-best', v === best);
+        put(li.lastElementChild!, count.format(votes[v]));
+      });
+      if (best < 0) return;
+      put(one('[data-figure]'), String(best));
+      put(one('[data-best]'), String(best));
+      put(one('[data-most]'), count.format(votes[best]));
+      put(one('[data-of]'), count.format(k));
+    },
+  };
+  const load = () => import('../../explore/digits/live');
+  // Without WebGL the pins stay away, but the arithmetic works.
+  const plain = async () => {
+    stage.classList.add('has-script', 'is-plain');
+    return (await load()).plain(tell);
+  };
+  const wake = launch<Desk>(host, async () => {
+    try {
+      return await (await load()).mount(host, canvas, tell);
+    } catch (e) {
+      console.warn('The live view could not start.', e);
+      return plain();
+    }
+  });
+  let without: Promise<Desk> | null = null;
+  const desk = async () => (await wake()) ?? (without ??= plain());
+  if (!stage.classList.contains('has-script')) void desk();
+
+  one('[data-sample]').remove();
+  const pad = new Pad(one<HTMLCanvasElement>('[data-pad]'), (strokes, down) => {
+    const copy = strokes.map((s) => [...s]);
+    stage.classList.add('is-own');
+    void desk().then((d) => d.draw(copy, down));
+  });
+  pad.strokes = onPaper(write(FIRST.digit, random(FIRST.seed)));
+  pad.draw();
+  one('[data-clear]').addEventListener('click', () => pad.clear());
+  const chance = random(Date.now());
+  all('[data-write]').forEach((b) => b.addEventListener('click', () => pad.write(onPaper(write(Number(b.dataset.write), chance, 0.4)), calm() ? 0 : 0.7)));
+  seek.addEventListener('input', () => void desk().then((d) => d.seek(seek.valueAsNumber)));
+  play.addEventListener('click', () => void desk().then((d) => d.play(play.getAttribute('aria-pressed') !== 'true')));
+  slider(one<HTMLInputElement>('[data-k]'), (k) => void desk().then((d) => d.nearest(k)), (k) => count.format(k));
+</script>
+
+<style is:global>
+  .digits .stage-view {
+    /* Between the menu bar and the desk there is room for the plate with its highest pins. */
+    --u: min((100cqh - 290px) / 29.2, 100cqw / 62);
+    --cx: 63cqw;
+    --cy: calc(82px + 14.2 * var(--u));
+  }
+  .digits-big {
+    position: absolute;
+    top: calc(var(--head) - 1cqh);
+    right: max(var(--edge) - 20px, 50cqw - var(--wrap) / 2 - 20px);
+  }
+  .digits-big .figure {
+    position: static;
+    font-size: min(62cqh, 40cqw);
+    opacity: 0;
+    transition: opacity 0.35s;
+  }
+  .digits.is-told .figure,
+  .digits:not(.has-script) .figure {
+    opacity: 0.6;
+  }
+
+  /* The still shows the first digit. It may not stand next to another one. */
+  .digits.is-plain.is-own .stage-still,
+  .digits.is-plain :is([data-play], [data-seek], [data-pass-out]) {
+    visibility: hidden;
+  }
+
+  .digits .stage-front {
+    grid-template: "title title" auto "words ." auto "pad desk" minmax(0, 1fr) / auto minmax(0, 1fr);
+    column-gap: clamp(20px, 2.6vw, 44px);
+  }
+  .digits .stage-title {
+    grid-area: title;
+  }
+  html[lang="en"] .digits h1 {
+    font-size: clamp(2.4rem, min(5.2vw, 8.6vh), 6rem);
+  }
+  .digits .stage-lead {
+    grid-area: words;
+    max-width: 21em;
+    margin-top: clamp(10px, 2vh, 20px);
+    font-size: clamp(0.9375rem, 1.08vw, 1.1rem);
+  }
+  .digits-in {
+    --pad: clamp(190px, 33vh, 340px);
+    grid-area: pad;
+    align-self: end;
+    display: flex;
+    gap: 8px;
+    margin-top: 16px;
+  }
+
+  /* The square to draw in: paper with the 16 × 16 fields of the picture on it. */
+  .pad {
+    position: relative;
+    width: var(--pad);
+    height: var(--pad);
+    background:
+      linear-gradient(var(--line) 1px, transparent 1px) 0 -0.5px / 100% calc(100% / 16),
+      linear-gradient(90deg, var(--line) 1px, transparent 1px) -0.5px 0 / calc(100% / 16) 100%,
+      var(--surface);
+    box-shadow: 0 0 0 1.5px var(--ink);
+    color: var(--ink);
+  }
+  .pad svg[data-sample],
+  .pad canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .pad canvas {
+    touch-action: none;
+    cursor: crosshair;
+  }
+  .pad-hint {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    margin: 0;
+    color: var(--muted);
+    font-family: var(--font-display);
+    font-weight: 700;
+    pointer-events: none;
+  }
+  .pad-hint[hidden] {
+    display: none;
+  }
+  .pad-keys {
+    display: grid;
+    grid-template: repeat(6, 1fr) / repeat(2, 44px);
+    gap: 5px;
+    height: var(--pad);
+  }
+  .pad-keys button {
+    padding: 0;
+    border: 0;
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: inset 0 0 0 1.5px var(--ink);
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    font-weight: 800;
+    font-stretch: 120%;
+    cursor: pointer;
+  }
+  .pad-keys .pad-clear {
+    grid-column: span 2;
+    background: var(--ink);
+    color: var(--paper);
+    font-size: 0.875rem;
+    font-weight: 740;
+    font-stretch: 100%;
+  }
+  .pad-keys button:hover,
+  .pad-keys button:active {
+    background: var(--signal);
+    color: var(--on-signal);
+  }
+  .pad-keys button:focus-visible {
+    outline: 3px solid var(--mark);
+    outline-offset: 1px;
+  }
+
+  /* The desk: what happens, the sort as a staircase, the votes. */
+  .digits-desk {
+    grid-area: desk;
+    align-self: end;
+    justify-self: end;
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template: "say say" auto "sort votes" auto / minmax(0, 1.5fr) minmax(0, 1fr);
+    gap: 10px 30px;
+    width: min(100%, 980px);
+    padding: 13px 18px 14px;
+  }
+  .digits-desk::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--surface);
+    box-shadow: 0 0 0 1.5px var(--ink);
+    clip-path: polygon(-4px -4px, calc(100% - 16px) -4px, calc(100% + 4px) 16px, calc(100% + 4px) calc(100% + 4px), -4px calc(100% + 4px));
+  }
+  .digits-say {
+    grid-area: say;
+    min-height: 1.35em;
+    padding-bottom: 9px;
+    border-bottom: 2px solid var(--ink);
+    font-family: var(--font-display);
+    font-size: clamp(0.975rem, 1.2vw, 1.15rem);
+    font-weight: 700;
+    line-height: 1.35;
+  }
+  .digits-say p {
+    margin: 0;
+  }
+  .digits-desk [data-start] {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+  .digits-sort {
+    grid-area: sort;
+    display: grid;
+    grid-template-rows: auto 1fr;
+  }
+  .digits-votes {
+    grid-area: votes;
+  }
+  .digits-cap {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: baseline;
+    gap: 0 10px;
+    margin: 0 0 8px;
+    font-size: 0.8125rem;
+    line-height: 1.4;
+  }
+  .digits-cap b {
+    font-family: var(--font-display);
+    font-weight: 760;
+  }
+  .digits-cap span {
+    color: var(--muted);
+  }
+  .digits-cap output {
+    grid-column: 3;
+    font-size: 0.75rem;
+  }
+  .stairs {
+    display: flex;
+    align-items: stretch;
+    gap: 12px;
+  }
+  .stairs .stage-key {
+    --key: var(--paper-2);
+    align-self: end;
+    min-width: 104px;
+  }
+  .stairs-run {
+    --p: 1;
+    position: relative;
+    flex: 1;
+    min-height: 66px;
+  }
+  .stairs-run svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    fill: var(--slate);
+    opacity: 0.55;
+  }
+  .stairs-run .stairs-done {
+    fill: var(--ink);
+    opacity: 1;
+    clip-path: inset(0 calc(100% - 100% * var(--p)) 0 0);
+  }
+  .stairs-run::after {
+    content: "";
+    position: absolute;
+    inset-block: -4px;
+    left: calc(100% * var(--p));
+    width: 5px;
+    margin-left: -2.5px;
+    background: var(--signal);
+    box-shadow: 0 0 0 1.5px var(--on-signal);
+    pointer-events: none;
+  }
+  .stairs-run input {
+    position: absolute;
+    inset: -6px -8px;
+    width: calc(100% + 16px);
+    height: calc(100% + 12px);
+    margin: 0;
+    opacity: 0;
+    cursor: ew-resize;
+  }
+  .stairs-run:has(input:focus-visible) {
+    outline: 3px solid var(--mark);
+    outline-offset: 5px;
+  }
+  .digits-votes ol {
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .digits-votes li {
+    display: grid;
+    grid-template-rows: 15px 38px 18px;
+    justify-items: center;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    line-height: 15px;
+  }
+  .digits-votes li span {
+    order: -1;
+  }
+  .digits-votes li i {
+    align-self: end;
+    order: 0;
+    width: 100%;
+    height: calc(100% * var(--v));
+    background: var(--coral);
+    transition: height 0.4s var(--ease);
+  }
+  .digits-votes li b {
+    order: 1;
+    width: 100%;
+    border-top: 1.5px solid var(--ink);
+    font-family: var(--font-display);
+    font-size: 0.8125rem;
+    font-weight: 780;
+    line-height: 17px;
+    text-align: center;
+  }
+  .digits-votes .is-best i {
+    background: var(--signal);
+    box-shadow: inset 0 0 0 1.5px var(--on-signal);
+  }
+  .digits-votes .is-best b {
+    background: var(--signal);
+    color: var(--on-signal);
+  }
+  .digits-votes .range {
+    grid-template-columns: auto minmax(80px, 1fr) 1.6em;
+    margin-top: -6px;
+    font-size: 0.8125rem;
+  }
+  .digits-votes .range output {
+    text-align: right;
+  }
+
+  @media (min-width: 901px) and (max-height: 780px) {
+    .digits-desk {
+      padding-block: 9px 10px;
+    }
+  }
+  @media (max-width: 1120px) {
+    .digits .digits-sort .digits-cap span {
+      display: none;
+    }
+  }
+  @media (max-width: 900px) {
+    .digits .stage-view {
+      --u: calc(100cqw / 40.5);
+      --cx: 50cqw;
+      --cy: 47cqh;
+      height: min(104vw, 70svh);
+    }
+    .digits-big {
+      top: -2cqh;
+      right: 2cqw;
+    }
+    .digits-big .figure {
+      font-size: 58cqw;
+    }
+    .stage-front > :is(.digits-in, .stage-lead) {
+      order: 1;
+    }
+    .digits .stage-lead {
+      margin-top: 0;
+    }
+    .digits-in {
+      --pad: min(52vw, 300px);
+      align-self: stretch;
+      margin-block: 14px 4px;
+    }
+    /* The keys stand as on a telephone. */
+    .digits .pad-keys {
+      flex: 1;
+      max-width: 240px;
+      grid-template: repeat(4, 1fr) / repeat(3, 1fr);
+    }
+    .digits-desk {
+      align-self: stretch;
+      width: auto;
+      grid-template: "say" auto "sort" auto "votes" auto / minmax(0, 1fr);
+      gap: 14px;
+      margin-block: 4px 22px;
+    }
+    .digits .digits-sort .digits-cap span {
+      display: block;
+      order: 1;
+      grid-column: 1 / -1;
+    }
+  }
+</style>

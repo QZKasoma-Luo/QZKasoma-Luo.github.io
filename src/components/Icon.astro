@@ -1,7 +1,9 @@
 ---
 // One small set of 24-unit signs, shared by the sections, the header and the dial.
 interface Props {
-  name: 'dial' | 'about' | 'research' | 'projects' | 'experience' | 'blog' | 'contact' | 'resume' | 'sun' | 'moon' | 'menu' | 'close' | 'next' | 'out' | 'down';
+  name:
+    | 'dial' | 'about' | 'research' | 'projects' | 'experience' | 'blog' | 'contact' | 'resume' | 'sun' | 'moon' | 'menu' | 'close' | 'next' | 'back' | 'out' | 'down'
+    | 'explore' | 'ring' | 'bridge' | 'coast' | 'machine' | 'network' | 'line' | 'digits' | 'poster' | 'camera' | 'tape' | 'car' | 'lamp' | 'sound' | 'play' | 'pause' | 'reset' | 'layers' | 'top' | 'names' | 'section';
 }
 const { name } = Astro.props;
 ---
@@ -51,6 +53,118 @@ const { name } = Astro.props;
   {name === 'menu' && <path d="M3 6.5h18M3 12h18M3 17.5h12" />}
   {name === 'close' && <path d="m5 5 14 14M19 5 5 19" />}
   {name === 'next' && <path d="M4.5 5 11.5 12l-7 7M12.5 5l7 7-7 7" />}
+  {name === 'back' && <path d="M19.5 5 12.5 12l7 7M11.5 5l-7 7 7 7" />}
+  {name === 'explore' && (
+    <Fragment>
+      <circle cx="12" cy="12" r="9.4" />
+      <path stroke-width="1.7" d="M2.6 12h18.8M12 2.6c3.2 2.6 4.8 5.7 4.8 9.4s-1.6 6.8-4.8 9.4c-3.2-2.6-4.8-5.7-4.8-9.4S8.8 5.2 12 2.6Z" />
+    </Fragment>
+  )}
+  {name === 'ring' && (
+    <Fragment>
+      <path d="M12 2.8a9.2 9.2 0 1 1-8.7 6.2" />
+      <path fill="currentColor" stroke="none" d="M1.2 10.8 3.2 3.6l5.3 5.3zM8 9.2h3.4v6.6H8zM12.8 7.4h3.4v8.4h-3.4z" />
+    </Fragment>
+  )}
+  {name === 'bridge' && (
+    <Fragment>
+      <path d="M12 2.5v19M1.5 16.5h21" />
+      <path stroke-width="1.5" d="M12 4.5 3 16M12 4.5 21 16M12 8 6.8 16M12 8l5.2 8" />
+    </Fragment>
+  )}
+  {name === 'coast' && (
+    <Fragment>
+      <path fill="currentColor" stroke="none" d="M2 13.5 8 4l4 6 2.5-3.5 7.5 7z" />
+      <path d="M2 17.5c1.7-1.4 3.3-1.4 5 0s3.3 1.4 5 0 3.3-1.4 5 0 3.3 1.4 5 0" />
+    </Fragment>
+  )}
+  {name === 'machine' && (
+    <Fragment>
+      <path d="m12 2.6 8.2 4.7v9.4L12 21.4l-8.2-4.7V7.3z" />
+      <path stroke-width="1.7" d="M3.8 7.3 12 12l8.2-4.7M12 12v9.4" />
+    </Fragment>
+  )}
+  {name === 'network' && (
+    <Fragment>
+      <path stroke-width="1.7" d="M5 6.5 12 12M19 6.5 12 12M12 12v7.5M5 6.5h14" />
+      <path fill="currentColor" stroke="none" d="M2.5 4h5v5h-5zM16.5 4h5v5h-5zM9.5 9.5h5v5h-5zM9.5 17h5v5h-5z" />
+    </Fragment>
+  )}
+  {name === 'line' && (
+    <Fragment>
+      <path d="M2 16h20" />
+      <path fill="currentColor" stroke="none" d="M3 8h5.5v5.5H3zM13 5h7v8.5h-7zM3.5 18h4v3.5h-4zM10 18h4v3.5h-4zM16.5 18h4v3.5h-4z" />
+    </Fragment>
+  )}
+  {name === 'digits' && <path d="M4 5.5C5 3.5 6.8 3 8.3 3 10.8 3 12 4.5 12 6.5c0 3-4.5 4.5-8 8.5h8.5M15 3h6l-3.5 5c2.5 0 4 1.6 4 3.7 0 2.3-1.7 4-4 4-1.5 0-2.7-.6-3.5-1.6M3 20.5h18" />}
+  {name === 'poster' && (
+    <Fragment>
+      <path d="M8 2.8h12.5v15H8z" />
+      <path stroke-width="1.7" d="M5 6v15h12.5" />
+      <circle cx="14.2" cy="9" r="3" fill="currentColor" stroke="none" />
+    </Fragment>
+  )}
+  {name === 'camera' && (
+    <Fragment>
+      <path d="M2.5 6.5h5L9.5 3.5h5l2 3h5v13.5h-19z" />
+      <circle cx="12" cy="12.8" r="3.6" />
+    </Fragment>
+  )}
+  {name === 'tape' && (
+    <Fragment>
+      <path d="M1.5 5h21M1.5 19h21" />
+      <path fill="currentColor" stroke="none" d="M3.6 7.6h3v3h-3zM3.6 15h3v2h-3zM10.5 7.6h3v3h-3zM17.4 11.2h3v2.6h-3zM17.4 15h3v2h-3z" />
+      <path stroke-width="1.6" stroke-dasharray="1.6 1.6" d="M2.4 12.8h14" />
+    </Fragment>
+  )}
+  {name === 'car' && (
+    <Fragment>
+      <path d="M1.6 16.4V12.6l4.2-1.3 4-3.7h5.4l3.9 3.2 3.4.7v4.9" />
+      <path stroke-width="1.8" d="M9.6 16.4h5M1 20.6h22" />
+      <circle cx="6.6" cy="16.4" r="2.5" fill="currentColor" stroke="none" />
+      <circle cx="17.6" cy="16.4" r="2.5" fill="currentColor" stroke="none" />
+    </Fragment>
+  )}
+  {name === 'lamp' && (
+    <Fragment>
+      <path fill="currentColor" stroke="none" d="M12.5 4.5v15C16.9 19.5 21 16.8 21 12s-4.1-7.5-8.5-7.5z" />
+      <path stroke-width="1.9" d="M9.5 6 3 4.6M9.5 10H2.5M9.5 14H2.5M9.5 18 3 19.4" />
+    </Fragment>
+  )}
+  {name === 'sound' && (
+    <Fragment>
+      <path fill="currentColor" stroke="none" d="M2 8.5h4.5L12 4v16l-5.5-4.5H2z" />
+      <path d="M15.5 8.8a4.6 4.6 0 0 1 0 6.4M18.3 5.8a8.8 8.8 0 0 1 0 12.4" />
+    </Fragment>
+  )}
+  {name === 'play' && <path fill="currentColor" stroke="none" d="M6 3.5 20 12 6 20.5z" />}
+  {name === 'pause' && <path fill="currentColor" stroke="none" d="M5.5 4h4.8v16H5.5zM13.7 4h4.8v16h-4.8z" />}
+  {name === 'reset' && (
+    <Fragment>
+      <path d="M5.5 7.5A8.5 8.5 0 1 1 3.5 13" />
+      <path fill="currentColor" stroke="none" d="M2.5 3v7h7z" />
+    </Fragment>
+  )}
+  {name === 'layers' && <path d="M3 7.5 12 3l9 4.5-9 4.5zM3 12.2l9 4.5 9-4.5M3 16.8l9 4.5 9-4.5" />}
+  {name === 'top' && (
+    <Fragment>
+      <path d="M3.5 8.5v-5h5M15.5 3.5h5v5M20.5 15.5v5h-5M8.5 20.5h-5v-5" />
+      <circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none" />
+    </Fragment>
+  )}
+  {name === 'names' && (
+    <Fragment>
+      <path d="M2.5 3.5h19v9.5H13l-3.5 4.5V13h-7z" />
+      <path stroke-width="1.7" d="M6 8.2h12" />
+    </Fragment>
+  )}
+  {name === 'section' && (
+    <Fragment>
+      <path d="M2.5 20.5h19" />
+      <path d="M2.5 16.5 7 10l3.5 3L15 5.5l6.5 9" />
+      <path stroke-width="1.7" stroke-dasharray="2.5 2" d="M11 2v17" />
+    </Fragment>
+  )}
   {name === 'out' && <path d="M6 18 18 6M8 6h10v10" />}
   {name === 'down' && <path d="M12 3v15M5.5 11.5 12 18l6.5-6.5" />}
 </svg>

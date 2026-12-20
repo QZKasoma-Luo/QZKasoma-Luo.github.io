@@ -2,13 +2,13 @@
 // the model in a worker, and takes over from a still drawn at the same second.
 import { build } from './build';
 import type { Model } from './build';
-import { BOX, BOX_WIDTH, frame as place } from './layout';
-import { Spring, clamp, invert, normalize, sub } from './math';
+import { BOX, BOX_WIDTH, SUN_AT, frame as place } from './layout';
+import { Spring, clamp, invert, mix, normalize, smooth, sub } from './math';
 import type { Vec3 } from './math';
-import { createRenderer, locate, projection } from './renderer';
+import { NEAR, createRenderer, locate, projection } from './renderer';
 import type { View } from './renderer';
 import { CUT, FLOOR } from './terrain';
-import { MODEM, PINS, Stage } from './stage';
+import { MODEM, PINS, SUNRISE, Stage } from './stage';
 import type { Station } from './stage';
 
 /** The second the still was drawn at. */
@@ -47,9 +47,10 @@ export async function mount(host: HTMLElement, canvas: HTMLCanvasElement): Promi
   const box = host.querySelector<HTMLElement>('.hero-stage')!;
   const shift = BOX.left / BOX_WIDTH;
   const pins = [...host.querySelectorAll<HTMLElement>('[data-pin]')];
+  const notes = host.parentElement?.querySelector('.notes');
 
   let station: Station = 'home';
-  let width = 0, height = 0, cx = 0.7, zoom = 1, ratio = 1, scale = 1;
+  let width = 0, height = 0, cx = 0.7, zoom = 1, words = 0, ratio = 1, scale = 1;
   let time = START, last = 0, request = 0, shown = false, visible = true, dead = false;
   let pingAt = 7.2, pingFrom: Vec3 = MODEM;
   let sinceShadow = 9, slow = 0, frames = 0, frozen = false;
@@ -63,7 +64,7 @@ export async function mount(host: HTMLElement, canvas: HTMLCanvasElement): Promi
   const springs = [...rig, ...look, ...hold];
 
   const aim = (snap = false) => {
-    const { view, fade } = place(station, width, height, cx, zoom);
+    const { view, fade } = place(station, width, height, cx, zoom, words);
     const goal = [...view.target, view.yaw, view.pitch, view.span, view.cx, view.cy, fade.x[0], fade.x[1], fade.y[2], fade.y[3]];
     rig.forEach((s, i) => {
       s.target = goal[i];
@@ -88,6 +89,7 @@ export async function mount(host: HTMLElement, canvas: HTMLCanvasElement): Promi
     height = r.height;
     cx = parseFloat(css.getPropertyValue('--cx')) / 100 || 0.7;
     zoom = parseFloat(css.getPropertyValue('--zoom')) || 1;
+    words = (notes?.getBoundingClientRect().right ?? r.left) - r.left;
     // One-to-one screens are drawn a little larger and scaled down, which keeps fine lines clean.
     ratio = Math.min(Math.max(window.devicePixelRatio || 1, 1.4), 2, Math.sqrt(PIXELS / (width * height))) * scale;
     renderer.resize(width, height, ratio);
@@ -110,20 +112,26 @@ export async function mount(host: HTMLElement, canvas: HTMLCanvasElement): Promi
     // Notes and sky follow the camera
     const left = width * cx - box.offsetWidth * shift;
     for (const pin of pins) {
-      const name = pin.dataset.pin as keyof typeof PINS;
-      const [x, y] = locate(vp, PINS[name]);
+      const name = pin.dataset.pin as keyof typeof PINS, at = PINS[name];
+      const [x, y] = locate(vp, at);
+      const behind = vp[3] * at[0] + vp[7] * at[1] + vp[11] * at[2] + vp[15] < NEAR;
       // In a close-up the other points can land under the text or off the drawing.
-      pin.classList.toggle('is-off', near && name !== station && (x < rig[9].value || x > 0.97 || y < 0.16 || y > 0.9));
+      pin.classList.toggle('is-off', behind || (near && name !== station && (x < rig[9].value || x > 0.97 || y < 0.16 || y > 0.9)));
       pin.style.left = `${(x * width - left).toFixed(1)}px`;
       pin.style.top = `${(y * height - box.offsetTop).toFixed(1)}px`;
     }
+    const overview = place('home', width, height, cx, zoom).view;
     const far: Vec3 = [4, 7, -22];
-    const rest = locate(projection(place('home', width, height, cx, zoom).view, width / height).vp, far);
+    const rest = locate(projection(overview, width / height).vp, far);
     const now = locate(vp, far);
-    box.style.setProperty('--sky-x', `${((now[0] - rest[0]) * width).toFixed(1)}px`);
-    box.style.setProperty('--sky-y', `${((now[1] - rest[1]) * height).toFixed(1)}px`);
-    box.style.setProperty('--sky-s', (1 + (place('home', width, height, cx, zoom).view.span / view.span - 1) * 0.55).toFixed(3));
-    host.classList.toggle('is-near', near);
+    // Over the far shore the sun stands behind the larger shell, whatever the screen.
+    const there = smooth(-4, -30, view.target[2]), size = 1 + (overview.span / view.span - 1) * 0.55 * (1 - there);
+    const dawn = locate(vp, SUNRISE), u = height / overview.span;
+    box.style.setProperty('--sky-x', `${mix((now[0] - rest[0]) * width, dawn[0] * width - left - (BOX.left + SUN_AT.x) * u, there).toFixed(1)}px`);
+    box.style.setProperty('--sky-y', `${mix((now[1] - rest[1]) * height, dawn[1] * height - (BOX.top * BOX.span + SUN_AT.y) * u, there).toFixed(1)}px`);
+    box.style.setProperty('--sky-s', size.toFixed(3));
+    host.classList.toggle('is-near', near && station !== 'zhuhai');
+    host.classList.toggle('is-far', station === 'zhuhai');
     if (!shown) {
       shown = true;
       host.classList.add('is-live');
@@ -230,7 +238,7 @@ export async function mount(host: HTMLElement, canvas: HTMLCanvasElement): Promi
     const d = normalize(sub([at[0] / at[3], at[1] / at[3], at[2] / at[3]], eye));
     const t = (CUT - 1.4 - eye[2]) / d[2];
     const p: Vec3 = [eye[0] + d[0] * t, eye[1] + d[1] * t, eye[2] + d[2] * t];
-    if (p[1] > -0.05 || p[1] < FLOOR) return;
+    if (t < 0 || p[1] > -0.05 || p[1] < FLOOR) return;
     pingFrom = p;
     pingAt = time;
     next();

@@ -1,5 +1,6 @@
 import { chromium, webkit, firefox } from 'playwright';
 import { mkdir, writeFile } from 'node:fs/promises';
+import { PAGES, href } from '../src/explore/pages.ts';
 
 const base = 'http://127.0.0.1:4322/';
 const ffHome = '/tmp/ffuser-pages';
@@ -12,7 +13,10 @@ const pages = [
   '/blog/', '/zh/blog/', '/ja/blog/', '/ko/blog/',
   '/blog/before-4-0/', '/zh/blog/before-4-0/', '/ja/blog/before-4-0/', '/ko/blog/before-4-0/',
   '/feed/', '/zh/feed/', '/ja/feed/', '/ko/feed/',
+  ...['/explore/', ...PAGES.map((page) => href(page.id))].flatMap((path) => ['', '/zh', '/ja', '/ko'].map((locale) => locale + path)),
 ];
+/** Pages open at the same time. */
+const LANES = 4;
 const engines = { chromium, webkit, firefox };
 const report = {};
 let failures = 0;
@@ -24,8 +28,12 @@ for (const [engineName, engine] of Object.entries(engines)) {
   const browser = await engine.launch(launchOptions);
   report[engineName] = {};
   for (const [label, viewport] of [['desktop', { width: 1440, height: 1000 }], ['mobile', { width: 390, height: 844 }]]) {
-    report[engineName][label] = {};
-    for (const path of pages) {
+    report[engineName][label] = Object.fromEntries(pages.map((path) => [path, null]));
+    const queue = [...pages];
+    await Promise.all(Array.from({ length: LANES }, async () => {
+      for (let path = queue.shift(); path; path = queue.shift()) await look(path);
+    }));
+    async function look(path) {
       const context = await browser.newContext({
         viewport,
         isMobile: label === 'mobile',

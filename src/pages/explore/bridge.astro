@@ -1,0 +1,444 @@
+---
+import Icon from '../../components/Icon.astro';
+import Rail from '../../explore/Rail.astro';
+import Record from '../../explore/Record.astro';
+import Stage from '../../explore/Stage.astro';
+import { LOOKS } from '../../explore/bridge/looks';
+import { STOPS, deck, kilometre, place } from '../../explore/bridge/plan';
+import route from '../../explore/bridge/route.json';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+const notes: Record<string, { name: string; text: string; fact?: [string, string] }> = {
+  zhuhai: { name: 'Zhuhai', text: 'The road leaves an island that was built for the border crossing. I worked in this city from January to July 2023.', fact: ['Bridge, islands and tunnel', '55 km'] },
+  jiuzhou: { name: 'Jiuzhou bridge', text: 'Two towers with a curved rib on one side, drawn like sails.', fact: ['Towers', '120 m'] },
+  jianghai: { name: 'Jianghai bridge', text: 'Three towers in the shape of dolphins. White dolphins live in these waters.', fact: ['Middle tower', '106 m'] },
+  qingzhou: { name: 'Qingzhou bridge', text: 'The tallest towers and the longest span. A Chinese knot joins the two legs of each tower.', fact: ['Main span', '458 m'] },
+  west: { name: 'West island', text: 'An island made for one purpose: here the road stops being a bridge and goes under the sea.' },
+  tunnel: { name: 'The tunnel', text: 'Ships need this water free, so the road passes below it. The tube was built on land in 33 pieces, floated out and sunk into a trench.', fact: ['One piece', '180 m, about 80,000 t'] },
+  east: { name: 'East island', text: 'The second island brings the road back up into daylight.' },
+  hongkong: { name: 'Hong Kong', text: 'The last stretch runs past the airport, below the hills of Lantau.', fact: ['From the first island', '42 km'] },
+};
+const first = 'qingzhou';
+const total = 44.5;
+const stops = STOPS.map((s) => ({ ...s, km: Math.round(kilometre(s.x) * 10) / 10 }));
+const start = stops.find((s) => s.id === first)!.km;
+
+// The strip under the stage: the whole route with its real lengths, heights drawn taller.
+const W = 1000, f = (v: number) => Number(v.toFixed(1)), px = (km: number) => (km / total) * W;
+const roadLine = Array.from({ length: 261 }, (_, i) => (i / 260) * total).map((km, i) => `${i ? 'L' : 'M'}${f(px(km))} ${f(46 - deck(place(km)) * 4.6)}`).join('');
+const spire = (km: number, h: number) => `M${f(px(km))} 46V${f(46 - h * 4.6)}`;
+const spires = [spire(1.42, 6), spire(1.72, 6), ...[7.6, 7.9, 8.2].map((k) => spire(k, 5.3)), spire(17.2, 8.15), spire(17.7, 8.15)].join('');
+const stays = [[1.42, 6, 0.3], [1.72, 6, 0.3], [7.6, 5.3, 0.28], [7.9, 5.3, 0.28], [8.2, 5.3, 0.28], [17.2, 8.15, 0.46], [17.7, 8.15, 0.46]].map(([k, h, r]) => `M${f(px(k - r))} 37L${f(px(k))} ${f(47 - h * 4.6)}L${f(px(k + r))} 37`).join('');
+
+// The route seen from above
+const pts = route.line.reduce<[number, number][]>((a, v, i) => { if (i % 2) a[a.length - 1].push(v); else a.push([v] as unknown as [number, number]); return a; }, []);
+const xs = pts.map((p) => p[0]), x0 = Math.min(...xs), scale = 300 / (Math.max(...xs) - x0), ys = pts.map((p) => p[1]), y0 = Math.min(...ys);
+const plan = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${f((x - x0) * scale + 6)} ${f((y - y0) * scale + 6)}`).join('');
+const planHigh = f((Math.max(...ys) - y0) * scale + 12);
+const under = { from: 22.86 / route.length, to: 28.94 / route.length };
+const dashes = Array.from({ length: 13 }, () => ((under.to - under.from) / 13).toFixed(4)).join(' ');
+---
+
+<BaseLayout title="The bridge — Qingze Luo" description="Ride a coach across the Hong Kong–Zhuhai–Macao Bridge: three cable-stayed bridges, two islands and a tunnel, as a model you can drag.">
+  <Stage id="bridge" title="The bridge" looks={LOOKS} class="crossing">
+    <div slot="back" class="crossing-sky" aria-hidden="true">
+      <p class="figure crossing-km" data-km-figure data-i18n-skip>KM 17</p>
+      <svg class="crossing-sun" data-sun viewBox="-100 -100 200 200"><path d="M-100 0a100 100 0 0 1 200 0v6h-200zM-99 12h198l-3 9h-192zM-95 27h190l-5 9h-180zM-87 43h174l-7 8h-160zM-76 58h152l-8 7h-136zM-61 72h122l-11 6h-100zM-42 85h84l-16 5h-52z" /></svg>
+    </div>
+
+    <p class="stage-lead crossing-lead">A coach ride from Zhuhai to Hong Kong, across the mouth of the Pearl River. Drag the model to move along it.</p>
+
+    <div class="crossing-notes" aria-live="polite">
+      {stops.map((s) => {
+        const n = notes[s.id];
+        return (
+          <div class:list={['crossing-note', { 'is-shown': s.id === first }]} data-note={s.id}>
+            <h2>{n.name}</h2>
+            <p>{n.text}</p>
+            {n.fact ? <p class="crossing-fact" data-i18n-parts><span class="key">{n.fact[0]}</span> <b class="mono">{n.fact[1]}</b></p> : null}
+          </div>
+        );
+      })}
+    </div>
+
+    <div class="crossing-tools keys">
+      <button class="btn btn-solid" type="button" data-start hidden><span>Start the live view</span><Icon name="play" /></button>
+      <button class="stage-key needs-script" type="button" data-ride aria-pressed="false"><span class="when-off">Ride from here</span><span class="when-on">Stop</span><span class="when-off key-icon"><Icon name="play" /></span><span class="when-on key-icon"><Icon name="pause" /></span></button>
+      <button class="stage-key needs-script" type="button" data-again><span>From the start</span><Icon name="reset" /></button>
+    </div>
+
+    <div class="crossing-deck needs-script">
+      <button class="tool" type="button" data-step="-1" aria-label="Previous stop"><Icon name="back" /></button>
+      <div class="strip">
+        <svg viewBox={`0 0 ${W} 72`} preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          <path class="strip-sea" d={`M0 46H${W}V72H0z`} />
+          <path class="strip-stay" d={stays} vector-effect="non-scaling-stroke" />
+          <path class="strip-spire" d={spires} vector-effect="non-scaling-stroke" />
+          <path class="strip-level" d={`M0 46H${W}`} vector-effect="non-scaling-stroke" />
+          <path class="strip-road" d={roadLine} vector-effect="non-scaling-stroke" />
+        </svg>
+        <label><span class="visually-hidden">Distance from Zhuhai</span><input class="strip-input" type="range" min="0" max={total} step="0.1" value={start} data-km /></label>
+        <span class="strip-mark" data-mark style={`--at:${(start / total).toFixed(4)}`} aria-hidden="true"></span>
+        {stops.map((s, i) => <button class:list={['strip-stop', { 'is-on': s.id === first }]} type="button" data-stop={s.id} data-at={s.km} style={`--at:${(s.km / total).toFixed(4)};--even:${((i + 0.5) / stops.length).toFixed(4)}`} aria-label={notes[s.id].name}></button>)}
+        <span class="strip-scale mono" aria-hidden="true" data-i18n-skip>{[0, 10, 20, 30, 40].map((k) => <i style={`--at:${(k / total).toFixed(4)}`}>{k}{k ? '' : ' km'}</i>)}</span>
+      </div>
+      <button class="tool" type="button" data-step="1" aria-label="Next stop"><Icon name="next" /></button>
+    </div>
+  </Stage>
+
+  <Rail here="bridge" />
+
+  <Record here="bridge" show={['line']} />
+
+  <section class="wrap facts">
+    <div>
+      <h2>What is real</h2>
+      <p>The strip at the bottom of the stage and the plan below have the true lengths, measured along the road on OpenStreetMap. The towers and the tunnel tube share one scale: 163, 120 and 106 metres, and a tube 38 metres wide and 11 metres high.</p>
+      <div role="img" aria-label="The route from above, Zhuhai on the left, Hong Kong on the right. The tunnel is dashed."><svg class="crossing-plan" viewBox={`0 0 312 ${planHigh}`} aria-hidden="true" focusable="false">
+        <path d={plan} pathLength="1" stroke-dasharray={`${under.from.toFixed(4)} ${dashes} ${(1 - under.to).toFixed(4)} 1`} />
+      </svg></div>
+    </div>
+    <div>
+      <h2>What is simplified</h2>
+      <p>In the model the long viaducts between the landmarks are cut short, the sea is deeper than in life, and the coach is drawn larger. The buildings, the hills and the layers of the sea bed only give an impression of the place.</p>
+    </div>
+    <div>
+      <h2>Sources</h2>
+      <ul>
+        <li><a href="https://www.guinnessworldrecords.com/world-records/68953-longest-bridge-tunnel" target="_blank" rel="noreferrer">Guinness World Records</a>: total length</li>
+        <li><a href="https://www.arup.com/projects/hong-kong-zhuhai-macau-bridge/" target="_blank" rel="noreferrer">Arup</a>: shapes of the towers</li>
+        <li><a href="https://infrastructure.aecom.com/2019/hongkong/zhuhai-macao-bridge-link.html" target="_blank" rel="noreferrer">AECOM</a>: the immersed tunnel</li>
+        <li><a href="https://news.ycwb.com/2018-10/23/content_30116714.htm" target="_blank" rel="noreferrer">Yangcheng Evening News</a> and <a href="https://m.gmw.cn/baijia/2018-10/24/31817064.html" target="_blank" rel="noreferrer">Guangming Online</a>: heights and spans (in Chinese)</li>
+      </ul>
+      <p class="small">Route © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>, under the Open Database License.</p>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  import { launch } from '../../explore/kit/player';
+  import type { Crossing } from '../../explore/bridge/live';
+
+  const host = document.querySelector<HTMLElement>('[data-view]')!, canvas = host.querySelector('canvas')!;
+  const all = <T extends Element>(q: string) => [...document.querySelectorAll<T>(q)];
+  const one = <T extends Element>(q: string) => document.querySelector<T>(q)!;
+  const TOTAL = 44.5;
+  const input = one<HTMLInputElement>('[data-km]'), mark = one<HTMLElement>('[data-mark]'), figure = one<HTMLElement>('[data-km-figure]'), ride = one<HTMLElement>('[data-ride]');
+  const stops = all<HTMLElement>('[data-stop]'), at = (b: HTMLElement) => Number(b.dataset.at);
+  const lang = document.documentElement.lang || 'en', unit = new Intl.NumberFormat(lang, { style: 'unit', unit: 'kilometer', minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  let now = input.valueAsNumber;
+  // Where the coach is being sent. Its note stays up on the way, and the next key counts from there.
+  let goal: { km: number; name?: string } | null = null;
+
+  /** Everything on the page that shows where the coach is. */
+  const show = (km: number, name?: string) => {
+    now = km;
+    input.value = String(km);
+    input.setAttribute('aria-valuetext', unit.format(km));
+    mark.style.setProperty('--at', (km / TOTAL).toFixed(4));
+    const text = `KM ${Math.floor(km)}`;
+    if (figure.textContent !== text) figure.textContent = text;
+    // A landmark keeps the word until the next one is closer.
+    const near = name ?? stops.reduce((a, b) => (Math.abs(at(b) - km) < Math.abs(at(a) - km) ? b : a)).dataset.stop;
+    all<HTMLElement>('[data-note]').forEach((n) => n.classList.toggle('is-shown', n.dataset.note === near));
+    stops.forEach((b) => b.classList.toggle('is-on', b.dataset.stop === near));
+  };
+  const pressed = (on: boolean) => ride.setAttribute('aria-pressed', String(on));
+
+  const wake = launch<Crossing>(host, async () => {
+    const { mount } = await import('../../explore/bridge/live');
+    return mount(host, canvas, { at: (km, moving) => moving && show(km, goal?.name), ended: () => pressed(false) });
+  });
+  const go = (km: number, name?: string) => {
+    pressed(false);
+    goal = { km, name };
+    show(km, name);
+    void wake().then((c) => c?.go(km));
+  };
+  host.addEventListener('pointerdown', () => (goal = null));
+  input.addEventListener('input', () => go(input.valueAsNumber));
+  stops.forEach((b) => b.addEventListener('click', () => go(at(b), b.dataset.stop)));
+  all<HTMLElement>('[data-step]').forEach((b) => b.addEventListener('click', () => {
+    const up = b.dataset.step === '1', list = up ? stops : [...stops].reverse(), from = goal?.km ?? now;
+    const to = list.find((s) => (up ? at(s) > from + 0.05 : at(s) < from - 0.05)) ?? list[0];
+    go(at(to), to.dataset.stop);
+  }));
+  ride.addEventListener('click', () => {
+    const on = ride.getAttribute('aria-pressed') !== 'true';
+    goal = null;
+    pressed(on);
+    void wake().then((c) => c?.ride(on));
+  });
+  one('[data-again]').addEventListener('click', () => {
+    go(at(stops[0]), stops[0].dataset.stop);
+    setTimeout(() => {
+      goal = null;
+      pressed(true);
+      void wake().then((c) => c?.ride(true));
+    }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1900);
+  });
+  show(now);
+</script>
+
+<style is:global>
+  .crossing .stage-view {
+    --u: calc(100cqh / 14.8);
+    --cx: 62cqw;
+    --cy: 50cqh;
+  }
+  .crossing .stage-still {
+    --x0: calc(var(--w) * var(--tx) * var(--u) - var(--cx));
+    --y1: calc(var(--h) * var(--ty) * var(--u) + 100cqh - var(--cy));
+    --y0: calc(var(--h) * var(--ty) * var(--u) - var(--cy));
+    --sides: linear-gradient(90deg, transparent calc(var(--x0) + 21cqw), #000 calc(var(--x0) + 42cqw));
+    --ends: linear-gradient(180deg, transparent calc(var(--y0) + 5cqh), #000 calc(var(--y0) + 12cqh), #000 calc(var(--y1) - 25cqh), transparent calc(var(--y1) - 11cqh));
+    -webkit-mask: var(--sides), var(--ends);
+    -webkit-mask-composite: source-in;
+    mask: var(--sides), var(--ends);
+    mask-composite: intersect;
+  }
+  .crossing-sky {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+  }
+  .crossing-km {
+    right: max(4.2cqw, 50cqw - 800px);
+    top: 11cqh;
+    font-size: min(26cqh, 15cqw);
+  }
+  .crossing-sun {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: calc(3.6 * var(--u));
+    fill: var(--signal);
+    transform: translate(calc(var(--cx) + 1.7 * var(--u)), calc(var(--cy) - 2.5 * var(--u))) translate(-50%, -50%);
+  }
+  html[data-theme="dark"] .crossing-sun {
+    fill: #cfd9df;
+  }
+  .crossing .stage-front {
+    grid-template: "title" auto "lead" auto "note" auto "tools" auto "." minmax(12px, 1fr) "deck" auto / minmax(0, 1fr);
+  }
+  .crossing .stage-title {
+    grid-area: title;
+  }
+  .crossing-lead {
+    grid-area: lead;
+    width: clamp(264px, 25.5vw, 372px);
+    margin-top: clamp(14px, 2.4vh, 24px);
+  }
+  .crossing-notes {
+    grid-area: note;
+    display: grid;
+    width: clamp(270px, 25vw, 360px);
+    margin-top: clamp(16px, 3vh, 30px);
+  }
+  .crossing-note {
+    grid-area: 1 / 1;
+    align-self: start;
+    padding: 2px 0 2px 18px;
+    border-left: 6px solid var(--signal);
+    visibility: hidden;
+  }
+  .crossing-note.is-shown {
+    visibility: visible;
+    animation: crossing-note 0.34s var(--ease);
+  }
+  @keyframes crossing-note {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+  .crossing-note h2 {
+    margin: 0 0 6px;
+    font-size: 1.32rem;
+    font-weight: 840;
+    font-stretch: 110%;
+  }
+  .crossing-note p {
+    margin: 0 0 8px;
+    font-size: 0.97rem;
+    line-height: 1.48;
+  }
+  .crossing-fact {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 10px;
+  }
+  .crossing-fact .mono {
+    font-size: 0.9375rem;
+    font-weight: 650;
+  }
+  .crossing-tools {
+    grid-area: tools;
+    justify-self: start;
+    margin-top: clamp(12px, 2.4vh, 22px);
+  }
+  .crossing-plan {
+    display: block;
+    width: min(100%, 420px);
+    margin-top: 18px;
+    overflow: visible;
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 4;
+  }
+  .crossing-deck {
+    grid-area: deck;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 14px;
+  }
+  .strip {
+    position: relative;
+    height: 92px;
+  }
+  .strip svg {
+    position: absolute;
+    inset: 0 0 auto;
+    width: 100%;
+    height: 72px;
+    overflow: visible;
+    fill: none;
+  }
+  .strip-sea {
+    fill: color-mix(in srgb, var(--slate) 34%, transparent);
+  }
+  .strip-level {
+    stroke: var(--slate);
+    stroke-width: 1;
+  }
+  .strip-stay {
+    stroke: var(--ink);
+    stroke-width: 0.8;
+    opacity: 0.6;
+  }
+  .strip-spire {
+    stroke: var(--ink);
+    stroke-width: 2;
+  }
+  .strip-road {
+    stroke: var(--ink);
+    stroke-width: 2.4;
+  }
+  .strip-input {
+    position: absolute;
+    inset: 0 -7px auto;
+    width: calc(100% + 14px);
+    height: 72px;
+    margin: 0;
+    opacity: 0;
+    cursor: ew-resize;
+  }
+  .strip-mark {
+    position: absolute;
+    left: calc(var(--at) * 100%);
+    top: -4px;
+    width: 3px;
+    height: 78px;
+    margin-left: -1.5px;
+    background: var(--signal);
+    box-shadow: 0 0 0 1.5px var(--on-signal);
+    pointer-events: none;
+  }
+  .strip:has(.strip-input:focus-visible) {
+    outline: 3px solid var(--mark);
+    outline-offset: 6px;
+  }
+  .strip-stop {
+    position: absolute;
+    left: calc(var(--at) * 100%);
+    bottom: -6px;
+    width: 26px;
+    height: 30px;
+    margin-left: -13px;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+  .strip-stop::before {
+    content: "";
+    position: absolute;
+    left: 7px;
+    top: 8px;
+    width: 12px;
+    height: 12px;
+    border: 2px solid var(--ink);
+    background: var(--paper);
+    transform: rotate(45deg);
+    transition: background-color 0.2s, transform 0.4s var(--settle);
+  }
+  .strip-stop:hover::before,
+  .strip-stop.is-on::before {
+    background: var(--signal);
+  }
+  .strip-stop.is-on::before {
+    transform: rotate(45deg) scale(1.3);
+  }
+  .strip-scale i {
+    position: absolute;
+    left: calc(var(--at) * 100%);
+    top: 56px;
+    padding-left: 5px;
+    font-size: 0.6875rem;
+    font-style: normal;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  /* Low windows: the keys move to the right, above the strip. */
+  @media (min-width: 901px) and (max-height: 800px) {
+    .crossing .stage-front {
+      grid-template: "title title" auto "lead lead" auto "note tools" auto ". ." minmax(8px, 1fr) "deck deck" auto / auto minmax(0, 1fr);
+    }
+    .crossing-tools {
+      align-self: end;
+      justify-self: end;
+    }
+  }
+  @media (max-width: 900px) {
+    .crossing .stage-view {
+      --u: calc(100cqh / 16.6);
+      --cx: 50cqw;
+      --cy: 52cqh;
+      height: min(108vw, 62svh);
+    }
+    .crossing .stage-still {
+      -webkit-mask: none;
+      mask: none;
+    }
+    .crossing-km {
+      right: auto;
+      left: 4cqw;
+      top: 3cqh;
+      font-size: 19cqw;
+    }
+    /* The stops are too close together for a thumb, so they spread out evenly. */
+    .strip-stop {
+      left: calc(var(--even) * 100%);
+      bottom: -14px;
+    }
+    .stage-front > .crossing-lead {
+      order: 1;
+      width: auto;
+      margin-block: 4px 6px;
+    }
+    .crossing-deck {
+      order: 2;
+      margin-block: 18px 28px;
+      gap: 12px;
+    }
+    .crossing-notes {
+      width: auto;
+      margin-top: 0;
+    }
+    .crossing-tools {
+      margin-block: 16px 20px;
+    }
+  }
+</style>

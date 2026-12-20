@@ -5,7 +5,8 @@ import type { Sheet } from './draft';
 import type { Surface } from './terrain';
 import { CUT, EAST, FLOOR, WEST } from './terrain';
 import { LIGHT } from './parts/shore';
-import { frustum, identity, invert, lookAt, multiply, normalize, ortho } from './math';
+import { across } from './parts/zhuhai';
+import { frustum, identity, invert, lookAt, multiply, normalize, ortho, smooth } from './math';
 import type { Mat4, Vec3 } from './math';
 import { BEAM_FS, BEAM_VS, DEPTH_FS, INK_FS, INK_VS, MODEL_FS, MODEL_VS, PRINT_FS, QUAD_VS, STROKE_FS, STROKE_VS, WATER_FS, WATER_VS } from './shaders';
 
@@ -18,6 +19,10 @@ export interface View {
   /** Where the target sits on the canvas, as fractions from the top left. */
   cx: number;
   cy: number;
+  /** A camera that stands somewhere else than the hero's: how far from the target, and what it can see. */
+  dist?: number;
+  near?: number;
+  far?: number;
 }
 
 /** Dot-fade limits as fractions: left start/end, right start/end; bottom start/end, top start/end. */
@@ -46,12 +51,14 @@ export interface Frame {
   vehicleDir: Vec3;
   shadow: boolean;
   shift: number;
+  /** Another sun than the hero's. */
+  sun?: { dir: Vec3; light: Vec3 };
 }
 
 const DIST = 34;
-const NEAR = 9;
+export const NEAR = 9;
 const FAR = 190;
-const SUN = normalize([-0.62, 0.72, 0.5]);
+const SUN = normalize([-0.62, 0.72, 0.5]), SUNLIGHT: Vec3 = [0.8, 0.765, 0.7];
 
 interface Mesh {
   vao: WebGLVertexArrayObject;
@@ -60,15 +67,15 @@ interface Mesh {
 }
 
 export function projection(view: View, aspect: number) {
-  const { target, yaw, pitch, span, cx, cy } = view;
+  const { target, yaw, pitch, span, cx, cy, dist = DIST, near = NEAR, far = FAR } = view;
   const eye: Vec3 = [
-    target[0] + DIST * Math.cos(pitch) * Math.sin(yaw),
-    target[1] + DIST * Math.sin(pitch),
-    target[2] + DIST * Math.cos(pitch) * Math.cos(yaw),
+    target[0] + dist * Math.cos(pitch) * Math.sin(yaw),
+    target[1] + dist * Math.sin(pitch),
+    target[2] + dist * Math.cos(pitch) * Math.cos(yaw),
   ];
-  const h = (span * NEAR) / DIST, w = h * aspect;
-  const p = frustum(-cx * w, (1 - cx) * w, -(1 - cy) * h, cy * h, NEAR, FAR);
-  return { eye, vp: multiply(p, lookAt(eye, target)) };
+  const h = (span * near) / dist, w = h * aspect;
+  const p = frustum(-cx * w, (1 - cx) * w, -(1 - cy) * h, cy * h, near, far);
+  return { eye, vp: multiply(p, lookAt(eye, target)), near, far };
 }
 
 /** World point to canvas fractions. */
@@ -146,13 +153,13 @@ export function createRenderer(canvas: HTMLCanvasElement, model: Model, capture 
       attribute(0, s.position as Bytes, 3, gl.FLOAT, false);
       attribute(1, s.normal as Bytes, 4, gl.BYTE, true);
       attribute(2, s.color as Bytes, 4, gl.UNSIGNED_BYTE, true);
-      if ('index' in s) {
+      if (s.index) {
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
         gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, s.index as Bytes, gl.STATIC_DRAW);
       }
     }),
-    count: 'index' in s ? s.index.length : s.position.length / 3,
-    indexed: 'index' in s,
+    count: s.index?.length ?? s.position.length / 3,
+    indexed: Boolean(s.index),
   });
   const ink = (s: Sheet): Mesh => ({
     vao: vao(() => {
@@ -165,6 +172,7 @@ export function createRenderer(canvas: HTMLCanvasElement, model: Model, capture 
   const ground = solid(model.surfaces[0]), range = solid(model.surfaces[1]);
   const parts = {
     still: { mesh: solid(model.still), ink: ink(model.still) },
+    far: { mesh: solid(model.far), ink: ink(model.far) },
     buoy: { mesh: solid(model.buoy), ink: ink(model.buoy) },
     vehicle: { mesh: solid(model.vehicle), ink: ink(model.vehicle) },
     fish: { mesh: solid(model.fish), ink: ink(model.fish) },
@@ -172,7 +180,7 @@ export function createRenderer(canvas: HTMLCanvasElement, model: Model, capture 
   };
   const open = vao(() => {
     const p: number[] = [];
-    const rows = [-118, -60, -30, -16, -8, -3, CUT];
+    const rows = [-178, -118, -60, -30, -16, -8, -3, CUT];
     for (let i = 1; i < rows.length; i += 1) {
       const [a, b] = [rows[i - 1], rows[i]], L = -120, R = 110;
       p.push(L, 0, a, L, 0, b, R, 0, a, R, 0, a, L, 0, b, R, 0, b);
@@ -213,11 +221,13 @@ export function createRenderer(canvas: HTMLCanvasElement, model: Model, capture 
   gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, shadowMap, 0);
   gl.drawBuffers([gl.NONE]);
 
-  const light = (() => {
-    const c: Vec3 = [1, -0.5, -2.4];
-    const eye: Vec3 = [c[0] + SUN[0] * 34, c[1] + SUN[1] * 34, c[2] + SUN[2] * 34];
+  // One shadow map, aimed at whichever shore the camera is on.
+  const aim = (c: Vec3, sun = SUN) => {
+    const eye: Vec3 = [c[0] + sun[0] * 34, c[1] + sun[1] * 34, c[2] + sun[2] * 34];
     return multiply(ortho(-15.5, 15.5, -11.5, 11.5, 8, 62), lookAt(eye, c));
-  })();
+  };
+  const HERE: Vec3 = [1, -0.5, -2.4], THERE = across([1.5, 0.5, -3.5]), near = aim(HERE), away = aim(THERE);
+  let light = near;
 
   let W = 0, H = 0, ratio = 1;
   let targets: {
@@ -284,24 +294,39 @@ export function createRenderer(canvas: HTMLCanvasElement, model: Model, capture 
 
   let ready = false, shadowed = false;
 
-  function render(f: Frame) {
+  /** `into` takes the finished print instead of the canvas. */
+  function render(f: Frame, into: WebGLFramebuffer | null = null) {
     if (!targets) return null;
     if (!ready) {
       if (!compiled()) return null;
       Object.values(programs).forEach((x) => x.check());
       ready = true;
     }
-    const { eye, vp } = projection(f.view, W / H);
+    const { eye, vp, near: first, far: last } = projection(f.view, W / H), sun = f.sun ? normalize(f.sun.dir) : SUN;
     const placed: [Mesh, Mat4][] = [
       [parts.still.mesh, still], [parts.buoy.mesh, f.buoy], [parts.vehicle.mesh, f.vehicle],
       [parts.fish.mesh, f.fish], [parts.boat.mesh, f.boat],
     ];
+    const opposite: [Mesh, Mat4][] = [[parts.far.mesh, still]];
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LEQUAL);
     gl.depthMask(true);
     gl.disable(gl.BLEND);
 
-    // Shadow
+    // Shadow. It fades out and in again around the change of shore, so nothing pops.
+    const reach = f.view.target[2], abroad = reach < -17;
+    const cast = abroad ? smooth(-18, -29, reach) : smooth(-16, -6, reach);
+    if (f.sun) {
+      if (f.shadow || !shadowed) light = aim(abroad ? THERE : HERE, sun);
+    } else {
+      const side = abroad ? away : near;
+      if (side !== light) shadowed = false;
+      light = side;
+    }
+    // Once the camera is across, the near shore lies behind it.
+    const gone = reach < -30;
+    const low = identity();
+    low[5] = 1 - 0.7 * smooth(-3, -29, reach);
     if (f.shadow || !shadowed) {
       shadowed = true;
       const s = programs.depth;
@@ -315,8 +340,8 @@ export function createRenderer(canvas: HTMLCanvasElement, model: Model, capture 
       gl.enable(gl.POLYGON_OFFSET_FILL);
       gl.polygonOffset(1.4, 2);
       gl.uniformMatrix4fv(s.u('u_model'), false, still);
-      draw(ground);
-      for (const [m, at] of placed) {
+      if (!abroad) draw(ground);
+      for (const [m, at] of abroad ? opposite : placed) {
         gl.uniformMatrix4fv(s.u('u_model'), false, at);
         draw(m);
       }
@@ -330,19 +355,23 @@ export function createRenderer(canvas: HTMLCanvasElement, model: Model, capture 
       gl.uniform1i(s.u('u_shadow'), 0);
       gl.uniformMatrix4fv(s.u('u_vp'), false, matrix);
       gl.uniformMatrix4fv(s.u('u_light'), false, light);
-      gl.uniform3fv(s.u('u_sun'), SUN);
+      gl.uniform3fv(s.u('u_sun'), sun);
+      gl.uniform3fv(s.u('u_sunlight'), f.sun?.light ?? SUNLIGHT);
       gl.uniform3fv(s.u('u_eye'), from);
       gl.uniform4f(s.u('u_ping'), f.pingFrom[0], f.pingFrom[1], f.pingFrom[2], f.ping);
       gl.uniform1f(s.u('u_night'), f.night);
       gl.uniform1f(s.u('u_time'), f.time);
       gl.uniform1f(s.u('u_clip'), clip ? 1 : 0);
       gl.uniform1f(s.u('u_cut'), CUT);
+      gl.uniform1f(s.u('u_cast'), cast);
       gl.enable(gl.POLYGON_OFFSET_FILL);
       gl.polygonOffset(1, 1);
       gl.uniformMatrix4fv(s.u('u_model'), false, still);
-      draw(ground);
+      if (!gone) draw(ground);
+      // From close by the range would fill the sky, so it settles into low hills on the way.
+      gl.uniformMatrix4fv(s.u('u_model'), false, low);
       draw(range);
-      for (const [m, at] of placed) {
+      for (const [m, at] of gone ? opposite : [...placed, ...opposite]) {
         if (clip && (m === parts.vehicle.mesh || m === parts.fish.mesh)) continue;
         gl.uniformMatrix4fv(s.u('u_model'), false, at);
         draw(m);
@@ -382,7 +411,7 @@ export function createRenderer(canvas: HTMLCanvasElement, model: Model, capture 
       gl.uniform1f(w.u('u_face'), isFace ? 1 : 0);
       gl.uniform1f(w.u('u_cut'), CUT);
       gl.bindVertexArray(isFace ? face : open);
-      gl.drawArrays(gl.TRIANGLES, 0, isFace ? 6 : 36);
+      gl.drawArrays(gl.TRIANGLES, 0, isFace ? 6 : 42);
     };
     sea(false);
 
@@ -393,7 +422,8 @@ export function createRenderer(canvas: HTMLCanvasElement, model: Model, capture 
     gl.uniformMatrix4fv(p.u('u_vp'), false, vp);
     gl.uniform1f(p.u('u_night'), f.night);
     gl.uniform1f(p.u('u_cut'), CUT);
-    for (const [part, at] of [[parts.still, still], [parts.buoy, f.buoy], [parts.vehicle, f.vehicle], [parts.boat, f.boat]] as const) {
+    for (const [part, at] of [[parts.far, still], [parts.still, still], [parts.buoy, f.buoy], [parts.vehicle, f.vehicle], [parts.boat, f.boat]] as const) {
+      if (gone && part !== parts.far) continue;
       gl.uniformMatrix4fv(p.u('u_model'), false, at);
       draw(part.ink, gl.LINES);
     }
@@ -440,7 +470,7 @@ export function createRenderer(canvas: HTMLCanvasElement, model: Model, capture 
 
     // Print
     const q = programs.print;
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, into);
     gl.viewport(0, 0, W, H);
     gl.disable(gl.DEPTH_TEST);
     gl.useProgram(q.p);
@@ -453,7 +483,8 @@ export function createRenderer(canvas: HTMLCanvasElement, model: Model, capture 
     gl.uniformMatrix4fv(q.u('u_inverse'), false, invert(vp));
     gl.uniform1f(q.u('u_cut'), CUT);
     gl.uniform2f(q.u('u_size'), W, H);
-    gl.uniform2f(q.u('u_clipz'), NEAR, FAR);
+    gl.uniform2f(q.u('u_clipz'), first, last);
+    gl.uniform1f(q.u('u_dist'), f.view.dist ?? 0);
     gl.uniform4f(q.u('u_fadeX'), ...f.fade.x);
     gl.uniform4f(q.u('u_fadeY'), ...f.fade.y);
     gl.uniform1f(q.u('u_px'), ratio);
@@ -466,8 +497,11 @@ export function createRenderer(canvas: HTMLCanvasElement, model: Model, capture 
   }
 
   return {
+    gl,
     resize,
     render,
+    /** Depth of the last frame, at full size. */
+    get depth() { return targets!.depth; },
     dispose() {
       targets?.free();
       gl.getExtension('WEBGL_lose_context')?.loseContext();

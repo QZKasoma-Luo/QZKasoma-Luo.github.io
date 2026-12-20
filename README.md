@@ -77,6 +77,7 @@ npm run i18n:offline
 npm run test:intro
 npm run test:locale           # language switch keeps the reading position
 npm run test:blog             # blog category filters and keyword search
+npm run test:explore          # the Explore pages; BROWSER=webkit or firefox for the others
 npm run qa:browsers       # Chromium, WebKit, Firefox screenshots
 npm run qa:pages          # key pages in all three browsers
 npm run check:links
@@ -85,9 +86,9 @@ npm run fonts:check       # CJK heading characters missing from the cut fonts
 node scripts/axe.mjs      # WCAG A/AA in light and dark
 ```
 
-Lighthouse is run separately for the English, Chinese, Japanese, and Korean homepages
-(desktop and mobile) and the research, projects, blog, and feed pages (mobile). Results are
-summarised in `docs/media/qa/lighthouse.json`.
+Lighthouse is run separately for the English, Chinese, Japanese, and Korean homepages and the
+Explore pages (desktop and mobile), and for the research, projects, blog, and feed pages
+(mobile). Results are summarised in `docs/media/qa/lighthouse.json`.
 
 ## Update content (the normal workflow)
 
@@ -249,18 +250,19 @@ This exists so an unchecked bullet, date, or number cannot accidentally ship.
 
 ```
 src/
-  components/        Header, Footer, Hero, Pass, Poster, Dial, Opening animation
+  components/        Header, Footer, Hero, Pass, Poster, Dial, Explore, Opening animation
   scene/             hero model, WebGL2 renderer, camera stations
+  explore/           the eleven live pages under /explore/: shared kit, one folder for each page
   posters/           project posters, drawn at build time
   content/           Markdown entries (projects, research, experience, blog, pages)
-  data/site.yaml     site-wide details
+  data/              site.yaml (site-wide details), resume.yaml (degrees, skills, certificates)
   i18n/cache/        committed zh/ja/ko translation cache
   layouts/           BaseLayout
   lib/content.ts     draft/verified filtering
-  pages/             home, projects, research, blog, feed, RSS, 404
+  pages/             home, explore, projects, research, blog, feed, RSS, 404
   styles/global.css  tokens, header, buttons, typography, prose
 scripts/             i18n builder, artwork and font scripts, QA, link/privacy scans
-public/              fonts, hero stills, share card, pig avatar, favicons, robots.txt, résumé PDF
+public/              fonts, stills of the hero and the Explore pages, share card, pig avatar, favicons, robots.txt, résumé PDF
 docs/                tech notes, fact sheet, design directions
 design/              design prototypes (not shipped)
 PROJECT-GUIDE.md     architecture + change recipes for future sessions
@@ -269,18 +271,30 @@ PROJECT-GUIDE.md     architecture + change recipes for future sessions
 ## The look
 
 Paper white, graphite, and signal yellow; very wide headings; contour lines and halftone. The
-hero is a small 3D model of a coast with a sensor network under it, after the IoUT paper. A
-still is shown first and a live view takes over at the same second on wide screens with a GPU.
+hero is a small 3D model of a coast with a sensor network under it, after the IoUT paper.
+Across the water stands Zhuhai, where the production dashboard was built. A still is shown
+first and a live view takes over at the same second on wide screens with a GPU.
+
+`/explore/` leads to eleven live pages: a 2024 Mazda3 sedan in a spaceship that has the résumé in
+its cabins, the UVic campus as a turntable, the two coasts at one scale, the Hong
+Kong–Zhuhai–Macao Bridge, six machines to take apart, a sensor network under attack, a production
+line, k-nearest neighbours on the graphics chip, eight posters, a viewfinder for most of these,
+and a teleprinter that prints blog titles, the résumé, and whatever is typed. They use the same
+approach as the hero, without a 3D library. Each page says below its stage what is measured and
+what is made up, and shows the part of the résumé it belongs to.
 
 ```bash
-npm run scene    # hero stills and contour chart, after any change in src/scene/
-npm run og       # share card, from the served build on 127.0.0.1:4322
-npm run fonts    # CJK heading fonts, after new titles or posts
+npm run scene           # hero and Zhuhai stills, contour chart, after any change in src/scene/
+npm run explore         # stills and prints of the Explore pages; -- campus for one of them
+npm run explore:dots    # the dots on /explore/, after the look of a model changed
+npm run explore:data    # cuts the public data again: maps, heights, telegraph numbers (-- --fetch gets the raw files)
+npm run og              # share card, from the served build on 127.0.0.1:4322
+npm run fonts           # CJK heading fonts, after new titles or posts
 ```
 
-All three write into `public/` and are committed; CI does not run them. The details are in
-[docs/TECH.md](docs/TECH.md), section 5. Fonts and the design reference are credited in
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+All of them write into `public/` or `src/explore/` and are committed; CI does not run them. The
+details are in [docs/TECH.md](docs/TECH.md), section 5. Fonts, map data, and the design
+reference are credited in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Opening animation
 

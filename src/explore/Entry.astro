@@ -1,0 +1,32 @@
+---
+// One entry of the résumé. The hangar shows it in front of a cabin, Record.astro under the other pages.
+import Icon from '../components/Icon.astro';
+import './entry.css';
+import type { Entry } from './record';
+
+interface Props {
+  entry: Entry;
+  /** h3 where a section already has its heading. */
+  level?: 2 | 3;
+  /** This page. A link to it would lead nowhere. */
+  here?: string;
+  /** Links after its own. */
+  more?: Entry['links'];
+}
+const { entry: e, level = 2, here, more = [] } = Astro.props;
+const Title = `h${level}` as 'h2' | 'h3', links = [...e.links.filter(([, href]) => href !== here), ...more];
+---
+
+<p class="entry-tab" data-i18n-parts><b class="mono" data-i18n-skip>{e.n}</b>{e.dates ? <span class="mono">{e.dates}</span> : null}</p>
+<Title>{e.title}</Title>
+{e.where ? <p class="entry-where">{e.where}</p> : null}
+{e.bullets.length ? <ul class="entry-points">{e.bullets.map((b) => <li>{b}</li>)}</ul> : null}
+{e.rows.length ? (
+  <ul class="entry-rows" data-i18n-parts>
+    {e.rows.map((r) => <li><b>{r.href ? <a href={r.href}>{r.name}</a> : r.name}</b>{r.text ? <span>{r.text}</span> : null}<i class="mono">{r.note}</i></li>)}
+  </ul>
+) : null}
+{e.lists.length ? <dl class="entry-lists">{e.lists.map((l) => <div><dt>{l.name}</dt><dd data-i18n-skip>{l.items.join(' · ')}</dd></div>)}</dl> : null}
+{e.note ? <p class="entry-note">{e.note}</p> : null}
+{e.paper ? <p class="entry-paper" data-i18n-parts><b>{e.paper.title}</b> <span class="entry-authors" data-i18n-skip>{e.paper.authors}</span> <span data-i18n-skip>{e.paper.venue}</span></p> : null}
+{links.length ? <p class="entry-more">{links.map(([name, href]) => <a class="more" href={href}><span>{name}</span><Icon name="next" /></a>)}</p> : null}

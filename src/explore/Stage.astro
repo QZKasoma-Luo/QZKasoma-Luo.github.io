@@ -1,0 +1,61 @@
+---
+// A full-screen stage for one Explore page: the still and the live canvas behind,
+// the page's own words and controls in front.
+import type { Looks } from './kit/player';
+import './hei.css';
+import './view.css';
+import './explore.css';
+
+interface Props {
+  id: string;
+  title: string;
+  /** Where a long title breaks in two lines. */
+  split?: [string, string];
+  /** The page above this one. */
+  up?: { href: string; name: string };
+  looks: Looks;
+  /** Keep the dark sheet in both themes. */
+  night?: boolean;
+  /** One still for every screen shape, by name. */
+  still?: string;
+  /** Parts of the address (#card) that have a still of their own, <id>-<part>. */
+  stills?: string[];
+  /** A dark stage whose stills follow the theme all the same, <id>-<part>-<day|night>. The page places them. */
+  themed?: boolean;
+  class?: string;
+}
+const { id, title, split = title.split(' ').length === 2 ? title.split(' ') : undefined, up = { href: '/explore/', name: 'Explore' }, looks, night = false, still, stills: parts, themed = false, class: className } = Astro.props;
+const r = (v: number) => Number(v.toFixed(4));
+const ruler = (['wide', 'tall'] as const).map((k) => `--${k}-w:${r(looks[k].w)};--${k}-h:${r(looks[k].h)};--${k}-x:${r(looks[k].x)};--${k}-y:${r(looks[k].y)}`).join(';');
+const stills = themed ? '' : (['wide', 'tall'] as const).flatMap((k) => (night ? ['night'] : ['day', 'night']).map((look) => `--${k}-${look}:url(/explore/${still ?? `${id}-${k}-${look}`}.avif)`)).join(';');
+---
+
+<section class:list={['stage', className]} id="top" aria-labelledby="stage-title" data-stage={id}>
+  <div class:list={['stage-view', { night }]} data-view style={`${ruler};${stills}`}>
+    <slot name="back" />
+    <div class="stage-still" aria-hidden="true"></div>
+    <canvas class="stage-canvas" aria-hidden="true"></canvas>
+    <slot name="over" />
+  </div>
+  <div class="wrap stage-front">
+    <div class="stage-title">
+      <a class="stage-up" href={up.href} data-i18n-parts><i class="hatch" aria-hidden="true"></i><span>{up.name}</span></a>
+      <h1 id="stage-title">{split ? <Fragment><span>{split[0]}</span>{title.includes(' ') && ' '}<span>{split[1]}</span></Fragment> : title}</h1>
+    </div>
+    <slot />
+  </div>
+</section>
+
+<script is:inline define:vars={{ id, night, still, parts, themed }}>
+  // The still lives in CSS, where the browser finds it late. Ask for the one this
+  // theme and screen will use straight away.
+  (() => {
+    const look = (night && !themed) || document.documentElement.dataset.theme === 'dark' ? 'night' : 'day';
+    const shape = window.matchMedia('(max-width: 900px)').matches ? 'tall' : 'wide';
+    const hash = location.hash.slice(1), name = parts?.includes(hash) ? `${id}-${hash}` : still, one = name && themed ? `${name}-${look}` : name;
+    const link = document.createElement('link');
+    Object.assign(link, { rel: 'preload', as: 'image', type: 'image/avif', fetchPriority: 'high' });
+    link.href = `/explore/${one ?? `${id}-${shape}-${look}`}.avif`;
+    document.head.append(link);
+  })();
+</script>

@@ -2,8 +2,11 @@
 /**
  * Cuts the heavy CJK heading faces down to the characters the headings use.
  *
- *   npm run fonts          rebuild public/fonts/hei-{sc,jp,kr}.woff2
+ *   npm run fonts          rebuild public/fonts/hei-{sc,jp,kr}{,-explore}.woff2 and src/explore/hei.css
  *   npm run fonts:check    report heading characters the committed files lack
+ *
+ * The Explore pages use many characters no other page has. Those stand in files of their own,
+ * which src/explore/hei.css adds on these pages only, so the front page stays light.
  *
  * Run it after `npm run build && npm run i18n` when titles, labels or posts
  * changed. The sources (Noto Sans SC / JP / KR, SIL OFL 1.1) are downloaded
@@ -18,21 +21,26 @@ import { load } from 'cheerio';
 import subsetFont from 'subset-font';
 
 const CHECK = process.argv.includes('--check');
-const DIST = 'dist', CACHE = '.cache/fonts', OUT = 'public/fonts', RECORDS = 'scripts/fonts';
+const DIST = 'dist', CACHE = '.cache/fonts', OUT = 'public/fonts', RECORDS = 'scripts/fonts', CSS = 'src/explore/hei.css';
 const SOURCE = 'https://raw.githubusercontent.com/google/fonts/main/ofl';
 const FACES = {
-  zh: { out: 'hei-sc.woff2', file: 'NotoSansSC.ttf', url: `${SOURCE}/notosanssc/NotoSansSC%5Bwght%5D.ttf` },
-  ja: { out: 'hei-jp.woff2', file: 'NotoSansJP.ttf', url: `${SOURCE}/notosansjp/NotoSansJP%5Bwght%5D.ttf` },
-  ko: { out: 'hei-kr.woff2', file: 'NotoSansKR.ttf', url: `${SOURCE}/notosanskr/NotoSansKR%5Bwght%5D.ttf` },
+  zh: { out: 'hei-sc', family: 'QZ Hei SC', lang: 'zh-Hans', file: 'NotoSansSC.ttf', url: `${SOURCE}/notosanssc/NotoSansSC%5Bwght%5D.ttf` },
+  ja: { out: 'hei-jp', family: 'QZ Hei JP', lang: 'ja', file: 'NotoSansJP.ttf', url: `${SOURCE}/notosansjp/NotoSansJP%5Bwght%5D.ttf` },
+  ko: { out: 'hei-kr', family: 'QZ Hei KR', lang: 'ko', file: 'NotoSansKR.ttf', url: `${SOURCE}/notosanskr/NotoSansKR%5Bwght%5D.ttf` },
 };
 
 /** Everything set in --font-display. Keep in step with the stylesheets. */
 const DISPLAY = [
   'h1', 'h2', 'h3', 'h4', '.key', '.btn', '.skip-link', '.back-link', '.sec-link', '.eyebrow',
-  '.nav-links', '.menu-panel > a', '.footer-links', '.stop', '.note a', '.contact-lead', '.filter-btn', '.dial',
+  '.nav-links', '.menu-panel > a', '.footer-links', '.stop', '.note a', '.exp-go', '.contact-lead', '.filter-btn', '.dial', '.intro-kicker',
+  // The Explore pages and their section on the front page
+  '.stage-up', '.stage-key', '.mark', '.range', '.more', '.rail-name b', '.hub-row b', '.live-page b', '.campus-note a', '.coasts-caption b',
+  '.net-share-text', '.net-say', '.net-strip b', '.line-plan legend b', '.pad-hint', '.pad-clear', '.digits-say', '.digits-cap b',
+  '.finder-names', '.shutter', '.finder-last', '.finder-films legend', '.finder-strip',
 ].join(',');
 
 /** CJK letters and punctuation, plus the dashes and quotes Chinese shares with Latin. */
+const CHINESE = /[\u2014\u2018\u2019\u201c\u201d\u2026]/;
 const CJK = /[\u2014\u2018\u2019\u201c\u201d\u2026\u1100-\u11ff\u2e80-\u303f\u3040-\u30ff\u3130-\u318f\u3400-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uffef]/u;
 
 async function pages(dir, out = []) {
@@ -44,26 +52,42 @@ async function pages(dir, out = []) {
   return out;
 }
 
+const record = (name) => join(RECORDS, `${name}.txt`);
+const read = async (name) => new Set(existsSync(record(name)) ? await readFile(record(name), 'utf8') : '');
+/** U+4E00, U+4E8C-4E8D, … */
+function ranges(list) {
+  const codes = [...list].map((c) => c.codePointAt(0)).sort((a, b) => a - b), out = [];
+  for (const c of codes) {
+    if (out.length && out.at(-1)[1] === c - 1) out.at(-1)[1] = c;
+    else out.push([c, c]);
+  }
+  const hex = (c) => c.toString(16).toUpperCase();
+  return out.map(([a, b]) => `U+${hex(a)}${b > a ? `-${hex(b)}` : ''}`).join(', ');
+}
+
 let missing = 0;
+const css = ['/* Written by scripts/subset-fonts.mjs (npm run fonts): heading characters that only the Explore\n   pages use. Their files come first in the stack and say which characters they hold. */'];
 for (const [lang, face] of Object.entries(FACES)) {
-  const used = new Set();
+  const main = new Set(), explore = new Set();
   for (const file of await pages(join(DIST, lang))) {
-    const $ = load(await readFile(file, 'utf8'));
+    const $ = load(await readFile(file, 'utf8')), used = file.startsWith(join(DIST, lang, 'explore')) ? explore : main;
     $(DISPLAY).each((_, el) => {
-      for (const c of $(el).text()) if (CJK.test(c)) used.add(c);
+      // Chinese dashes and quotes have a face of their own in global.css, which reads the main file.
+      for (const c of $(el).text()) if (CJK.test(c)) (CHINESE.test(c) ? main : used).add(c);
     });
   }
-  if (used.size === 0) throw new Error(`No ${lang} headings in ${DIST}/${lang}; run npm run build && npm run i18n:offline first`);
-  const list = [...used].sort().join('');
-  const record = join(RECORDS, face.out.replace('.woff2', '.txt'));
+  if (main.size === 0) throw new Error(`No ${lang} headings in ${DIST}/${lang}; run npm run build && npm run i18n:offline first`);
 
   if (CHECK) {
-    const have = new Set(existsSync(record) ? await readFile(record, 'utf8') : '');
-    const gone = [...used].filter((c) => !have.has(c));
-    missing += gone.length;
-    console.log(`${face.out}: ${used.size} characters in use, ${gone.length} missing${gone.length ? ` — ${gone.join('')}` : ''}`);
+    const have = await read(face.out), more = await read(`${face.out}-explore`);
+    const gone = [...main].filter((c) => !have.has(c)), late = [...explore].filter((c) => !have.has(c) && !more.has(c));
+    for (const [name, used, lost] of [[face.out, main, gone], [`${face.out}-explore`, explore, late]]) {
+      missing += lost.length;
+      console.log(`${`${name}.woff2`.padEnd(21)} ${used.size} characters in use, ${lost.length} missing${lost.length ? ` — ${lost.join('')}` : ''}`);
+    }
     continue;
   }
+  for (const c of main) explore.delete(c);
 
   const source = join(CACHE, face.file);
   if (!existsSync(source)) {
@@ -73,12 +97,25 @@ for (const [lang, face] of Object.entries(FACES)) {
     if (!response.ok) throw new Error(`${face.url}: ${response.status}`);
     await writeFile(source, Buffer.from(await response.arrayBuffer()));
   }
-  const font = await subsetFont(await readFile(source), list, { targetFormat: 'woff2', variationAxes: { wght: 900 } });
-  await writeFile(join(OUT, face.out), font);
   await mkdir(RECORDS, { recursive: true });
-  await writeFile(record, list);
-  console.log(`${face.out}: ${used.size} characters, ${(font.length / 1024).toFixed(1)} KB`);
+  for (const [name, used] of [[face.out, main], [`${face.out}-explore`, explore]]) {
+    const list = [...used].sort().join(''), font = await subsetFont(await readFile(source), list, { targetFormat: 'woff2', variationAxes: { wght: 900 } });
+    await writeFile(join(OUT, `${name}.woff2`), font);
+    await writeFile(record(name), list);
+    console.log(`${`${name}.woff2`.padEnd(21)} ${used.size} characters, ${(font.length / 1024).toFixed(1)} KB`);
+  }
+  css.push(`@font-face {
+  font-family: "${face.family} Explore";
+  src: url("/fonts/${face.out}-explore.woff2") format("woff2");
+  font-weight: 700 900;
+  font-display: swap;
+  unicode-range: ${ranges(explore)};
 }
+html[lang="${face.lang}"] {
+  --hei-explore: "${face.family} Explore";
+}`);
+}
+if (!CHECK) await writeFile(CSS, `${css.join('\n')}\n`);
 if (missing) {
   console.error('Run npm run fonts to add them.');
   process.exitCode = 1;

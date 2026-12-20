@@ -11,6 +11,8 @@ interface Props {
   title?: string;
   description?: string;
   noindex?: boolean;
+  /** Light header on a dark first screen. */
+  darkHead?: boolean;
 }
 
 const siteEntry = await getEntry('site', 'site');
@@ -21,6 +23,7 @@ const {
   title = site.title,
   description = site.description,
   noindex = false,
+  darkHead = false,
 } = Astro.props;
 
 const canonical = new URL(Astro.url.pathname, Astro.site);
@@ -92,7 +95,7 @@ const jsonLd = {
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
-    <Header site={site} />
+    <Header site={site} dark={darkHead} />
     <main id="main" tabindex="-1">
       <slot />
     </main>

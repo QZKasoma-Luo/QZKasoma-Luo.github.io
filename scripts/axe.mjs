@@ -1,5 +1,6 @@
 import { chromium } from 'playwright';
 import { AxeBuilder } from '@axe-core/playwright';
+import { PAGES, href } from '../src/explore/pages.ts';
 
 const base = process.env.BASE_URL || 'http://127.0.0.1:4322/';
 const pages = [
@@ -32,7 +33,10 @@ const pages = [
   '/zh/feed/',
   '/ja/feed/',
   '/ko/feed/',
+  ...['/explore/', ...PAGES.map((page) => href(page.id))].flatMap((path) => ['', '/zh', '/ja', '/ko'].map((locale) => locale + path)),
 ];
+/** Pages looked at at the same time. */
+const LANES = 4;
 
 const browser = await chromium.launch();
 let violations = 0;
@@ -44,8 +48,14 @@ for (const theme of ['light', 'dark']) {
   firstUrl.searchParams.set('intro', 'off');
   await page.goto(firstUrl.href, { waitUntil: 'networkidle' });
   await page.evaluate((t) => localStorage.setItem('theme', t), theme);
+  await page.close();
 
-  for (const path of pages) {
+  const queue = [...pages];
+  await Promise.all(Array.from({ length: LANES }, async () => {
+    const tab = await context.newPage();
+    for (let path = queue.shift(); path; path = queue.shift()) await look(tab, path);
+  }));
+  async function look(page, path) {
     const pageUrl = new URL(path, base);
     pageUrl.searchParams.set('intro', 'off');
     await page.goto(pageUrl.href, { waitUntil: 'networkidle' });
