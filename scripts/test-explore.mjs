@@ -106,7 +106,22 @@ async function switches(page, id) {
   if (keys.length) check(`${id}: its switches show whether they are on`, !alike.length, alike.join(', '));
 }
 
-/** What a reader would do first on each page. */
+/** Every option of a choice can be picked and left again. Each is pressed where it stands, there and
+    back, so nothing may lie over it, whatever is chosen. */
+async function choices(page, id, press) {
+  const names = await page.locator('main input[type="radio"]').evaluateAll((all) => [...new Set(all.map((input) => input.name))]), stuck = [];
+  for (const name of names) {
+    const options = await page.locator(`main label:visible:has([name="${name}"])`).all();
+    for (const option of [...options, ...options.toReversed()]) {
+      const input = option.locator('input');
+      const picked = await option[press]({ timeout: 3000 }).then(() => input.isChecked(), () => false);
+      if (!picked) stuck.push(`${name} ${await input.inputValue()}`);
+    }
+  }
+  if (names.length) check(`${id}: every choice can be made and changed${press === 'tap' ? ' on a phone' : ''}`, !stuck.length, stuck.join(', '));
+}
+
+/** What a reader would do first on each page. Nothing here is forced: a key that is covered fails. */
 const use = {
   async hub(page) {
     const lit = (id, timeout) => until(page, (v) => document.querySelector('.hub-row.is-current')?.dataset.page === v, id, timeout);
@@ -122,9 +137,9 @@ const use = {
   async hangar(page) {
     const note = (id) => until(page, (v) => [...document.querySelectorAll('.hangar-note')].filter((n) => getComputedStyle(n).visibility === 'visible').map((n) => n.dataset.for).join() === v, id);
     const label = (i) => page.locator('[data-berth]').nth(i);
-    await page.check('.hangar-keys [value="line"]', { force: true });
+    await page.click('.hangar-keys label:has([value="line"])');
     check('hangar: a key opens a cabin of the résumé', (await note('line')) && page.url().endsWith('#line') && (await page.locator('[data-for="line"] li').count()) > 1);
-    await page.check('.hangar-paints [value="polymetal"]', { force: true });
+    await page.click('.hangar-paints label:has([value="polymetal"])');
     check('hangar: a paint says its name', (await page.textContent('[data-paint]')) === 'Polymetal Grey');
     await page.click('[data-above]');
     check('hangar: from above the cabins are named', await until(page, () => document.querySelector('[data-above]').getAttribute('aria-pressed') === 'true' && document.querySelectorAll('[data-berth]:not(.is-off)').length === 6));
@@ -184,7 +199,7 @@ const use = {
   async line(page) {
     const total = () => page.textContent('[data-total]');
     const start = await total();
-    for (const id of ['reels', 'list', 'mask', 'program']) await page.check(`[data-early][value="${id}"]`, { force: true });
+    for (const id of ['reels', 'list', 'mask', 'program']) await page.click(`label:has([data-early][value="${id}"])`);
     check('line: work done early makes the stop shorter', start === '40' && (await total()) === '15', `${start} → ${await total()} minutes`);
     const says = (word) => until(page, (w) => !document.querySelector(`[data-say="${w}"]`).hidden, word, 60000);
     await page.click('[data-change]');
@@ -192,14 +207,15 @@ const use = {
     check('line: and ends after what the plan says', (await says('done')) && (await page.textContent('[data-took]')) === '15', `${await page.textContent('[data-took]')} minutes`);
   },
   async digits(page) {
-    await page.click('[data-write="4"]');
+    // Every digit is bent by chance. A four ends up like a nine 6 times in 1,000, a three never did in 5,000.
+    await page.click('[data-write="3"]');
     check('digits: the drawing is sorted', await until(page, () => !document.querySelector('[data-say="sort"]').hidden, null, 8000));
-    check('digits: a four is a four', (await until(page, () => !document.querySelector('[data-say="done"]').hidden, null, 25000)) && (await page.textContent('[data-best]')) === '4');
+    check('digits: a three is a three', (await until(page, () => !document.querySelector('[data-say="done"]').hidden, null, 25000)) && (await page.textContent('[data-best]')) === '3');
     const votes = await page.locator('[data-vote] span').allTextContents();
     check('digits: the votes add up', votes.reduce((sum, v) => sum + Number(v), 0) === 15, votes.join(' '));
   },
   async posters(page) {
-    await page.click('.peg [value="ring"]', { force: true });
+    await page.click('.peg:has([value="ring"])');
     check('posters: a key brings a poster', await until(page, () => location.hash === '#ring' && [...document.querySelectorAll('.posters-note')].find((n) => getComputedStyle(n).visibility === 'visible')?.dataset.for === 'ring'));
     await page.focus('[data-tune="ring"]');
     await page.keyboard.press('End');
@@ -209,7 +225,7 @@ const use = {
     check('posters: and it can be saved', /\.png$/.test(file.suggestedFilename()) && (await file.failure()) === null, file.suggestedFilename());
   },
   async scenes(page) {
-    await page.click('.finder-strip [value="bridge"]', { force: true });
+    await page.click('.finder-strip label:has([value="bridge"])');
     check('scenes: the camera goes to the bridge', await until(page, () => {
       const view = document.querySelector('[data-view]');
       return location.hash === '#bridge' && view.classList.contains('is-live') && !view.classList.contains('is-dark') && document.querySelector('[data-iris]').hidden;
@@ -251,6 +267,7 @@ async function look(id) {
 
   const phone = await open(path, { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   check(`${id}: live on a phone`, (await live(phone.page)) && (await noScrollSideways(phone.page)) && phone.log.length === 0, phone.log.slice(0, 2).join(' | '));
+  await choices(phone.page, id, 'tap');
   if (id !== 'hub' && id !== 'hangar') await record(phone.page, id);
   await phone.close();
 
@@ -261,6 +278,7 @@ async function look(id) {
   if (offered) await calm.page.click('[data-start]');
   check(`${id}: reduced motion waits for a press`, offered && waited && (await live(calm.page)));
   await switches(calm.page, id);
+  await choices(calm.page, id, 'click');
   await calm.close();
 
   const plain = await open(path, { javaScriptEnabled: false });

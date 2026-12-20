@@ -3,7 +3,7 @@
 interface Props {
   name:
     | 'dial' | 'about' | 'research' | 'projects' | 'experience' | 'blog' | 'contact' | 'resume' | 'sun' | 'moon' | 'menu' | 'close' | 'next' | 'back' | 'out' | 'down'
-    | 'explore' | 'ring' | 'bridge' | 'coast' | 'machine' | 'network' | 'line' | 'digits' | 'poster' | 'camera' | 'tape' | 'car' | 'lamp' | 'sound' | 'play' | 'pause' | 'reset' | 'layers' | 'top' | 'names' | 'section';
+    | 'explore' | 'ring' | 'bridge' | 'coast' | 'machine' | 'network' | 'line' | 'digits' | 'poster' | 'camera' | 'tape' | 'car' | 'lamp' | 'sound' | 'music' | 'play' | 'pause' | 'reset' | 'layers' | 'top' | 'names' | 'section';
 }
 const { name } = Astro.props;
 ---
@@ -135,6 +135,12 @@ const { name } = Astro.props;
     <Fragment>
       <path fill="currentColor" stroke="none" d="M2 8.5h4.5L12 4v16l-5.5-4.5H2z" />
       <path d="M15.5 8.8a4.6 4.6 0 0 1 0 6.4M18.3 5.8a8.8 8.8 0 0 1 0 12.4" />
+    </Fragment>
+  )}
+  {name === 'music' && (
+    <Fragment>
+      <path stroke-width="1.9" d="M8.6 17.5V6.4M19.6 14.6V3.6" />
+      <path fill="currentColor" stroke="none" d="M7.65 4.9 20.55 1.8v5L7.65 9.9zM2.6 14.6h6.9v3.9l-2.5 2.5H2.6zM13.6 11.7h6.9v3.9L18 18.1h-4.4z" />
     </Fragment>
   )}
   {name === 'play' && <path fill="currentColor" stroke="none" d="M6 3.5 20 12 6 20.5z" />}

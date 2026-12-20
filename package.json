@@ -15,6 +15,7 @@
     "test:locale": "node scripts/test-locale-scroll.mjs",
     "test:blog": "node scripts/test-blog.mjs",
     "test:explore": "node scripts/test-explore.mjs",
+    "test:music": "node scripts/test-music.mjs",
     "qa:browsers": "node scripts/qa-browsers.mjs",
     "qa:pages": "node scripts/three-browser-pages.mjs",
     "i18n": "node scripts/i18n-build.mjs",
@@ -24,6 +25,7 @@
     "explore:data": "node scripts/explore-data.mjs",
     "explore:dots": "node scripts/explore-dots.mjs",
     "og": "node scripts/render-og.mjs",
+    "music": "node scripts/render-music.mjs",
     "fonts": "node scripts/subset-fonts.mjs",
     "fonts:check": "node scripts/subset-fonts.mjs --check"
   },

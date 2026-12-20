@@ -50,10 +50,6 @@ const linkEntries = [
       <p class="draft-note">Draft content — pending résumé verification</p>
     ) : null}
 
-    <div class="sheet">
-      <Poster id={project.id} title={project.data.title} year={project.data.year} />
-    </div>
-
     <header class="detail-head">
       <p class="kind">{kindLabel[project.data.kind]} · {project.data.year}</p>
       <h1>{project.data.title}</h1>
@@ -76,6 +72,11 @@ const linkEntries = [
         </div>
       ) : null}
     </header>
+
+    {/* Where it stands on a phone, so it does not jump while the page comes in. */}
+    <div class="sheet">
+      <Poster id={project.id} title={project.data.title} year={project.data.year} />
+    </div>
 
     {project.data.kind === 'group' ? (
       <aside class="notice">
@@ -150,16 +151,9 @@ const linkEntries = [
     .detail > .sheet {
       grid-column: 1;
       grid-row: auto;
-      order: 2;
       position: static;
       width: min(340px, 100%);
       margin-top: 34px;
-    }
-    .detail > :not(.sheet) {
-      order: 3;
-    }
-    .detail > :is(.back-link, .draft-note, .detail-head) {
-      order: 1;
     }
   }
 </style>

@@ -177,7 +177,8 @@ export class Player<S = Shot> {
 
   private tick = (at: number) => {
     this.request = 0;
-    if (this.dead || !this.visible || document.hidden) return;
+    // Without a size there is nothing to draw yet. The observer calls again when there is one.
+    if (this.dead || !this.visible || !this.width || document.hidden) return;
     const springs = [...(this.act.springs ?? []), ...this.lean], moving = springs.some((s) => s.moving);
     const gap = at - this.last;
     // A scene at rest does not need sixty frames a second.

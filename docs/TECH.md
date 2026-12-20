@@ -17,20 +17,24 @@ the QA gates are in place. Deployed through GitHub Actions → GitHub Pages.
 - Explore: a hub and eleven live pages about the owner's work and the places in it, at `/explore/`
   (section 5). The résumé goes with them: degrees, skills, and certificates are on the front page
   too, and every live page shows the entries it belongs to.
-- Original “QL signal lock” opening animation, 1.78 s, skippable; plays on a fresh entry and on refresh, but not when navigating between internal pages.
+- Countdown music: one minute, made in code, that runs with the clock. A key in the header starts
+  it (section 5).
+- Opening animation, 2 s, skippable: across the Pacific from Zhuhai to Victoria, then a hatch opens
+  onto the page. Plays on a fresh entry and on refresh, but not when navigating between internal
+  pages (section 6).
 - Four legacy course-note posts migrated and published with a “Course notes” label; RAG demo entry is public as “In progress”.
 - pigy Android app entry is public as “In progress”, with its milestone status and no public repository/build claim.
 - Self-hosted fonts, OG card, 2023 pig-avatar favicon and profile, robots.txt.
 - Local QA scripts: `npm run check`, `npm run test:intro`, `npm run test:explore`,
-  `npm run qa:browsers`, `npm run qa:pages`, `npm run check:links`, `npm run check:private`,
+  `npm run test:music`, `npm run qa:browsers`, `npm run qa:pages`, `npm run check:links`, `npm run check:private`,
   `npm run fonts:check`, `scripts/axe.mjs`, `scripts/record-intro.mjs`.
 - Artwork scripts, run by hand and committed: `npm run scene`, `npm run explore`,
-  `npm run explore:dots`, `npm run explore:data`, `npm run og`, `npm run fonts`.
+  `npm run explore:dots`, `npm run explore:data`, `npm run og`, `npm run fonts`, `npm run music`.
 - Lighthouse, gzip on, dark theme, on a Mac with a GPU, where the live scenes load. Performance
-  on the four home pages: mobile 94–97, desktop 99–100. On the Explore pages, the hub included:
-  mobile 91–98, desktop 99–100. Accessibility, best practices, and SEO are 100 everywhere.
-- Opening animation videos: `docs/media/opening-desktop.webm`,
-  `docs/media/opening-mobile.webm`.
+  on the four home pages: mobile 94–96, desktop 99. On the Explore pages, the hub included:
+  mobile 93–98, desktop 99–100. Accessibility, best practices, and SEO are 100 everywhere.
+- Opening animation videos: `docs/media/opening-desktop` and `docs/media/opening-mobile`, each as
+  `.webm` and `.mp4`.
 - GitHub Actions workflow builds and deploys; Pages source is GitHub Actions.
 
 Public content is checked against the public résumé or direct owner confirmation.
@@ -222,6 +226,36 @@ and are **not** used here; every picture on this site is drawn by the code in th
 - **Words** live in the HTML, also the ones a script shows later; numbers come from `Intl` in the
   language of the page. That way the build-time translation covers everything (section 11).
 
+### Music (`src/music/`, `scripts/music/`)
+
+One minute in C minor at 120 beats, so every second falls on a beat, and the hit stands at :00.
+
+| Seconds | What happens |
+| --- | --- |
+| 0–16 | The hit, then the theme: horns and strings over drums |
+| 16–28 | Bass and clockwork; a telegraph key sends QZ in Morse code, three times |
+| 28–44 | The bass climbs one step with every bar |
+| 44–55 | Everything waits on the dominant; the snare goes from quarters to thirty-seconds |
+| 55–60 | Five blows, one a second, and a cymbal played backwards into the next minute |
+
+- **Made in code.** `score.mjs` has the notes, `voices.mjs` the instruments, `desk.mjs` the mix,
+  and `dsp.mjs` the oscillators, filters, and rooms. There are no samples. `npm run music` needs
+  ffmpeg with `libmp3lame` and writes the same file every time.
+- **The minute is a circle.** Whatever still rings at the end goes on at the start. MP3 adds a gap
+  at both ends of a file, so `countdown.mp3` has two more seconds of the circle on each side, and
+  the player loops exactly 60 seconds inside. That margin is `LEAD` in `render-music.mjs` and in
+  `player.ts`.
+- **The clock is the position.** `player.ts` starts the loop at the second of the clock. Nothing
+  has to be handed from page to page but on or off. Everything that moves with the music, the edge
+  of the key, the bars, and the line under the header, is CSS set to the same second by `--music-at`.
+- **On or off.** What was pressed stays in `localStorage`; what began by itself (`music: click` in
+  `site.yaml`) lasts for the visit, in `sessionStorage`. The file is loaded after the first wish.
+  If the browser wants a click first, the key says so with a yellow foot (`data-state="waiting"`).
+- **Quiet** when the page is hidden, when another tab turned it off, and when the file fails: then
+  the key goes back, and the next press tries again. On an iPhone it follows the silent switch, as
+  Web Audio does there.
+- `npm run test:music` closes the speaker before it listens, so nobody hears the tests.
+
 ### Other parts
 
 - `src/posters/` draws each project's poster as SVG at build time. Unknown projects get a
@@ -241,19 +275,60 @@ and are **not** used here; every picture on this site is drawn by the code in th
   pointer it only gets a thin yellow line, so it still shows whether it is on. `--key` gives the
   keys of a page another ground.
 - Text contrast target: WCAG AA (4.5:1 body, 3:1 large), in both themes.
+- A page comes in pieces. What stands first on a phone stands first in the source, too: a part that
+  CSS `order` moves down is drawn at the top until the rest arrives, and then everything jumps.
+  The stages of the Explore pages do change the order, so they show only their title until the whole
+  stage is there (`.stage:not(:has(+ *))` in `explore.css`).
 - No id on `<header>`: it sticks to the top edge, and `LocaleScroll` would take it for the
   section being read.
 - No Apple icons/assets, no SF Pro, no remote fonts.
+- No recorded or borrowed music. A change to the piece goes through the score.
 
 ## 6. Opening animation
 
 - ≤ 2 seconds, overlay only (HTML content loads normally underneath; no content blocked).
 - Plays on a fresh entry and on every refresh; internal links skip it once.
 - Click / any key skips.
-- `prefers-reduced-motion: reduce` → not played at all.
-- Original design: “Q / L” line-drawing + signal-lock, inspired by the rhythm of the reference
-  clip, not copied code/assets. No DeepSeek whale.
+- `prefers-reduced-motion: reduce` → not played at all. Without scripts it stays hidden.
+- Original design, in the mood of *Arknights: Endfield*: charcoal, signal yellow, hazard stripes,
+  very large type. No picture, logo, text, or font of the game. No DeepSeek whale.
 - No layout shift, no blocking of LCP; Lighthouse must stay 90+.
+- Nothing that the front page shows large right afterwards: not the owner's name, not its 48°.
+
+### How it runs
+
+| Time | What happens |
+| --- | --- |
+| 0–0.5 s | The map and the instruments come on; a yellow block wipes ZHUHAI into place |
+| 0.25–1.1 s | The route runs to Victoria. The counter reads the kilometres behind its head, the band fills up with it, and the hand on the scale stays right under it |
+| 0.67–1.1 s | The block comes by again and leaves VICTORIA behind |
+| 1.1 s | Arrival at 10,350 km: the mark of Victoria snaps on, and the band flashes |
+| 1.38–2 s | The hatch springs its latch, then opens. A skip opens it at once, in 0.32 s |
+
+- `src/opening/pacific.ts` works out the map while the site is built: land in a grid of dots, from
+  the globe on `/explore/` (26,000 points, each land or sea), and the great circle as a smooth
+  curve. Dots in a row are one dashed line, so the whole map is 1 KB on the wire. `--u`, a
+  hundredth of the stage, is the unit of the map and of the styles, so labels and lines meet at
+  every size.
+- The hatch is one element in the page. The script copies it for the lower half, cuts both along
+  the stepped line, and removes from each half what cannot be seen there.
+- `<Opening />` stands first in `<body>`. At the end of it, a slow line would paint the light page
+  first and cover it with the dark opening a second later.
+- The letters of the two places and the digits are two cuts of Anybody, 2.7 KB together
+  (`npm run fonts`). VICTORIA is cut narrower, so both words are equally long. Vite writes files
+  this small into the stylesheet, so they are there with the first picture, however slow the line.
+  Some browsers need a moment to unpack them; the opening waits for that, 0.2 s at most.
+- The class `intro-active` on `<html>` goes when the hatch is open, not before. The live hero and
+  the Explore pages start after that, so nothing else works while it moves: 60 frames a second, also in
+  a 5K window and with the processor slowed down four times.
+- While the hatch is shut, a dark ground lies under it and the striped edges are not drawn. Otherwise
+  they and the light page shine through at the rim of the window where its scale cuts a pixel.
+- On a touch screen the click comes after the press, when the page is already free. The script
+  drops the click that belongs to the skip, or it would follow a link behind the opening.
+- The counter is a strip of text with a row for every frame, `READINGS` in `pacific.ts`. It, the
+  hand, and the route come from the same two places and the same curve. Another city needs its
+  coordinates and the distance there, its longitude and its name in `Opening.astro`, and its
+  letters in `scripts/subset-fonts.mjs`.
 
 ## 7. Testing and release gates
 
@@ -261,7 +336,12 @@ and are **not** used here; every picture on this site is drawn by the code in th
 - Check the hero scene, the theme change, and the dial in all three engines.
 - `npm run test:explore`, also with `BROWSER=webkit` and `BROWSER=firefox`: every Explore page goes
   live on a wide screen and a phone, waits with reduced motion, works without scripts, and
-  answers its main control.
+  answers its main control. Every option of every choice can be picked and left again. The clicks
+  are real and never forced, so a key that something else covers fails.
+- `npm run test:intro`: the opening plays on a visit and a refresh only, takes two seconds, moves
+  nothing on the page, and leaves it free after a key or a tap, in all three browsers.
+- `npm run test:music`: the music is at the second of the clock, has no seam, keeps the choice,
+  and is quiet on a hidden page.
 - Lighthouse (mobile + desktop) ≥ 90 for Performance, Accessibility, Best Practices, SEO.
 - Dead-link scan (internal + external), `html` validation, axe accessibility scan.
 - Sensitive-data scan: phone, email, address, DOB, student ID, passport/visa, private keys.

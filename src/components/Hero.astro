@@ -30,20 +30,9 @@ const stops = [
 ] as const;
 ---
 
+{/* The parts stand in the order a phone shows them. A page comes in pieces, and what is already
+    there must not be pushed away by what comes next. */}
 <section class="hero" id="top" aria-labelledby="hero-name">
-  <div class="hero-view" data-scene>
-    <div class="hero-stage" aria-hidden="true">
-      <Sky />
-      <div class="hero-still"></div>
-    </div>
-    <canvas class="hero-canvas" aria-hidden="true"></canvas>
-    <div class="hero-stage hero-pins" aria-hidden="true">
-      {stops.map((stop) => (
-        <button class="pin" type="button" tabindex="-1" data-pin={stop.id} data-go={stop.id} style={pin(stop.id)}><i>{stop.no}</i></button>
-      ))}
-    </div>
-  </div>
-
   <div class="wrap hero-grid">
     <div class="hero-copy">
       <h1 id="hero-name" data-i18n-skip><span>Qingze</span> <span>Luo</span></h1>
@@ -53,6 +42,19 @@ const stops = [
     <div class="hero-actions">
       <a class="btn btn-solid" href="#contact"><span>{site.availability}</span><Icon name="next" /></a>
       <a class="btn btn-ghost" href="#projects"><span>See my projects</span></a>
+    </div>
+
+    <div class="hero-view" data-scene>
+      <div class="hero-stage" aria-hidden="true">
+        <Sky />
+        <div class="hero-still"></div>
+      </div>
+      <canvas class="hero-canvas" aria-hidden="true"></canvas>
+      <div class="hero-stage hero-pins" aria-hidden="true">
+        {stops.map((stop) => (
+          <button class="pin" type="button" tabindex="-1" data-pin={stop.id} data-go={stop.id} style={pin(stop.id)}><i>{stop.no}</i></button>
+        ))}
+      </div>
     </div>
 
     <div class="track" data-track>
@@ -301,7 +303,9 @@ const stops = [
     background: var(--signal);
   }
 
+  /* Not a frame of its own: the view inside it fills the whole hero. */
   .hero-grid {
+    position: static;
     display: grid;
     grid-template: "copy plate" auto "text plate" auto "acts plate" auto ". plate" minmax(0, 1fr) "track plate" auto / minmax(0, 1fr) minmax(0, 452px);
     column-gap: 40px;
@@ -615,7 +619,6 @@ const stops = [
     .hero-copy,
     .lead,
     .hero-actions {
-      order: 1;
       align-self: flex-start;
       width: min(100% - var(--edge) * 2, 620px);
       margin-inline: var(--edge);
@@ -632,7 +635,6 @@ const stops = [
     }
     .hero-view {
       --cx: 42;
-      order: 2;
       position: relative;
       inset: auto;
       z-index: 0;
@@ -647,12 +649,10 @@ const stops = [
       background-image: image-set(url("/scene/hero-night-s.avif") type("image/avif"), url("/scene/hero-night-s.webp") type("image/webp"));
     }
     .track {
-      order: 3;
       align-self: stretch;
       margin: 0 var(--edge) 24px;
     }
     .notes {
-      order: 3;
       max-width: none;
       margin: 0 var(--edge);
     }
@@ -679,7 +679,6 @@ const stops = [
       right: -18px;
     }
     .plate {
-      order: 4;
       align-self: stretch;
       margin: 0 var(--edge) 34px;
     }

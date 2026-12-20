@@ -28,6 +28,8 @@ const site = defineCollection({
       linkedin: z.url(),
     }),
     resume: z.string().optional().default(''),
+    /** What starts the music: only its key in the header, or the first click anywhere. */
+    music: z.enum(['key', 'click']).default('key'),
   }),
 });
 

@@ -43,6 +43,12 @@ html[data-theme="dark"] .stage-view,
   padding-block: calc(var(--head) + clamp(14px, 3.6vh, 40px)) clamp(20px, 3.2vh, 34px);
   pointer-events: none;
 }
+/* While a stage is still coming in, only its title is shown: a part that comes late would push the
+   others about. What follows the stage, its own script, says that all of them are there. */
+.stage:not(:has(+ *)) > .stage-view,
+.stage:not(:has(+ *)) > .stage-front > :not(.stage-title) {
+  display: none !important;
+}
 .stage-front > * {
   pointer-events: auto;
 }

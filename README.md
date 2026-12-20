@@ -74,10 +74,11 @@ Serve `dist/` on `http://127.0.0.1:4322/`, then run:
 npm run check
 npm run build
 npm run i18n:offline
-npm run test:intro
+npm run test:intro            # the opening animation, in all three browsers
 npm run test:locale           # language switch keeps the reading position
 npm run test:blog             # blog category filters and keyword search
 npm run test:explore          # the Explore pages; BROWSER=webkit or firefox for the others
+npm run test:music            # the countdown music and its key, in all three browsers, silently
 npm run qa:browsers       # Chromium, WebKit, Firefox screenshots
 npm run qa:pages          # key pages in all three browsers
 npm run check:links
@@ -106,6 +107,7 @@ site:
     github: https://github.com/QZKasoma-Luo
     linkedin: https://www.linkedin.com/in/qingze/
   resume: /Qingze_Luo_Resume.pdf
+  music: key        # or click: the first click on a page starts the music
 ```
 
 ### Add a project
@@ -251,6 +253,7 @@ This exists so an unchecked bullet, date, or number cannot accidentally ship.
 ```
 src/
   components/        Header, Footer, Hero, Pass, Poster, Dial, Explore, Opening animation
+  opening/           the map behind the opening animation, worked out at build time
   scene/             hero model, WebGL2 renderer, camera stations
   explore/           the eleven live pages under /explore/: shared kit, one folder for each page
   posters/           project posters, drawn at build time
@@ -289,20 +292,38 @@ npm run explore         # stills and prints of the Explore pages; -- campus for 
 npm run explore:dots    # the dots on /explore/, after the look of a model changed
 npm run explore:data    # cuts the public data again: maps, heights, telegraph numbers (-- --fetch gets the raw files)
 npm run og              # share card, from the served build on 127.0.0.1:4322
-npm run fonts           # CJK heading fonts, after new titles or posts
+npm run fonts           # CJK heading fonts, after new titles or posts, and the letters of the opening
+npm run music           # the countdown music, after a change in scripts/music/; needs ffmpeg
 ```
 
 All of them write into `public/` or `src/explore/` and are committed; CI does not run them. The
 details are in [docs/TECH.md](docs/TECH.md), section 5. Fonts, map data, and the design
 reference are credited in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
+## Countdown music
+
+The note in the header starts one minute of music that counts down to every full minute, in the
+manner of the countdowns before the news on television. The place in the music is the second on
+the clock, so it goes on where it should be on the next page, and the hit comes at :00.
+
+- An own piece: `scripts/music/` holds the score and the instruments, and `npm run music` plays
+  them into `public/music/countdown.mp3` (1.2 MB). No samples, and nothing of the BBC's music.
+- Nothing is loaded or heard before somebody asks for it. The choice is kept, also when it is off.
+- A page nobody looks at is quiet. Browsers may want a click on the next page before it goes on.
+- `music` in `src/data/site.yaml` decides what starts it: `key`, or `click` for the first click
+  anywhere on a page. No browser lets a page make a sound before that.
+
 ## Opening animation
 
-`src/components/Opening.astro` — an original 1.78-second “QL signal lock” overlay:
+`src/components/Opening.astro` — two seconds across the Pacific. A yellow line runs along the
+great circle from Zhuhai to Victoria while a counter reads the kilometres behind it, the name of one
+city gives way to the other, and a hatch opens onto the page. The owner's name is not in it, since the
+front page shows it large right afterwards. The mood is that of *Arknights: Endfield*; nothing of the
+game is in it.
 
 - plays on a fresh entry and on refresh; internal page navigation skips it once;
-- never on `prefers-reduced-motion: reduce`;
-- click or any key skips;
+- never on `prefers-reduced-motion: reduce`, nor without scripts;
+- click or any key skips, and a tap that skips does not press what is behind it;
 - overlay only, content loads underneath; no layout shift;
 - no copied code/assets and no DeepSeek whale.
 
@@ -339,7 +360,7 @@ private key.
 ```bash
 npm run check          # Astro + TypeScript + content schemas
 npm run build
-npm run test:intro     # first visit / skip / reduced motion
+npm run test:intro     # plays / two seconds / skip / refresh / reduced motion
 npm run check:links    # needs a running preview server
 npm run check:private  # scans src, public, and dist
 npm run qa:browsers    # Chromium, WebKit, Firefox screenshots into docs/media/qa

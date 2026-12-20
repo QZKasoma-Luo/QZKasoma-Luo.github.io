@@ -500,6 +500,144 @@ html:not([data-theme="dark"]) .menu-langs a[aria-current="page"] {
   width: 20px;
   height: 20px;
 }
+/* The music key: a note while it is quiet. While it plays, its edge runs out with the minute,
+   the bars keep the beat, and the last ten seconds are counted out. `--music-at` is set by
+   src/music/player.ts and puts all of it on the second of the clock. */
+.music-key > * {
+  grid-area: 1 / 1;
+}
+.music-key .music-rim {
+  width: 44px;
+  height: 44px;
+}
+.music-rim path {
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-dasharray: 60;
+}
+.music-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 18px;
+}
+.music-bars i {
+  width: 4px;
+  height: 100%;
+  background: currentColor;
+  transform: scaleY(0.62);
+  transform-origin: bottom;
+}
+.music-bars i:nth-child(2) {
+  transform: scaleY(1);
+}
+.music-bars i:nth-child(3) {
+  transform: scaleY(0.44);
+}
+.music-bars i:nth-child(4) {
+  transform: scaleY(0.8);
+}
+.music-key b {
+  font-family: var(--font-mono);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.music-key:not([data-state="on"]) :is(.music-rim, .music-bars),
+.music-key[data-state="on"] > svg:first-child,
+.music-key b:not(:empty) + .music-bars {
+  visibility: hidden;
+}
+.music-key:is([data-state="on"], [data-state="loading"]) {
+  background: var(--signal);
+  color: var(--on-signal);
+}
+.music-key[data-state="loading"] > svg:first-child {
+  animation: music-load 0.5s ease-in-out infinite alternate;
+}
+/* The music was on, and the browser wants a click before it goes on. */
+.music-key[data-state="waiting"] {
+  box-shadow: inset 0 -4px var(--signal);
+}
+.music-key[data-invite] > svg:first-child {
+  animation: music-hop 0.5s 2.5s 4;
+}
+.music-key[data-state="on"] {
+  animation: music-hit 60s var(--music-at) infinite;
+}
+.music-key[data-state="on"] .music-rim path {
+  animation: music-rim 60s steps(240) var(--music-at) infinite;
+}
+.music-key[data-state="on"] .music-bars i {
+  animation: music-bar 0.5s cubic-bezier(0.2, 0.6, 0.4, 1) var(--music-at) infinite;
+}
+.music-key[data-state="on"] .music-bars i:nth-child(2) {
+  animation-duration: 0.25s;
+}
+.music-key[data-state="on"] .music-bars i:nth-child(3) {
+  animation-delay: calc(var(--music-at) - 0.25s);
+}
+.music-key[data-state="on"] .music-bars i:nth-child(4) {
+  animation-duration: 1s;
+  animation-delay: calc(var(--music-at) - 0.5s);
+}
+@keyframes music-rim {
+  to {
+    stroke-dashoffset: -60;
+  }
+}
+@keyframes music-bar {
+  from {
+    transform: scaleY(1);
+  }
+  to {
+    transform: scaleY(0.2);
+  }
+}
+@keyframes music-hit {
+  from {
+    transform: scale(1.2);
+  }
+  1% {
+    transform: none;
+  }
+}
+@keyframes music-load {
+  to {
+    opacity: 0.3;
+  }
+}
+@keyframes music-hop {
+  30% {
+    transform: translateY(-5px);
+  }
+  60% {
+    transform: none;
+  }
+}
+/* The same minute along the bottom of the header: full when the hit comes. */
+html[data-music] .site-header::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: var(--signal);
+  transform-origin: left;
+  animation: music-line 60s linear var(--music-at) infinite;
+}
+@keyframes music-line {
+  from {
+    opacity: 1;
+  }
+  1.2% {
+    opacity: 0;
+    transform: none;
+  }
+  1.21% {
+    opacity: 1;
+    transform: scaleX(0.0121);
+  }
+}
 html[data-theme="light"] .theme-toggle .icon-moon svg,
 html[data-theme="dark"] .theme-toggle .icon-sun svg {
   display: none;
@@ -1086,8 +1224,8 @@ html:is([lang="zh-Hans"], [lang="ja"], [lang="ko"]) .post-header h1 {
   position: absolute;
 }
 /* Four labelled languages need room: the header gives up its extras first,
-   and at 1230px the links fold into the menu. English is the widest. */
-@media (max-width: 1230px) {
+   and at 1279px the links fold into the menu. English is the widest. */
+@media (max-width: 1279px) {
   .nav-links,
   .lang-switch {
     display: none;
@@ -1096,13 +1234,13 @@ html:is([lang="zh-Hans"], [lang="ja"], [lang="ko"]) .post-header h1 {
     display: block;
   }
 }
-@media (min-width: 1231px) {
+@media (min-width: 1280px) {
   .nav-actions .btn {
     padding: 0 16px;
     gap: 12px;
   }
 }
-@media (min-width: 1231px) and (max-width: 1510px) {
+@media (min-width: 1280px) and (max-width: 1575px) {
   .brand-sub {
     display: none;
   }
@@ -1110,12 +1248,7 @@ html:is([lang="zh-Hans"], [lang="ja"], [lang="ko"]) .post-header h1 {
     gap: 1.2vw;
   }
 }
-@media (min-width: 1231px) and (max-width: 1434px) {
-  .dial-open {
-    display: none;
-  }
-}
-@media (min-width: 1231px) and (max-width: 1374px) {
+@media (min-width: 1280px) and (max-width: 1503px) {
   .nav-actions .btn-label {
     display: none;
   }
@@ -1127,12 +1260,20 @@ html:is([lang="zh-Hans"], [lang="ja"], [lang="ko"]) .post-header h1 {
     --cut: 9px;
   }
 }
-@media (min-width: 1231px) and (max-width: 1270px) {
+@media (min-width: 1280px) and (max-width: 1399px) {
+  .dial-open {
+    display: none;
+  }
+}
+@media (min-width: 1280px) and (max-width: 1335px) {
   .nav {
     gap: 9px;
   }
   .nav-links a {
     padding-inline: 6px;
+  }
+  .lang-switch a {
+    padding-inline: 3px;
   }
 }
 @media (max-width: 720px) {
@@ -1193,7 +1334,24 @@ html:is([lang="zh-Hans"], [lang="ja"], [lang="ko"]) .post-header h1 {
   }
 }
 
-/* The narrowest phones have no room for a third key; the menu holds the résumé. */
+/* Four keys on a phone: the name stands on two lines. */
+@media (max-width: 429px) {
+  .brand-name {
+    width: min-content;
+    line-height: 1.08;
+    white-space: normal;
+  }
+  .nav-actions {
+    gap: 5px;
+  }
+}
+@media (max-width: 389px) {
+  .nav,
+  .brand {
+    gap: 8px;
+  }
+}
+/* The narrowest phones have no room for a fourth key; the menu holds the résumé. */
 @media (max-width: 359px) {
   .nav-actions > .btn {
     display: none;
@@ -1214,5 +1372,8 @@ html:is([lang="zh-Hans"], [lang="ja"], [lang="ko"]) .post-header h1 {
   }
   ::view-transition-new(root) {
     animation: none;
+  }
+  html[data-music] .site-header::after {
+    content: none;
   }
 }

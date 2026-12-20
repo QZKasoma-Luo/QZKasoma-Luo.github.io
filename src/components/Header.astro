@@ -43,6 +43,12 @@ const here = (root: string) => (path.startsWith(root) ? 'true' : undefined);
 
     <div class="nav-actions">
       <LangSwitch />
+      <button class="tool music-key" type="button" data-music-key={site.music} aria-label="Countdown music" title="Counts down to every full minute" aria-pressed="false" hidden>
+        <Icon name="music" />
+        <svg class="music-rim" viewBox="0 0 44 44" fill="none" aria-hidden="true" focusable="false"><path d="M22 2h20v31.4L33.4 42H2V2h20" pathLength="60" /></svg>
+        <b aria-hidden="true"></b>
+        <span class="music-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      </button>
       <button class="tool theme-toggle" id="theme-toggle" type="button" aria-label="Switch color theme" aria-pressed="false">
         <span class="icon-sun" style="display:contents"><Icon name="sun" /></span>
         <span class="icon-moon" style="display:contents"><Icon name="moon" /></span>
@@ -94,6 +100,9 @@ const here = (root: string) => (path.startsWith(root) ? 'true' : undefined);
     solid();
     window.addEventListener('scroll', solid, { passive: true });
 
+    // Without scripts there is no music, so the key comes with this one, before the first picture.
+    header?.querySelector('[data-music-key]')?.removeAttribute('hidden');
+
     const button = document.getElementById('theme-toggle');
     if (button) {
       const sync = () => {
@@ -139,4 +148,12 @@ const here = (root: string) => (path.startsWith(root) ? 'true' : undefined);
       });
     }
   })();
+</script>
+
+<script>
+  import { music } from '../music/player';
+
+  const key = document.querySelector<HTMLButtonElement>('[data-music-key]');
+  if (key && 'AudioContext' in window) music(key, key.dataset.musicKey === 'click' ? 'click' : 'key');
+  else key?.remove();
 </script>

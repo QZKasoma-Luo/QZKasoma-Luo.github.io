@@ -42,11 +42,12 @@ const shown = PLACES.map((id) => `.hangar:has([value="${id}"]:checked) [data-for
 
     <div class="hangar-tools">
       <button class="btn btn-solid" type="button" data-start hidden><span>Start the live view</span><Icon name="play" /></button>
-      <fieldset class="hangar-paints needs-script">
-        <legend>Paint</legend>
+      {/* Not a fieldset: Safari would put its legend above the keys. */}
+      <div class="hangar-paints needs-script" role="radiogroup" aria-labelledby="paints">
+        <span id="paints">Paint</span>
         {paints.map(([id, name, color], i) => <label><input type="radio" name="paint" value={id} checked={i === 0} aria-label={name} /><i style={`--c:${color}`} aria-hidden="true"></i></label>)}
         <output class="hangar-paint" data-paint data-i18n-skip></output>
-      </fieldset>
+      </div>
       <button class="stage-key needs-script" type="button" data-lamps aria-pressed="true"><span>Lamps</span><Icon name="lamp" /></button>
       <button class="stage-key needs-script" type="button" data-above aria-pressed="false" data-busy><span>From above</span><Icon name="top" /></button>
     </div>
@@ -342,9 +343,7 @@ const shown = PLACES.map((id) => `.hangar:has([value="${id}"]:checked) [data-for
     font-size: 0.875rem;
     font-weight: 700;
   }
-  .hangar-paints legend {
-    float: left;
-    width: auto;
+  .hangar-paints span {
     padding: 0 8px 0 6px;
   }
   .hangar-paints label {
@@ -514,7 +513,7 @@ const shown = PLACES.map((id) => `.hangar:has([value="${id}"]:checked) [data-for
       padding: 0 4px;
       background: none;
     }
-    .hangar-paints legend,
+    .hangar-paints span,
     .hangar-paint {
       position: absolute;
       width: 1px;

@@ -94,6 +94,8 @@ const jsonLd = {
     <LocaleScroll />
   </head>
   <body>
+    {/* First in the page: on a slow line nothing else is painted before it. */}
+    <Opening />
     <a class="skip-link" href="#main">Skip to content</a>
     <Header site={site} dark={darkHead} />
     <main id="main" tabindex="-1">
@@ -101,7 +103,6 @@ const jsonLd = {
     </main>
     <Footer site={site} />
     <Dial />
-    <Opening />
 
     <svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false">
       <!-- Flat flags for the language switch, drawn at a uniform 3:2 chip.

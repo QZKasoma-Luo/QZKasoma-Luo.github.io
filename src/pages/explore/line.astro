@@ -374,7 +374,8 @@ const notes = [
     left: calc(var(--name) + (100% - var(--name) - var(--mins)) * var(--zero));
     width: calc((100% - var(--name) - var(--mins)) * (var(--stop) - var(--zero)));
     border-left: 2px solid var(--coral);
-    background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--coral) 24%, transparent) 0 2px, transparent 2px 7px);
+    /* The coral, written out: with a color-mix() in it Firefox leaves the hatch out. */
+    background: repeating-linear-gradient(-45deg, rgb(255 90 60 / 0.24) 0 2px, transparent 2px 7px);
     transition: width 0.45s var(--ease);
   }
   .line-plan li {

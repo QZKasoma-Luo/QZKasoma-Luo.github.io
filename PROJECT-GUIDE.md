@@ -38,6 +38,7 @@ src/
   components/        Header / Footer / Opening / LocaleScroll / LangSwitch
                      Hero（首屏）/ Sky（数字与太阳）/ Pass（工牌）/ Poster / Dial（导航转盘）/ Icon
                      Explore（首页的“探索”版块）
+  opening/pacific.ts 开场的太平洋点阵地图和航线，构建时由地球的陆地点算出
   scene/             首屏 3D 模型：terrain + parts（建模）、shaders + renderer（WebGL2，无第三方库）、
                      stage（镜头与动画）、layout（构图）、mount（交互）、worker
   explore/           十一个动态页面：pages.ts（清单）、kit/（共用画笔、渲染器、播放器）、每页一个文件夹、
@@ -45,6 +46,7 @@ src/
                      record.ts / Entry.astro / Record.astro（简历六条，机库和其他各页共用）、
                      hei.css（npm run fonts 生成的，别手改）
   posters/           项目海报，构建时生成 SVG；没有专属海报的项目按名字自动生成
+  music/player.ts    倒计时音乐的播放（按键在 Header.astro）
   content/
     pages/           about.md（首页 About 正文）
     projects/        cuda-knn.md, changeover-dashboard.md, rag-demo.md, iot-iout-validation.md
@@ -62,10 +64,11 @@ scripts/
   i18n-build.mjs     构建时翻译 + 本地化路由 + RSS + sitemap
   qa-browsers.mjs    三浏览器首页截图
   three-browser-pages.mjs  三浏览器关键页检查
-  test-intro.mjs     开场动画行为
+  test-intro.mjs     开场动画：时长、跳过、不误点、刷新重播（npm run test:intro，三个浏览器）
   test-locale-scroll.mjs  语言切换保留位置
   test-blog.mjs      博客筛选 / 搜索
   test-explore.mjs   十一个探索页面：动起来、手机、减弱动效、关掉脚本、主要操作（npm run test:explore）
+  test-music.mjs     倒计时音乐：对准时钟、接缝、记住选择、后台安静（npm run test:music，测试时不出声）
   check-links.mjs    死链
   scan-private.mjs   隐私扫描
   axe.mjs            WCAG A/AA
@@ -76,12 +79,15 @@ scripts/
   explore-data.mjs   把公开地图数据裁成小文件（npm run explore:data）
   render-og.mjs      由首页导出分享卡片 og.png（npm run og）
   subset-fonts.mjs   中日韩标题字体裁剪（npm run fonts / fonts:check）
+  render-music.mjs   由 scripts/music/ 的乐谱合成倒计时音乐（npm run music，要 ffmpeg）
+  music/             乐谱 score.mjs、音色 voices.mjs、混音 desk.mjs、合成器 dsp.mjs
 public/
   Qingze_Luo_Resume.pdf
   avatar-pig.jpg / favicon.ico / favicon.png / apple-touch-icon.png
   fonts/             self-hosted WOFF2 + OFL.txt
   scene/             render-scene.mjs 的产物，已提交，CI 不需要浏览器
   explore/           render-explore.mjs、explore-dots.mjs、explore-data.mjs 的产物，同样已提交
+  music/             render-music.mjs 的产物 countdown.mp3，已提交
   og.png             render-og.mjs 的产物
 ```
 
@@ -176,22 +182,46 @@ blog 的 `category` 三选一：`life`（个人生活分享）、`course`（课�
 
 ### 开场动画
 
-文件：`src/components/Opening.astro`
+哥哥 2026-12-20 要的：“开屏动画也重做，终末地风格”；看过后又说“就别用名字了啊，要不然元素重复”。
 
-- 1.78 秒，QL 线稿 + 信号黄圆盘 + 刻度环 + 扫描线，结尾整张纸向右抽走。
-- 首屏 3D 会等开场结束再启动，不和动画抢主线程。
+文件：`src/components/Opening.astro`（画面、动画、跳过），`src/opening/pacific.ts`（点阵地图和航线，构建时算）
+
+- 2 秒，三拍：黄线沿大圆航线从珠海到维多利亚，读数是已经走过的公里数（0 → 10,350）→ 快到时大字从 ZHUHAI 换成 VICTORIA，到港 → 舱门沿中缝上下打开，露出页面。
+- **开场里不放名字，也不放 48°**：紧接着的首页就有这两样大字，放了就重复。
+- 只学终末地的气质：炭黑、信号黄、警示条、特大的字。**没有用游戏里的任何东西，也不要加。**
+- 首屏 3D 和探索页面会等舱门全开再启动，不和动画抢主线程。
+- `<Opening />` 必须放在 `<body>` 最前面：放后面的话，网慢时会先闪一下浅色页面，再被深色开场盖住。
+- 手机上“点一下跳过”的那一下点击会被吃掉，不然会误点到后面的链接。
+- 改节奏：CSS 里的 `--go`、`--run`、`--swap`、`--lock` 和脚本里的 `1380`、`620`（毫秒）要一起改，总长别超过 2 秒。
+- 两个地名和读数的字形（`src/opening/zhuhai.woff2`、`victoria.woff2`，`npm run fonts` 生成）写在样式表里，网再慢第一帧也是对的字。VICTORIA 用窄一点的字宽，两个词才一样长。
+- 换城市：改 `pacific.ts` 的坐标和距离（`KILOMETRES`）、`Opening.astro` 里的地名和经度、`scripts/subset-fonts.mjs` 的 `OPENING`（字母和字宽），再 `npm run fonts`；航线、读数、指针会重新算。
 - **每次刷新/直接进入会播放**；站内链接跳转不会重播（点击时写 `sessionStorage["qz-intro-skip-next"]`，目标页消费一次）。
 - 点击/按键跳过；`prefers-reduced-motion` 直接跳过。
 - `?intro=off` 只给 QA 截图用，正常用户不需要。
 - 不要重新引入“localStorage 看过了就永远不播”，哥哥要的是刷新会播。
 - 录视频：`BASE_URL=http://127.0.0.1:4322/ node scripts/record-intro.mjs`，再用 ffmpeg 转 H.264 720p；Telegram 发送上限 20MB（按要求控制在 20MB 内）。
 
+### 倒计时音乐
+
+哥哥 2026-12-20 要的：“网站自带动感的 bbc 倒计时 bgm”。
+
+- 标题栏的音符键：按一下开始，再按一下停。选择会记住，关掉也会记住。
+- 一分钟一圈，放到第几秒由时钟决定：整分钟正好是重音，最后十秒在按键上倒数。所以换页、换电脑都对得上，不用记播放位置。
+- 曲子是自己写的（C 小调，每分钟 120 拍），全部由代码合成，没有采样。只学新闻倒计时的样子，**没有用 BBC 的原曲，也不要换成原曲**：
+  那是 David Lowe 的作品，有版权。
+- 什么时候响由 `src/data/site.yaml` 的 `music` 决定：`key` 是按了键才响（现在是这个），`click` 是第一次点页面任何地方就响。
+  浏览器不许网页在点击之前出声，所以做不到一打开就响。
+- 没人按之前不下载音频（1.2 MB）。页面切到后台就安静，回来从当前的秒数接着放。
+- 换页后有的浏览器要再点一下页面才继续，这时按键底下有一条黄边。iPhone 开着静音时不响。
+- 技术细节在 `docs/TECH.md` 第 5 节的 Music。
+
 ### 语言切换
 
 - `LangSwitch.astro` 渲染两组开关：`Header.astro` 的 `nav.lang-switch`（桌面）和移动菜单里的 `.menu-langs`（`as="div"`），链接带 `data-locale="en|zh|ja"`、`lang`、`hreflang`，`data-i18n-skip` 防止被翻译。
 - 语言项显示 **English / 中文 / 日本語 / 한국어 + 矩形国旗**：文字是各语言本名，故意不做翻译（四语页面都长一样）；旗子是 `BaseLayout.astro` 里的内联 `<symbol>`（`#flag-ca` / `#flag-cn` / `#flag-jp` / `#flag-kr`），统一 3:2 小旗，不请求外部资源。改旗子只改那几个 symbol。
-- 带文字后开关变宽，加上“探索”共七个链接，导航在 **≤1230px** 收进汉堡菜单。别改小，否则日文会横向溢出。
-- 1231px 以上按宽度逐级放东西：≤1374 简历只留图标，≤1434 不显示转盘按钮，≤1510 不显示副标题，≤1270 链接再挤紧一点；≤359px 标题栏不放简历（菜单里有）。改导航文字后四种语言都要量一遍。
+- 带文字后开关变宽，加上“探索”共七个链接和音乐键，导航在 **≤1279px** 收进汉堡菜单。别改小：英文最宽，再窄就放不下。
+- 1280px 以上按宽度逐级放东西：≤1335 链接再挤紧一点，≤1399 不显示转盘按钮，≤1503 简历只留图标，≤1575 不显示副标题。
+- 手机上四个按键：≤429px 名字排成两行，≤359px 标题栏不放简历（菜单里有）。改导航文字后四种语言都要量一遍。
 - 源码里的 `href` 是占位（`/`、`/zh/`、`/ja/`、`/ko/`）；**构建后的 `i18n-build.mjs` 会把它们改写成当前页面对应语言**，例如 `/projects/` → `/zh/projects/`。
 - 不要手工创建 `src/pages/zh/`、`src/pages/ja/`、`src/pages/ko/`；四语页面由构建脚本生成。
 - 新增一个页面时，只要它走 `BaseLayout`（Header 在），脚本会自动生成 `/zh/`、`/ja/`、`/ko/` 版本并接好切换链接。
@@ -369,6 +399,13 @@ CI 不传 `DEEPSEEK_API_KEY`。如果新增英文内容没跑过本地 `npm run 
 5. 入口页的十一行、“Eleven live pages”和译文里的“十一个”要跟着改；首页格子里头两张图各占两格，
    页数变了要看一眼有没有排满（`Explore.astro`）。
 
+### 改音乐
+
+1. 音符和段落在 `scripts/music/score.mjs`，音色在 `voices.mjs`，音量在 `desk.mjs`：`DESK` 管每种乐器，`RIDE` 管每一段；
+2. `npm run music` 重新合成 `public/music/countdown.mp3` 并打印响度，保持在 −14.5 LUFS 上下、峰值低于 −1 dB；
+3. `npm run build && npm run i18n:offline`，再跑 `BASE_URL=http://127.0.0.1:4322/ npm run test:music`；
+4. 想换成别的曲子，只能用自己写的或有授权的。文件要正好 60 秒一圈，前后各多留 2 秒（`LEAD`），重音在整分钟。
+
 ### 加新页面
 
 1. 在 `src/pages/` 建 `.astro`，用 `BaseLayout`；
@@ -395,6 +432,7 @@ BASE_URL=http://127.0.0.1:4322/ npm run test:intro
 BASE_URL=http://127.0.0.1:4322/ npm run test:locale
 BASE_URL=http://127.0.0.1:4322/ npm run test:blog
 BASE_URL=http://127.0.0.1:4322/ npm run test:explore   # 再加 BROWSER=webkit、BROWSER=firefox 各跑一遍
+BASE_URL=http://127.0.0.1:4322/ npm run test:music     # 三个浏览器一起跑，不出声
 BASE_URL=http://127.0.0.1:4322/ npm run qa:browsers
 npm run qa:pages
 BASE_URL=http://127.0.0.1:4322/ npm run check:links
@@ -402,20 +440,22 @@ npm run check:private
 BASE_URL=http://127.0.0.1:4322/ node scripts/axe.mjs
 ```
 
-当前基线（2026-12-20，加珠海、探索页面和轨道机库后）：
+当前基线（2026-12-20，加珠海、探索页面、轨道机库、倒计时音乐和新开场后）：
 
 - `npm run check`：0 errors / 0 warnings / 0 hints
-- 溢出和标题栏重叠：17 个页面 × 4 语言 × 20 种宽度（320–1920px）× 3 浏览器，共 4,080 项，0 处
+- 溢出和标题栏重叠：17 个页面 × 4 语言 × 24 种宽度（320–1920px）× 3 浏览器，共 4,896 项，0 处
 - `qa:pages`：76 个页面 × 2 视口 × 3 浏览器，全过
-- `test:explore`：Chromium / Firefox / WebKit 各 129/129
+- `test:explore`：Chromium / Firefox / WebKit 各 137/137
+- 真实点击：14 个页面 × 3 种宽度 × 3 浏览器，每个选项都点过来点回去（每个浏览器 360 次），5,243 处按键和链接没有一个被盖住
 - axe：154 个页面/主题组合 clean；手机宽度加上 WCAG 2.2 的规则（触控目标大小）再查一遍，也 clean
 - private：0 处；fonts:check：缺 0 字
-- intro：8/8；locale scroll：9/9；blog filter/search：24/24
+- `test:intro`：Chromium / Firefox / WebKit 各 20/20；`test:music`：三个浏览器全过；locale scroll：9/9；blog filter/search：24/24
+- 网慢、页面分段到达时：首页、项目页和 12 个探索页面的手机和桌面宽度都不跳
 - links：359 条，0 失败（LinkedIn 999 是反爬）
 - Chromium / Firefox / WebKit（本机，有显卡）：3D、主题、转盘、手机点站点都正常；珠海站点和经历配图在桌面、手机、减弱动效、关掉脚本时也都查过
-- 帧率（本机，有显卡）：首页和每个探索页面在最忙的时候都是 60 帧，桌面 2 倍屏和手机 3 倍屏都量过
-- Lighthouse（服务器开 gzip，同 GitHub Pages；有显卡的 Mac，深色模式）：四语首页手机 94–97、桌面 99–100；探索页面手机 91–98、桌面 99–100；
-  无障碍、最佳实践、SEO 全部 100。最低的是海报页（手机 91）。要单独跑，机器忙时会掉几分，多测几次
+- 帧率（本机，有显卡）：首页和每个探索页面在最忙的时候都是 60 帧，桌面 2 倍屏和手机 3 倍屏都量过，开着音乐也一样；开场动画也是 60 帧
+- Lighthouse（服务器开 gzip，同 GitHub Pages；有显卡的 Mac，深色模式）：四语首页手机 94–96、桌面 99；探索页面手机 93–98、桌面 99–100；
+  无障碍、最佳实践、SEO 全部 100。最低的是探索总览、大桥、机器和电传打字机页（手机 93）。要单独跑，机器忙时会掉几分，多测几次
 - 用 `astro preview` 预览时，Safari / WebKit 会说字体“预加载了却没用”并下载两次，那是预览服务器的响应头造成的，GitHub Pages 上没有
 - 结果文件：`docs/media/qa/lighthouse.json`、`docs/media/qa/three-browser-pages.json`、`docs/media/qa/report.json`
 
@@ -450,6 +490,13 @@ CHROME_PATH="$(node -e "console.log(require('playwright').chromium.executablePat
 - ❌ 不要删旧站文件/大图；先问哥哥。
 - ❌ 不要把 `?intro=off` 当成正常入口；它只给 QA。
 - ❌ 不要拷 YHMX 的图、海报、标志；风格可以参考，画面自己画。
+- ❌ 手机上的先后不要靠 CSS `order` 调换：源码顺序就按手机上看到的写，否则网慢时页面会跳。（探索页的舞台例外：整个舞台到齐前只显示标题，规则在 `explore.css`。）
+- ❌ 选项的透明 `input` 铺满按键时，它的 `label` 要一直是 `position: relative`；选中后改成 `static`，它就会铺满整组，把别的键都盖住（取景器的 Film 曾经因此切不回去）。
+- ❌ 测试里不要用 `force: true` 点按键：被盖住的键也会“点成功”。
+- ❌ 看得见的标题要和按键排在一起时，不要用 `fieldset` / `legend`：Safari 会把标题另外摆。用 `role="radiogroup"` 加 `aria-labelledby`。
+- ❌ 硬边的重复渐变（斜纹）里不要写 `color-mix()`：Firefox 会把它画没。
+- ❌ 不要放《明日方舟：终末地》的图、模型、标志、字体；机库和开场只学气质，画面自己画。
+- ❌ 不要放 BBC 的原曲或别人的录音；音乐自己写。
 - ❌ 不要加会让 repo 变大的原始大图/视频；先压缩（图片 WebP/JPEG，视频 H.264 720p/20MB 内）。
 
 ## 11. 仍待确认

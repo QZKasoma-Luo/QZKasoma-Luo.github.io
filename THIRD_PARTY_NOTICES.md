@@ -7,10 +7,10 @@ The look of this site follows the design language of
 License (Copyright (c) 2026 YHMX). The scene, posters, icons, and code here were made for this
 site. None of YHMX's artwork, posters, texts, or marks, which carry other terms, are included.
 
-The spaceship on the page *Orbital hangar* takes its mood from the Dijiang, a ship in the game
-*Arknights: Endfield* by Hypergryph. It was designed and drawn in code for this site. No images,
-models, logos, texts, or fonts of the game are included, and the site has no connection with its
-makers.
+Two things take their mood from the game *Arknights: Endfield* by Hypergryph: the opening
+animation, and the spaceship on the page *Orbital hangar*, after the Dijiang, a ship in the game.
+Both were designed and drawn in code for this site. No images, models, logos, texts, or fonts of
+the game are included, and the site has no connection with its makers.
 
 ## The car
 
@@ -31,9 +31,17 @@ University of Victoria, also drawn in code. No photographs, scans, or outside mo
 included. This is a personal site; it is not published or endorsed by the university, the
 operators of the bridge, or anyone else whose work it shows.
 
+## Music
+
+`public/music/countdown.mp3` was composed for this site and is played entirely by the code in
+`scripts/music/`. It follows the manner of the countdowns before television news, such as the
+BBC's, composed by David Lowe. No recording, sample, melody, or score of theirs is included, and
+the site has no connection with the BBC or the composer.
+
 ## Map and elevation data
 
-The Explore pages are drawn from public data, cut down by `scripts/explore-data.mjs`.
+The Explore pages are drawn from public data, cut down by `scripts/explore-data.mjs`. The map in
+the opening animation is worked out from `land.json`.
 
 | Files | Source | Terms |
 | --- | --- | --- |
@@ -70,6 +78,7 @@ the fonts at [`public/fonts/OFL.txt`](public/fonts/OFL.txt).
 | Files | Font | Changes |
 | --- | --- | --- |
 | `anybody.woff2` | [Anybody](https://github.com/Etcetera-Type-Co/Anybody) | Latin subset; width 100–150%, weight 500–900 |
+| `src/opening/zhuhai.woff2`, `src/opening/victoria.woff2` | Anybody | The letters and digits of the opening; weight 900, width 150% and 120% |
 | `martian-mono.woff2` | [Martian Mono](https://github.com/evilmartians/mono) | Latin subset; weight 400–700 |
 | `public-sans.woff2` | [Public Sans](https://github.com/uswds/public-sans) | Latin subset |
 | `hei-sc.woff2`, `hei-jp.woff2`, `hei-kr.woff2`, and the same names with `-explore` | [Noto Sans SC / JP / KR](https://github.com/notofonts/noto-cjk) | Only the characters used in headings; weight 900 |
