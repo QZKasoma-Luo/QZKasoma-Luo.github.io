@@ -1,0 +1,276 @@
+---
+// The navigation dial: the six sections around a bearing ring. It repeats the
+// header links, so nothing depends on it; the button that opens it only appears
+// when this script has run. Digits 1–6 and the arrow keys work while it is open.
+import Icon from './Icon.astro';
+
+const keys = [
+  { name: 'About', icon: 'about', href: '/#about' },
+  { name: 'Research', icon: 'research', href: '/#research' },
+  { name: 'Projects', icon: 'projects', href: '/#projects' },
+  { name: 'Experience', icon: 'experience', href: '/#experience' },
+  { name: 'Blog', icon: 'blog', href: '/blog/' },
+  { name: 'Contact', icon: 'contact', href: '/#contact' },
+] as const;
+
+const at = (deg: number, r: number) => {
+  const a = ((deg - 90) * Math.PI) / 180;
+  return `${(Math.cos(a) * r).toFixed(1)} ${(Math.sin(a) * r).toFixed(1)}`;
+};
+// One plate, drawn pointing up; a notch is cut from its trailing corner.
+const plate = `M${at(-27.5, 252)}A252 252 0 0 1 ${at(27.5, 252)}L${at(27.5, 372)}L${at(23.6, 396)}A396 396 0 0 0 ${at(-27.5, 396)}Z`;
+const ticks = (r: number, l: number, step: number, skip = 0) =>
+  Array.from({ length: 360 / step }, (_, i) => (skip && (i * step) % skip === 0 ? '' : `M${at(i * step, r)}L${at(i * step, r + l)}`)).join('');
+---
+
+<dialog class="dial night" id="dial" aria-label="Navigation">
+  <div class="chart dial-chart" aria-hidden="true"></div>
+  <div class="dial-ring" data-ring>
+    <svg class="dial-face" viewBox="-420 -420 840 840" aria-hidden="true" focusable="false">
+      <g fill="none" stroke="currentColor">
+        <circle r="412" stroke-width="1" opacity=".35" />
+        <path d={ticks(400, 7, 3, 15)} stroke-width="1" opacity=".5" />
+        <circle r="238" stroke-width="10" opacity=".14" />
+        <path d={ticks(219, 9, 3, 15)} stroke-width="1.2" opacity=".7" />
+        <path d={ticks(211, 17, 15)} stroke-width="2.4" />
+        <circle class="dial-well" r="206" stroke-width="1" />
+      </g>
+      <g class="dial-needle"><path fill="var(--signal)" d="M0-232l17 34h-11v22h-12v-22h-11z" /><path stroke="var(--signal)" stroke-width="2" d="M0-176v40" /></g>
+    </svg>
+    <nav aria-label="Navigation">
+      {keys.map((key, i) => (
+        <a class="dial-key" href={key.href} style={`--i:${i}`} data-key={i + 1}>
+          <svg class="dial-plate" viewBox="-420 -420 840 840" aria-hidden="true" focusable="false"><path d={plate} /></svg>
+          <span class="dial-label"><Icon name={key.icon} /><b>{key.name}</b></span>
+        </a>
+      ))}
+    </nav>
+    <p class="dial-hub" aria-hidden="true"><span class="mono" data-hub-key>1</span><b data-hub>About</b></p>
+  </div>
+  <button class="tool dial-close" type="button" data-dial-close aria-label="Close"><Icon name="close" /></button>
+</dialog>
+
+<script>
+  const dial = document.getElementById('dial') as HTMLDialogElement | null;
+  const openers = document.querySelectorAll<HTMLElement>('[data-dial-open]');
+  if (dial && typeof dial.showModal === 'function') {
+    const ring = dial.querySelector<HTMLElement>('[data-ring]')!;
+    const keys = [...dial.querySelectorAll<HTMLAnchorElement>('.dial-key')];
+    const hub = dial.querySelector<HTMLElement>('[data-hub]')!, digit = dial.querySelector<HTMLElement>('[data-hub-key]')!;
+    let now = 0, turn = 0;
+
+    const select = (i: number, focus = false) => {
+      // The needle takes the short way round.
+      turn += ((((i - now) % 6) + 9) % 6) - 3;
+      now = (i + 6) % 6;
+      keys.forEach((k, j) => k.classList.toggle('is-on', j === now));
+      ring.style.setProperty('--turn', String(turn));
+      hub.textContent = keys[now].textContent?.trim() ?? '';
+      digit.textContent = String(now + 1);
+      if (focus) keys[now].focus({ preventScroll: true });
+    };
+
+    /** The section in view decides where the dial opens. */
+    const here = () => {
+      if (location.pathname.includes('/blog/')) return 4;
+      const ids = ['about', 'research', 'projects', 'experience', 'blog', 'contact'];
+      let best = location.pathname.includes('/projects/') ? 2 : location.pathname.includes('/research/') ? 1 : 0;
+      ids.forEach((id, i) => {
+        const el = document.getElementById(id);
+        if (el && el.getBoundingClientRect().top < innerHeight * 0.5) best = i;
+      });
+      return best;
+    };
+
+    const close = () => dial.close();
+    openers.forEach((b) => {
+      b.hidden = false;
+      b.addEventListener('click', () => {
+        now = turn = 0;
+        dial.showModal();
+        select(here(), true);
+      });
+    });
+    dial.querySelector('[data-dial-close]')?.addEventListener('click', close);
+    keys.forEach((k, i) => {
+      k.addEventListener('click', close);
+      k.addEventListener('focus', () => select(i));
+    });
+    dial.addEventListener('keydown', (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+      if (step) {
+        e.preventDefault();
+        select(now + step, true);
+      } else if (/^[1-6]$/.test(e.key)) {
+        select(Number(e.key) - 1, true);
+        keys[now].click();
+      }
+    });
+    dial.addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      const r = ring.getBoundingClientRect(), x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2;
+      if (Math.hypot(x, y) < r.width * 0.12) return;
+      const i = Math.round(((Math.atan2(x, -y) * 180) / Math.PI + 360) / 60) % 6;
+      if (i !== now) select(i);
+    });
+    // The whole ring answers a click, not only the plates.
+    ring.addEventListener('click', (e) => {
+      if (!(e.target as Element).closest('a')) keys[now].click();
+    });
+    dial.addEventListener('click', (e) => {
+      if (e.target === dial) close();
+    });
+  }
+</script>
+
+<style>
+  .dial {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+  }
+  .dial[open] {
+    display: grid;
+    place-items: center;
+    animation: dial-in 0.22s ease-out;
+  }
+  .dial::backdrop {
+    background: #14181c;
+  }
+  @keyframes dial-in {
+    from {
+      opacity: 0;
+    }
+  }
+  .dial-chart {
+    inset: 0;
+  }
+  .dial-ring {
+    position: relative;
+    z-index: 1;
+    width: min(92vmin, 860px);
+    aspect-ratio: 1;
+    cursor: pointer;
+  }
+  .dial-face {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    animation: dial-turn 0.7s var(--ease) both;
+  }
+  @keyframes dial-turn {
+    from {
+      transform: rotate(-38deg) scale(0.94);
+    }
+  }
+  .dial-well {
+    fill: var(--paper);
+    stroke: var(--line-strong);
+  }
+  .dial-needle {
+    transform: rotate(calc(var(--turn, 0) * 60deg));
+    transition: transform 0.42s var(--settle);
+  }
+  .dial-key {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    text-decoration: none;
+    outline: 0;
+    animation: dial-key 0.46s calc(var(--i) * 26ms) var(--settle) both;
+  }
+  @keyframes dial-key {
+    from {
+      opacity: 0;
+      transform: scale(0.82);
+    }
+  }
+  .dial-plate {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    transform: rotate(calc(var(--i) * 60deg));
+  }
+  .dial-plate path {
+    fill: #2a333c;
+    stroke: rgba(226, 240, 250, 0.34);
+    stroke-width: 1.5;
+    pointer-events: auto;
+    transform: scale(0.985);
+    transition: fill 0.16s, transform 0.34s var(--settle);
+  }
+  .dial-key:global(.is-on) .dial-plate path {
+    fill: var(--signal);
+    stroke: var(--signal);
+    transform: scale(1.015);
+  }
+  .dial-label {
+    --r: 38.6%;
+    position: absolute;
+    left: calc(50% + var(--r) * sin(var(--i) * 60deg));
+    top: calc(50% - var(--r) * cos(var(--i) * 60deg));
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    transform: translate(-50%, -50%);
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: clamp(0.8125rem, 2.1vmin, 1.125rem);
+    line-height: 1.2;
+    white-space: nowrap;
+    transition: color 0.16s;
+  }
+  .dial-label b {
+    font-weight: 800;
+  }
+  .dial-label :global(svg) {
+    width: clamp(22px, 4.4vmin, 38px);
+    height: auto;
+  }
+  .dial-key:global(.is-on) .dial-label {
+    color: var(--on-signal);
+  }
+  .dial-hub {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+    margin: 0;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  .dial-hub .mono {
+    padding: 2px 9px;
+    background: var(--signal);
+    color: var(--on-signal);
+    font-size: 0.875rem;
+    font-weight: 650;
+  }
+  .dial-hub b {
+    font-family: var(--font-display);
+    font-size: clamp(1.4rem, 4.6vmin, 2.5rem);
+    font-weight: 900;
+    font-stretch: 122%;
+    letter-spacing: -0.025em;
+    line-height: 1.2;
+  }
+  .dial-close {
+    position: absolute;
+    z-index: 2;
+    top: 16px;
+    right: max(var(--edge), calc((100vw - var(--wrap)) / 2));
+  }
+</style>

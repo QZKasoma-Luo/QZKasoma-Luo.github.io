@@ -19,6 +19,13 @@ interface Props {
 const { item } = Astro.props;
 const { Content } = await render(item);
 
+// Papers that have a picture of their own in public/scene/.
+const pictures: Record<string, string> = { 'ieee-access-iout-ddos': '/scene/network' };
+const picture = pictures[item.id];
+
+// A line must not end in “ML-”: keep short prefixes with the word they belong to.
+const title = item.data.title.split(/(\b\w{1,3}-\w+)/);
+
 const statusLabel: Record<string, string> = {
   published: 'Published',
   'under-review': 'Under review',
@@ -45,7 +52,7 @@ const linkEntries = [
 
     <header class="detail-head">
       <p class="kind">{statusLabel[item.data.status]} · {item.data.year}</p>
-      <h1>{item.data.title}</h1>
+      <h1>{title.map((part, i) => (i % 2 ? <span class="nb">{part}</span> : part))}</h1>
       <p class="lede">{item.data.summary}</p>
       <div class="detail-meta">
         <span>Status <strong>{statusLabel[item.data.status]}</strong></span>
@@ -66,6 +73,13 @@ const linkEntries = [
       ) : null}
     </header>
 
+    {picture ? (
+      <picture class="cover" aria-hidden="true">
+        <source type="image/avif" srcset={`${picture}-s.avif 1000w, ${picture}.avif 1800w`} sizes="min(100vw, 1600px)" />
+        <img src={`${picture}.webp`} alt="" width="1800" height="1200" loading="lazy" decoding="async" />
+      </picture>
+    ) : null}
+
     {item.data.status === 'in-progress' ? (
       <aside class="notice">
         <strong>Work in progress.</strong> This page does not claim a publication, venue, or
@@ -81,52 +95,49 @@ const linkEntries = [
 
 <style>
   .detail {
-    padding-block: 46px 80px;
+    padding-block: clamp(20px, 3vw, 40px) clamp(72px, 9vw, 120px);
+  }
+  .detail-head {
+    position: relative;
   }
   .kind {
     margin: 0 0 12px;
-    color: var(--accent);
-    font-family: var(--font-mono);
-    font-size: 0.58rem;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
+    font-family: var(--font-display);
+    font-size: 0.9375rem;
+    font-weight: 680;
   }
   h1 {
-    max-width: 26ch;
-    font-size: clamp(2.15rem, 4.6vw, 3.8rem);
-    font-weight: 300;
-    line-height: 1.04;
+    max-width: 24ch;
+    font-size: clamp(2rem, 4.3vw, 4rem);
+    line-height: 1.02;
     letter-spacing: -0.03em;
+  }
+  :global(html:is([lang="zh-Hans"], [lang="ja"], [lang="ko"])) h1 {
+    max-width: 20em;
+    font-size: clamp(1.85rem, 3.8vw, 3.3rem);
+    line-height: 1.18;
   }
   .lede {
     max-width: 62ch;
-    margin: 18px 0 0;
-    color: var(--muted);
-    font-size: 1.02rem;
-    line-height: 1.63;
-  }
-  .tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 5px;
-    margin-top: 18px;
-  }
-  .notice {
-    max-width: 68ch;
-    margin: 30px 0 0;
-    padding: 14px 16px;
-    border-left: 2px solid var(--accent);
-    background: var(--paper-2);
+    margin: 20px 0 0;
     color: var(--ink-soft);
-    font-size: 0.84rem;
-    line-height: 1.55;
+    font-size: 1.125rem;
+    line-height: 1.58;
   }
-  .article-body {
-    margin-top: 36px;
+  .detail-head .tags {
+    margin-top: 22px;
   }
-  @media (max-width: 620px) {
-    .detail {
-      padding-block: 30px 56px;
-    }
+  .cover {
+    display: block;
+    margin-top: 44px;
+    background: #14181c;
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 34px), calc(100% - 34px) 100%, 0 100%);
+  }
+  .cover img {
+    display: block;
+    width: 100%;
+    height: clamp(240px, 40vw, 620px);
+    object-fit: cover;
+    object-position: 50% 58%;
   }
 </style>

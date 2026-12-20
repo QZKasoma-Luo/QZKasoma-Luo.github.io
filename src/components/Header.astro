@@ -1,5 +1,6 @@
 ---
 import type { CollectionEntry } from 'astro:content';
+import Icon from './Icon.astro';
 import LangSwitch from './LangSwitch.astro';
 
 interface Props {
@@ -8,13 +9,15 @@ interface Props {
 
 const { site } = Astro.props;
 const resumeAvailable = Boolean(site.resume);
+const path = Astro.url.pathname;
+const here = (root: string) => (path.startsWith(root) ? 'true' : undefined);
 ---
 
 <header class="site-header">
-  <div class="nav glass">
+  <div class="nav">
     <a class="brand" href="/">
       <span class="brand-mark" aria-hidden="true">
-        <img src="/avatar-pig.jpg" alt="" width="36" height="36" decoding="async" />
+        <img src="/avatar-pig.jpg" alt="" width="44" height="44" decoding="async" />
       </span>
       <span>
         <span class="brand-name">{site.name}</span>
@@ -24,46 +27,42 @@ const resumeAvailable = Boolean(site.resume);
     </a>
 
     <nav class="nav-links" aria-label="Primary">
+      <button class="dial-open" type="button" data-dial-open aria-haspopup="dialog" aria-label="Open the navigation dial" hidden>
+        <Icon name="dial" />
+      </button>
       <a href="/#about">About</a>
-      <a href="/#research">Research</a>
-      <a href="/#projects">Projects</a>
+      <a href="/#research" aria-current={here('/research')}>Research</a>
+      <a href="/#projects" aria-current={here('/projects')}>Projects</a>
       <a href="/#experience">Experience</a>
-      <a href="/blog/">Blog</a>
+      <a href="/blog/" aria-current={here('/blog')}>Blog</a>
       <a href="/#contact">Contact</a>
     </nav>
 
     <div class="nav-actions">
       <LangSwitch />
-      <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch color theme" aria-pressed="false">
-        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-          <circle cx="12" cy="12" r="4.2" />
-          <path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6" stroke-linecap="round" />
-        </svg>
-        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-          <path d="M20 14.6A8.2 8.2 0 0 1 9.4 4a8.4 8.4 0 1 0 10.6 10.6Z" stroke-linejoin="round" />
-        </svg>
+      <button class="tool theme-toggle" id="theme-toggle" type="button" aria-label="Switch color theme" aria-pressed="false">
+        <span class="icon-sun" style="display:contents"><Icon name="sun" /></span>
+        <span class="icon-moon" style="display:contents"><Icon name="moon" /></span>
       </button>
 
       {resumeAvailable ? (
-        <a class="btn btn-solid" href={site.resume} download aria-label="Download résumé (PDF)">
+        <a class="btn btn-ink" href={site.resume} download aria-label="Download résumé (PDF)">
           <span class="btn-label">Résumé</span>
-          <svg viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M6 1v7M3 5l3 3 3-3M2 11h8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          <Icon name="resume" />
         </a>
       ) : (
-        <span class="btn btn-solid" aria-disabled="true" title="The public PDF is being updated">
+        <span class="btn btn-ink" aria-disabled="true" title="The public PDF is being updated">
           <span class="btn-label">Résumé</span>
-          <svg viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M6 1v7M3 5l3 3 3-3M2 11h8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          <Icon name="resume" />
           <span class="visually-hidden">— PDF being updated</span>
         </span>
       )}
 
       <details class="menu">
-        <summary aria-label="Open menu">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-            <path d="M4 7h16M4 12h16M4 17h16" stroke-linecap="round" />
-          </svg>
+        <summary class="tool" aria-label="Open menu">
+          <Icon name="menu" />
         </summary>
-        <div class="menu-panel glass">
+        <div class="menu-panel">
           <a href="/#about">About</a>
           <a href="/#research">Research</a>
           <a href="/#projects">Projects</a>
@@ -80,34 +79,55 @@ const resumeAvailable = Boolean(site.resume);
 
 <script is:inline>
   (() => {
-    const button = document.getElementById('theme-toggle');
-    if (!button) return;
     const root = document.documentElement;
-    const sync = () => {
-      const dark = root.dataset.theme === 'dark';
-      button.setAttribute('aria-pressed', String(dark));
-      button.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
-    };
-    sync();
-    button.addEventListener('click', () => {
-      const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
-      root.dataset.theme = next;
-      try {
-        localStorage.setItem('theme', next);
-      } catch {}
+    // No id on the header: it sticks to the top edge, and LocaleScroll would take it for the section being read.
+    const header = document.querySelector('.site-header');
+    const solid = () => header?.classList.toggle('is-solid', window.scrollY > 24);
+    solid();
+    window.addEventListener('scroll', solid, { passive: true });
+
+    const button = document.getElementById('theme-toggle');
+    if (button) {
+      const sync = () => {
+        const dark = root.dataset.theme === 'dark';
+        button.setAttribute('aria-pressed', String(dark));
+        button.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+      };
+      const set = (next) => {
+        root.dataset.theme = next;
+        sync();
+        root.dispatchEvent(new CustomEvent('themechange'));
+      };
       sync();
-    });
-    document.querySelectorAll('.menu-panel a').forEach((link) => {
-      link.addEventListener('click', () => {
-        const menu = link.closest('details');
-        if (menu) menu.open = false;
+      button.addEventListener('click', () => {
+        const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+        try {
+          localStorage.setItem('theme', next);
+        } catch {}
+        const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (still || !document.startViewTransition) set(next);
+        else document.startViewTransition(() => set(next));
       });
-    });
+    }
+
     const menu = document.querySelector('.menu');
     if (menu) {
       const summary = menu.querySelector('summary');
+      menu.querySelectorAll('.menu-panel a').forEach((link) => {
+        link.addEventListener('click', () => {
+          menu.open = false;
+        });
+      });
       menu.addEventListener('toggle', () => {
         summary?.setAttribute('aria-label', menu.open ? 'Close menu' : 'Open menu');
+      });
+      document.addEventListener('click', (event) => {
+        if (menu.open && event.target instanceof Node && !menu.contains(event.target)) menu.open = false;
+      });
+      menu.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape' || !menu.open) return;
+        menu.open = false;
+        summary?.focus();
       });
     }
   })();

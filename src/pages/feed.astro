@@ -47,7 +47,10 @@ const feedUrl = new URL('/rss.xml', Astro.site).href;
 
 <style>
   .feed-body {
+    max-width: none;
+    padding-bottom: clamp(72px, 9vw, 120px);
+  }
+  .feed-body > * {
     max-width: 68ch;
-    padding-bottom: 80px;
   }
 </style>

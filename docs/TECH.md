@@ -12,16 +12,18 @@ the QA gates are in place. Deployed through GitHub Actions → GitHub Pages.
 - Blog index with category filters (life / course / project) and keyword search, as a
   small progressive-enhancement script over the rendered HTML.
 - Project and research detail routes generated from Markdown.
-- Three-layer glass system, JS detection, reduced-transparency/contrast fallbacks.
+- “Field terminal” look since 2026-12: a live WebGL hero over pre-rendered stills, generated
+  project posters, a navigation dial, light and dark drawing styles (section 5).
 - Original “QL signal lock” opening animation, 1.78 s, skippable; plays on a fresh entry and on refresh, but not when navigating between internal pages.
 - Four legacy course-note posts migrated and published with a “Course notes” label; RAG demo entry is public as “In progress”.
 - pigy Android app entry is public as “In progress”, with its milestone status and no public repository/build claim.
 - Self-hosted fonts, OG card, 2023 pig-avatar favicon and profile, robots.txt.
 - Local QA scripts: `npm run check`, `npm run test:intro`, `npm run qa:browsers`,
-  `npm run qa:pages`, `npm run check:links`, `npm run check:private`, `scripts/axe.mjs`,
-  `scripts/record-intro.mjs`.
-- Lighthouse: mobile 99 / 100 / 100 / 100; desktop 87 / 100 / 100 / 100 (the 1.78 s
-  opening affects desktop Speed Index; page-only is 94). Localized pages match.
+  `npm run qa:pages`, `npm run check:links`, `npm run check:private`, `npm run fonts:check`,
+  `scripts/axe.mjs`, `scripts/record-intro.mjs`.
+- Artwork scripts, run by hand and committed: `npm run scene`, `npm run og`, `npm run fonts`.
+- Lighthouse on the four home pages, gzip on: mobile 96–98 / 100 / 100 / 100, desktop
+  100 / 100 / 100 / 100. The desktop figure is from a machine without a GPU, which keeps the still.
 - Opening animation videos: `docs/media/opening-desktop.webm`,
   `docs/media/opening-mobile.webm`.
 - GitHub Actions workflow builds and deploys; Pages source is GitHub Actions.
@@ -81,9 +83,10 @@ Do not reuse `github_app` (it is scoped to `pigy_AI`). Do not add this key to a 
 **Astro** (static output) with:
 
 - Markdown + YAML content collections for projects, research, experience, and blog posts.
-- Hand-written CSS (design tokens, no utility framework) for the glass system and typography.
+- Hand-written CSS (design tokens, no utility framework).
 - Self-hosted WOFF2 fonts (no Google Fonts runtime request, no SF Pro).
-- Zero client-side framework JS; only small progressive-enhancement scripts.
+- Zero client-side framework JS; small progressive-enhancement scripts, plus the hero scene
+  (about 33 KB gzipped, loaded only when it will run).
 - `@astrojs/sitemap`, RSS for the blog, canonical URLs, Open Graph metadata.
 - No analytics, no cookies, no third-party embeds.
 
@@ -112,33 +115,51 @@ Rules:
 - The Neo4j lab is **not** presented as original work. If mentioned at all, it is labelled
   “course lab”, and only after confirmation.
 
-## 5. Liquid glass — three layers
+## 5. Visual system — field terminal
 
-Applied only to **outer frames**: nav bar, card headers, buttons. Body copy stays on solid
-surfaces. At most 3–4 glass surfaces visible at once on a phone screen.
+The language follows [YHMX](https://github.com/Yhmx6/YHMX): paper white, graphite, signal
+yellow, very wide display type, contour lines, halftone, survey marks, cut corners, a clay
+model with a camera track. Its scene art, posters, and marks are CC BY-NC or identity marks
+and are **not** used here; every picture on this site is drawn by the code in this repository.
 
-1. **Base (every browser):** opaque/semi-opaque solid background, 1px border, clear text.
-2. **Blur (Safari + Chromium + any browser that really supports it):**
-   `backdrop-filter: blur(...) saturate(...)` plus `-webkit-backdrop-filter` for Safari.
-   Enabled by JS feature detection:
-   `CSS.supports('backdrop-filter','blur(1px)') || CSS.supports('-webkit-backdrop-filter','blur(1px)')`.
-   **Do not use `@supports`** — Firefox reports support it does not actually provide.
-3. **Refraction (Chromium/Edge only):** an SVG `feTurbulence` + `feDisplacementMap` rim /
-   highlight layer, enabled by JS browser detection. If the SVG filter is unavailable, the
-   blur layer remains; no layout or contrast regression.
+### Hero scene (`src/scene/`)
 
-Rules:
+- One procedural model: a headland, a light, a shore lab and pier, then a cut face with a
+  buoy, an inspection vehicle, and a sensor network on the seabed. It stands for the IoUT
+  paper and the SOLIDS Lab work; it is not a survey of a real place.
+- `build.ts` runs in a worker. `renderer.ts` is plain WebGL2: shadow → mirror → model
+  (multisampled) → print (silhouettes from depth, contact shade, loose colour register, dot fade).
+- `u_night` switches between the clay model and the night chart.
+- `layout.ts` is shared by the live canvas, the stills, the pins, and the sky artwork, so they
+  line up at every size. Change the framing there, not in CSS.
+- Loading order: still (preloaded for the theme and screen) → page idle and opening finished →
+  live canvas at the same second. Small screens, reduced motion, data saver, and machines
+  without a GPU stay on the still until a station is chosen. Slow machines drop resolution,
+  then stop moving and draw one sharp frame.
+- Samplers are declared `highp`. Phones honour the default low precision, and a depth texture
+  read at eleven bits covers flat faces with stripes.
 
-- Never animate blur radius. Animate opacity/transform only (and keep it subtle).
-- `prefers-reduced-transparency: reduce` → solid background, no backdrop filter, stronger border.
-- `prefers-contrast: more` → solid background, darker/stronger border, no sheen.
-- Text contrast target: WCAG AA (4.5:1 body, 3:1 large). Test glass over the busiest background.
-- No Apple icons/assets, no SF Pro.
+### Other parts
+
+- `src/posters/` draws each project's poster as SVG at build time. Unknown projects get a
+  generated one from their name. Figures on a poster must come from the project entry.
+- `Dial.astro` is a `<dialog>`; keys 1–6, arrows, and Esc work only while it is open.
+- `Pass.astro` is the lanyard card in About. It hangs flat below 900 px and with reduced motion.
+- CJK headings use Noto Sans cut to the characters in use. `npm run fonts:check` lists gaps.
+
+### Rules
+
+- Yellow marks what can be pressed, what is current, or what needs attention. Text on yellow
+  always uses `--on-signal`.
+- Text contrast target: WCAG AA (4.5:1 body, 3:1 large), in both themes.
+- No id on `<header>`: it sticks to the top edge, and `LocaleScroll` would take it for the
+  section being read.
+- No Apple icons/assets, no SF Pro, no remote fonts.
 
 ## 6. Opening animation
 
 - ≤ 2 seconds, overlay only (HTML content loads normally underneath; no content blocked).
-- Plays only on first visit (`localStorage`), once.
+- Plays on a fresh entry and on every refresh; internal links skip it once.
 - Click / any key skips.
 - `prefers-reduced-motion: reduce` → not played at all.
 - Original design: “Q / L” line-drawing + signal-lock, inspired by the rhythm of the reference
@@ -148,7 +169,7 @@ Rules:
 ## 7. Testing and release gates
 
 - Playwright screenshots in **Chromium, WebKit, Firefox** at desktop + iPhone widths.
-- Check the glass stack in WebKit (Safari rendering) and Firefox (solid fallback).
+- Check the hero scene, the theme change, and the dial in all three engines.
 - Lighthouse (mobile + desktop) ≥ 90 for Performance, Accessibility, Best Practices, SEO.
 - Dead-link scan (internal + external), `html` validation, axe accessibility scan.
 - Sensitive-data scan: phone, email, address, DOB, student ID, passport/visa, private keys.

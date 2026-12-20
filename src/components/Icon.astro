@@ -1,0 +1,56 @@
+---
+// One small set of 24-unit signs, shared by the sections, the header and the dial.
+interface Props {
+  name: 'dial' | 'about' | 'research' | 'projects' | 'experience' | 'blog' | 'contact' | 'resume' | 'sun' | 'moon' | 'menu' | 'close' | 'next' | 'out' | 'down';
+}
+const { name } = Astro.props;
+---
+
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="miter" aria-hidden="true" focusable="false">
+  {name === 'dial' && (
+    <Fragment>
+      <path stroke-width="1.7" d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4M4.6 4.6l2 2M17.4 17.4l2 2M4.6 19.4l2-2M17.4 6.6l2-2" />
+      <path fill="currentColor" stroke="none" d="M16.6 7.4 13.4 13.4 7.4 16.6 10.6 10.6Z" />
+    </Fragment>
+  )}
+  {name === 'about' && <path fill="currentColor" stroke="none" fill-rule="evenodd" d="M2 4h20v16H2zM5 7.4v6h6v-6zm8.4.8v2.2H19V8.2zm0 4v2.2H19v-2.2zM5 15.4v1.9h14v-1.9z" />}
+  {name === 'research' && (
+    <Fragment>
+      <path d="M3 2.5v18.4h18.5" />
+      <path d="m6.8 16.4 4-6.2 3.9 3.5L20.4 5" />
+      <path fill="currentColor" stroke="none" d="M15.9 2.9h6.2v6.2z" />
+    </Fragment>
+  )}
+  {name === 'projects' && (
+    <Fragment>
+      <path fill="currentColor" stroke="none" d="m12 2.4 10 5.1-10 5.1L2 7.5z" />
+      <path d="m2.9 11.8 9.1 4.6 9.1-4.6M2.9 16.2l9.1 4.6 9.1-4.6" />
+    </Fragment>
+  )}
+  {name === 'experience' && (
+    <Fragment>
+      <path d="M8.4 5h6.2a3.5 3.5 0 0 1 0 7H9.4a3.5 3.5 0 0 0 0 7h6.2" />
+      <path fill="currentColor" stroke="none" d="M5.2 1.6 8.6 5 5.2 8.4 1.8 5zM18.8 15.6l3.4 3.4-3.4 3.4-3.4-3.4z" />
+    </Fragment>
+  )}
+  {name === 'blog' && <path fill="currentColor" stroke="none" fill-rule="evenodd" d="M2 22 3.6 15.4 15.8 3.2 20.8 8.2 8.6 20.4zm2.9-2.9 2.3-.6-1.7-1.7zM17 2l1.6-1.4 4.8 4.8L22 7z" />}
+  {name === 'contact' && (
+    <Fragment>
+      <circle cx="12" cy="12" r="2.9" fill="currentColor" stroke="none" />
+      <path d="M7 17a7 7 0 0 1 0-10M17 7a7 7 0 0 1 0 10M3.9 20.1a11.5 11.5 0 0 1 0-16.2M20.1 3.9a11.5 11.5 0 0 1 0 16.2" />
+    </Fragment>
+  )}
+  {name === 'resume' && <path d="M12 2.5v12M6.5 9.5 12 15l5.5-5.5M3.5 20.5h17" />}
+  {name === 'sun' && (
+    <Fragment>
+      <circle cx="12" cy="12" r="4.6" fill="currentColor" stroke="none" />
+      <path stroke-width="2" d="M12 1.6v3M12 19.4v3M1.6 12h3M19.4 12h3M4.7 4.7l2.1 2.1M17.2 17.2l2.1 2.1M19.3 4.7l-2.1 2.1M6.8 17.2l-2.1 2.1" />
+    </Fragment>
+  )}
+  {name === 'moon' && <path fill="currentColor" stroke="none" d="M21 14.8A9.4 9.4 0 0 1 9.2 3a9.5 9.5 0 1 0 11.8 11.8Z" />}
+  {name === 'menu' && <path d="M3 6.5h18M3 12h18M3 17.5h12" />}
+  {name === 'close' && <path d="m5 5 14 14M19 5 5 19" />}
+  {name === 'next' && <path d="M4.5 5 11.5 12l-7 7M12.5 5l7 7-7 7" />}
+  {name === 'out' && <path d="M6 18 18 6M8 6h10v10" />}
+  {name === 'down' && <path d="M12 3v15M5.5 11.5 12 18l6.5-6.5" />}
+</svg>

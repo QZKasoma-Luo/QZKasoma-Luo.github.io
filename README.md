@@ -9,13 +9,12 @@ Live site: <https://qzkasoma-luo.github.io>
 > **New session?** Read [PROJECT-GUIDE.md](PROJECT-GUIDE.md) first for the architecture and
 > the recipes for adding or changing content.
 
-> **Status:** live at <https://qzkasoma-luo.github.io>. Direction A is chosen, the visual
-> system is tuned toward the `dsh-startup-screen` reference, and the public résumé PDF is
-> in place. Experience, research, and project content follow the résumé; cross-browser,
-> link, privacy, and accessibility checks pass. Lighthouse mobile is 99; desktop is 87 with
-> the 1.78s opening (94 with the opening skipped). The four 2023 course notes are migrated
-> and published with a “Course notes” label, alongside a new life post. The full site is
-> available in English, Simplified Chinese, Japanese, and Korean.
+> **Status:** live at <https://qzkasoma-luo.github.io>. The visual system is “field terminal”
+> (December 2026), which replaced the earlier paper-and-glass design. Experience, research, and
+> project content follow the résumé. The four 2023 course notes are published with a “Course
+> notes” label, alongside a life post. The full site is available in English, Simplified
+> Chinese, Japanese, and Korean. Current QA figures are in
+> [PROJECT-GUIDE.md](PROJECT-GUIDE.md), section 8.
 
 ## Stack
 
@@ -82,6 +81,7 @@ npm run qa:browsers       # Chromium, WebKit, Firefox screenshots
 npm run qa:pages          # key pages in all three browsers
 npm run check:links
 npm run check:private
+npm run fonts:check       # CJK heading characters missing from the cut fonts
 node scripts/axe.mjs      # WCAG A/AA in light and dark
 ```
 
@@ -249,32 +249,38 @@ This exists so an unchecked bullet, date, or number cannot accidentally ship.
 
 ```
 src/
-  components/        Header, Footer, Opening animation
+  components/        Header, Footer, Hero, Pass, Poster, Dial, Opening animation
+  scene/             hero model, WebGL2 renderer, camera stations
+  posters/           project posters, drawn at build time
   content/           Markdown entries (projects, research, experience, blog, pages)
   data/site.yaml     site-wide details
   i18n/cache/        committed zh/ja/ko translation cache
   layouts/           BaseLayout
   lib/content.ts     draft/verified filtering
   pages/             home, projects, research, blog, feed, RSS, 404
-  styles/global.css  tokens, glass system, typography, prose
-scripts/             i18n builder, QA, link/privacy scans
-public/              fonts, pig avatar, favicons, robots.txt, résumé PDF
+  styles/global.css  tokens, header, buttons, typography, prose
+scripts/             i18n builder, artwork and font scripts, QA, link/privacy scans
+public/              fonts, hero stills, share card, pig avatar, favicons, robots.txt, résumé PDF
 docs/                tech notes, fact sheet, design directions
 design/              design prototypes (not shipped)
 PROJECT-GUIDE.md     architecture + change recipes for future sessions
 ```
 
-## Liquid glass
+## The look
 
-Three layers, selected by a small head script (not `@supports`):
+Paper white, graphite, and signal yellow; very wide headings; contour lines and halftone. The
+hero is a small 3D model of a coast with a sensor network under it, after the IoUT paper. A
+still is shown first and a live view takes over at the same second on wide screens with a GPU.
 
-1. **Solid** — every browser gets a readable, nearly opaque surface.
-2. **Blur** — Safari/Chromium (JS-checked) get `backdrop-filter` + `-webkit-backdrop-filter`.
-3. **Refraction** — Chromium/Edge get an SVG-displaced 1px glass rim.
+```bash
+npm run scene    # hero stills and contour chart, after any change in src/scene/
+npm run og       # share card, from the served build on 127.0.0.1:4322
+npm run fonts    # CJK heading fonts, after new titles or posts
+```
 
-`prefers-reduced-transparency: reduce` and `prefers-contrast: more` force the solid layer
-with a stronger border. Blur radius is never animated. Glass is limited to nav bars, card
-headers, and buttons; body copy stays on solid surfaces.
+All three write into `public/` and are committed; CI does not run them. The details are in
+[docs/TECH.md](docs/TECH.md), section 5. Fonts and the design reference are credited in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Opening animation
 

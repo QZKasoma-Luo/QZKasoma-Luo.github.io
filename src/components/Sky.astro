@@ -1,0 +1,89 @@
+---
+// Artwork behind the model: the latitude the site carries in its masthead, the
+// sun, and a bearing arc. Drawn in the model's own units (see scene/layout.ts),
+// so it keeps its place behind the headland at every size.
+import { BOX, BOX_WIDTH } from '../scene/layout';
+
+const f = (v: number) => Number(v.toFixed(3));
+const top = f(-BOX.top * BOX.span);
+const view = `${-BOX.left} ${top} ${BOX_WIDTH} ${BOX.span}`;
+
+// Figures: solid at the top, then rows of dots that shrink towards the horizon.
+const figures = { x: -6.5, y: -7.2, h: 5.3 };
+const unit = figures.h / 1378;
+const place = `translate(${(figures.x - 61 * unit).toFixed(3)} ${(figures.y + 1362 * unit).toFixed(3)}) scale(${unit.toFixed(6)})`;
+const pitch = 0.118;
+const rows = Array.from({ length: 33 }, (_, i) => {
+  const y = figures.y + 1.7 + i * pitch;
+  const t = i / 32;
+  return { y: y.toFixed(3), r: (pitch * 1.36 * (1 - t) + 0.016).toFixed(3), shift: i % 2 ? pitch / 2 : 0 };
+});
+
+const sun = { x: 2.05, y: -5.0, r: 1.62 };
+const bars = Array.from({ length: 19 }, (_, i) => {
+  const t = i / 18;
+  return { y: (sun.y + 0.12 + i * 0.086).toFixed(3), w: (0.088 * (1 - t * 0.92)).toFixed(3) };
+});
+
+const ring = 3.35;
+const ticks = Array.from({ length: 73 }, (_, i) => {
+  const a = ((i * 2.5 - 180) * Math.PI) / 180;
+  const l = i % 12 === 0 ? 0.26 : i % 4 === 0 ? 0.16 : 0.08;
+  const p = (r: number) => `${(sun.x + Math.cos(a) * r).toFixed(3)} ${(sun.y + Math.sin(a) * r).toFixed(3)}`;
+  return `M${p(ring)}L${p(ring + l)}`;
+}).join('');
+---
+
+<svg class="sky" viewBox={view} fill="none" aria-hidden="true" focusable="false">
+  <defs>
+    <clipPath id="sky-figures"><path transform={place} d="M895 0H1414V-256H1636V-571H1414V-1350H704L61 -584V-256H895ZM586 -571 894 -986H895V-571ZM2547 16Q2909 16 3113 -105Q3317 -226 3317 -430Q3317 -616 3111 -716Q2904 -815 2547 -815Q2190 -815 1983 -716Q1776 -617 1776 -430Q1776 -226 1964 -105Q2151 16 2547 16ZM2546 -317Q2425 -317 2360 -348Q2295 -379 2295 -448Q2295 -520 2363 -547Q2431 -575 2546 -575Q2663 -575 2731 -547Q2798 -520 2798 -448Q2798 -379 2733 -348Q2668 -317 2546 -317ZM2547 -620Q2912 -620 3098 -705Q3284 -790 3284 -968Q3284 -1158 3085 -1260Q2886 -1362 2548 -1362Q2178 -1362 1993 -1260Q1809 -1158 1809 -968Q1809 -788 1995 -704Q2181 -620 2547 -620ZM2546 -844Q2430 -844 2366 -866Q2303 -888 2303 -946Q2303 -994 2368 -1018Q2433 -1041 2546 -1041Q2660 -1041 2725 -1018Q2790 -994 2790 -946Q2790 -888 2727 -866Q2663 -844 2546 -844Z" /></clipPath>
+    <clipPath id="sky-sun"><circle cx={sun.x} cy={sun.y} r={sun.r} /></clipPath>
+    <mask id="sky-moon" maskUnits="userSpaceOnUse" x={f(sun.x - 2)} y={f(sun.y - 2)} width="4" height="4">
+      <rect x={f(sun.x - 2)} y={f(sun.y - 2)} width="4" height="4" fill="#fff" />
+      <circle cx={f(sun.x + 0.72)} cy={f(sun.y - 0.5)} r={f(sun.r * 0.93)} fill="#000" />
+    </mask>
+  </defs>
+  <g class="sky-figures" clip-path="url(#sky-figures)">
+    <rect x={figures.x} y={figures.y} width="13.4" height="1.72" fill="currentColor" />
+    <g stroke="currentColor" stroke-linecap="round" stroke-dasharray={`0 ${pitch}`}>
+      {rows.map((r) => <path d={`M${(figures.x + r.shift).toFixed(3)} ${r.y}h13.4`} stroke-width={r.r} />)}
+    </g>
+  </g>
+  <g class="sky-sun"><g clip-path="url(#sky-sun)">
+    <rect x={f(sun.x - sun.r)} y={f(sun.y - sun.r)} width={f(sun.r * 2)} height={f(sun.r + 0.1)} />
+    {bars.map((b) => <rect x={f(sun.x - sun.r)} y={b.y} width={f(sun.r * 2)} height={b.w} />)}
+  </g></g>
+  <g class="sky-ring">
+    <path d={`M${f(sun.x - ring)} ${sun.y}a${ring} ${ring} 0 0 1 ${f(ring * 2)} 0`} />
+    <path d={ticks} />
+  </g>
+</svg>
+
+<style>
+  .sky {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    overflow: visible;
+    transform-origin: 48% 18%;
+    transform: translate(var(--sky-x, 0), var(--sky-y, 0)) scale(var(--sky-s, 1));
+  }
+  .sky-figures {
+    color: var(--slate);
+    opacity: 0.62;
+  }
+  .sky-sun {
+    fill: var(--signal);
+  }
+  :global(html[data-theme="dark"]) .sky-sun {
+    fill: #cfd9df;
+    mask: url("#sky-moon");
+  }
+  .sky-ring {
+    stroke: var(--ink);
+    stroke-width: 0.018;
+    opacity: 0.5;
+  }
+</style>

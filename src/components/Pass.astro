@@ -1,0 +1,260 @@
+---
+// The profile card in the About section: a pass on a lanyard that swings a
+// little when it is pushed. Plain HTML, readable without the script.
+import type { CollectionEntry } from 'astro:content';
+import { bars } from '../posters/press';
+
+interface Props {
+  site: CollectionEntry<'site'>['data'];
+}
+const { site } = Astro.props;
+const strap = 'QINGZE LUO';
+---
+
+<aside class="pass-hang" data-pass>
+  <svg class="strap" viewBox="0 0 340 190" aria-hidden="true" focusable="false">
+    <defs>
+      <path id="strap-a" d="M74 -12 160 168" />
+      <path id="strap-b" d="M180 168 266 -12" />
+    </defs>
+    <path d="M42 -20h44l92 190h-40z" fill="var(--ink)" />
+    <path d="M298 -20h-44l-92 190h40z" fill="var(--signal)" />
+    <text class="strap-text" fill="var(--paper)"><textPath href="#strap-a" startOffset="3%">{strap} ////</textPath></text>
+    <text class="strap-text" fill="var(--on-signal)"><textPath href="#strap-b" startOffset="4%">//// {strap}</textPath></text>
+    <path d="M146 150h48v22l-10 8h-28l-10-8z" fill="#8d979e" /><path d="M152 154h36v8h-36z" fill="#c9d0d4" />
+    <path d="M162 178h16v12h-16z" fill="#5b656d" />
+  </svg>
+  <div class="pass">
+    <span class="pass-slot" aria-hidden="true"></span>
+    <div class="pass-photo">
+      <span class="pass-sun" aria-hidden="true"></span>
+      <img src="/avatar-pig.jpg" alt="Qingze Luo's pig avatar" width="148" height="148" loading="lazy" decoding="async" />
+    </div>
+    <p class="pass-name">Qingze Luo</p>
+    <p class="pass-note">Security · Privacy · Software</p>
+    <div class="pass-row">
+      <span class="key">Focus</span>
+      <ul class="focus-list">
+        {site.focus.map((item) => <li>{item}</li>)}
+      </ul>
+    </div>
+    <div class="pass-pair">
+      <div class="pass-row">
+        <span class="key">Availability</span>
+        <p>{site.availability}</p>
+      </div>
+      <div class="pass-row">
+        <span class="key">Based in</span>
+        <p>{site.location}</p>
+      </div>
+    </div>
+    <div class="pass-foot" aria-hidden="true">
+      <svg viewBox="0 0 150 26" set:html={bars('QINGZE LUO', 0, 0, 150, 26, 'currentColor')} />
+      <span class="mono" data-i18n-skip>48.4°N</span>
+    </div>
+  </div>
+</aside>
+
+<script>
+  const hang = document.querySelector<HTMLElement>('[data-pass]');
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (hang && !calm) {
+    let angle = 0, speed = 0, target = 0, held = false, request = 0, last = 0, startX = 0;
+    const step = (now: number) => {
+      const dt = Math.min((now - last) / 1000 || 0.016, 0.04);
+      last = now;
+      speed += (-(angle - target) * (held ? 160 : 30) - speed * (held ? 18 : 1.9)) * dt;
+      angle += speed * dt;
+      hang.style.setProperty('--swing', `${angle.toFixed(3)}deg`);
+      const rest = !held && Math.abs(angle) < 0.02 && Math.abs(speed) < 0.05;
+      request = rest ? 0 : requestAnimationFrame(step);
+    };
+    const run = () => {
+      if (request) return;
+      last = performance.now();
+      request = requestAnimationFrame(step);
+    };
+    const card = hang.querySelector<HTMLElement>('.pass')!;
+    card.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || e.pointerType === 'touch') return;
+      held = true;
+      startX = e.clientX - angle * -9;
+      card.setPointerCapture(e.pointerId);
+      run();
+    });
+    card.addEventListener('pointermove', (e) => {
+      if (held) target = Math.max(-26, Math.min(26, -(e.clientX - startX) / 9));
+    });
+    const drop = () => {
+      held = false;
+      target = 0;
+      run();
+    };
+    card.addEventListener('pointerup', drop);
+    card.addEventListener('pointercancel', drop);
+    card.addEventListener('dragstart', (e) => e.preventDefault());
+    // It arrives with a nudge, once.
+    new IntersectionObserver(([entry], seen) => {
+      if (!entry.isIntersecting) return;
+      seen.disconnect();
+      speed = 34;
+      run();
+    }, { threshold: 0.35 }).observe(card);
+  }
+</script>
+
+<style>
+  .pass-hang {
+    position: relative;
+    justify-self: center;
+    width: 340px;
+    max-width: 100%;
+    padding-top: 180px;
+    transform-origin: 50% 0;
+    transform: rotate(var(--swing, 0deg));
+  }
+  .strap {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    overflow: visible;
+  }
+  .strap-text {
+    font-family: "Anybody", sans-serif;
+    font-size: 15px;
+    font-weight: 850;
+    letter-spacing: 0.04em;
+    dominant-baseline: middle;
+  }
+  .pass {
+    position: relative;
+    padding: 34px 20px 16px;
+    background: #fdfdfb;
+    color: #171819;
+    border-radius: 16px;
+    box-shadow: 0 0 0 1.5px rgba(23, 24, 25, 0.9), 0 22px 44px -18px rgba(10, 16, 22, 0.42);
+    cursor: grab;
+    user-select: none;
+    touch-action: pan-y;
+  }
+  .pass:active {
+    cursor: grabbing;
+  }
+  .pass-slot {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    width: 62px;
+    height: 10px;
+    margin-left: -31px;
+    border-radius: 6px;
+    background: var(--paper);
+    box-shadow: inset 0 0 0 1.5px rgba(23, 24, 25, 0.9);
+  }
+  .pass-photo {
+    position: relative;
+    display: grid;
+    place-items: center;
+    height: 190px;
+    overflow: hidden;
+    background: #e4e9eb;
+  }
+  .pass-sun {
+    position: absolute;
+    width: 300px;
+    height: 300px;
+    left: 50%;
+    top: 34px;
+    margin-left: -150px;
+    border-radius: 50%;
+    background: #ffef00;
+  }
+  .pass-photo::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: rgba(23, 24, 25, 0.2);
+    -webkit-mask: url("/scene/chart.svg") 52% 30% / 760px auto;
+    mask: url("/scene/chart.svg") 52% 30% / 760px auto;
+    mix-blend-mode: multiply;
+  }
+  .pass-photo img {
+    position: relative;
+    z-index: 1;
+    width: 148px;
+    height: 148px;
+    border-radius: 50%;
+    object-fit: cover;
+    box-shadow: 0 0 0 5px #fdfdfb, 0 0 0 7px #171819;
+    pointer-events: none;
+  }
+  .pass-name {
+    margin: 16px 0 0;
+    font-family: var(--font-display);
+    font-size: 2.02rem;
+    font-weight: 900;
+    font-stretch: 128%;
+    letter-spacing: -0.035em;
+    line-height: 1;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .pass-note {
+    margin: 8px 0 14px;
+    font-size: 0.9375rem;
+    font-weight: 560;
+    line-height: 1.4;
+  }
+  .pass-row {
+    padding: 9px 0 11px;
+    border-top: 1px solid rgba(23, 24, 25, 0.4);
+  }
+  .pass-row p {
+    margin: 2px 0 0;
+    font-size: 0.9rem;
+    line-height: 1.4;
+  }
+  .pass .key {
+    color: #5b6369;
+  }
+  .pass-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 14px;
+  }
+  .focus-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px 12px;
+    margin: 3px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .focus-list li {
+    font-size: 0.9rem;
+    line-height: 1.4;
+  }
+  .pass-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 4px;
+    padding-top: 12px;
+    border-top: 2px solid #171819;
+  }
+  .pass-foot svg {
+    width: 150px;
+  }
+  /* Below the text there is nothing for it to hang from, so it lies flat. */
+  @media (max-width: 900px) {
+    .pass-hang {
+      justify-self: start;
+      padding-top: 40px;
+      transform: none;
+    }
+    .strap {
+      display: none;
+    }
+  }
+</style>

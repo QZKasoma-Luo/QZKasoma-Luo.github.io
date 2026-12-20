@@ -17,7 +17,11 @@
     "qa:browsers": "node scripts/qa-browsers.mjs",
     "qa:pages": "node scripts/three-browser-pages.mjs",
     "i18n": "node scripts/i18n-build.mjs",
-    "i18n:offline": "node scripts/i18n-build.mjs --offline"
+    "i18n:offline": "node scripts/i18n-build.mjs --offline",
+    "scene": "node scripts/render-scene.mjs",
+    "og": "node scripts/render-og.mjs",
+    "fonts": "node scripts/subset-fonts.mjs",
+    "fonts:check": "node scripts/subset-fonts.mjs --check"
   },
   "dependencies": {
     "@astrojs/rss": "^4.0.19",
@@ -30,6 +34,7 @@
     "cheerio": "^1.2.0",
     "lighthouse": "^13.6.0",
     "playwright": "^1.65.1",
+    "subset-font": "^2.10.0",
     "typescript": "^5.9.3"
   }
 }

@@ -1,0 +1,85 @@
+#!/usr/bin/env node
+/**
+ * Cuts the heavy CJK heading faces down to the characters the headings use.
+ *
+ *   npm run fonts          rebuild public/fonts/hei-{sc,jp,kr}.woff2
+ *   npm run fonts:check    report heading characters the committed files lack
+ *
+ * Run it after `npm run build && npm run i18n` when titles, labels or posts
+ * changed. The sources (Noto Sans SC / JP / KR, SIL OFL 1.1) are downloaded
+ * once into .cache/fonts and are not committed. If a character is missing the
+ * browser falls back to the system face for that character, so a forgotten run
+ * is a small visual mismatch, never a broken page.
+ */
+import { existsSync } from 'node:fs';
+import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { load } from 'cheerio';
+import subsetFont from 'subset-font';
+
+const CHECK = process.argv.includes('--check');
+const DIST = 'dist', CACHE = '.cache/fonts', OUT = 'public/fonts', RECORDS = 'scripts/fonts';
+const SOURCE = 'https://raw.githubusercontent.com/google/fonts/main/ofl';
+const FACES = {
+  zh: { out: 'hei-sc.woff2', file: 'NotoSansSC.ttf', url: `${SOURCE}/notosanssc/NotoSansSC%5Bwght%5D.ttf` },
+  ja: { out: 'hei-jp.woff2', file: 'NotoSansJP.ttf', url: `${SOURCE}/notosansjp/NotoSansJP%5Bwght%5D.ttf` },
+  ko: { out: 'hei-kr.woff2', file: 'NotoSansKR.ttf', url: `${SOURCE}/notosanskr/NotoSansKR%5Bwght%5D.ttf` },
+};
+
+/** Everything set in --font-display. Keep in step with the stylesheets. */
+const DISPLAY = [
+  'h1', 'h2', 'h3', 'h4', '.key', '.btn', '.skip-link', '.back-link', '.sec-link', '.eyebrow',
+  '.nav-links', '.menu-panel > a', '.footer-links', '.stop', '.note a', '.contact-lead', '.filter-btn', '.dial',
+].join(',');
+
+/** CJK letters and punctuation, plus the dashes and quotes Chinese shares with Latin. */
+const CJK = /[\u2014\u2018\u2019\u201c\u201d\u2026\u1100-\u11ff\u2e80-\u303f\u3040-\u30ff\u3130-\u318f\u3400-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uffef]/u;
+
+async function pages(dir, out = []) {
+  for (const entry of await readdir(dir, { withFileTypes: true })) {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) await pages(path, out);
+    else if (entry.name.endsWith('.html')) out.push(path);
+  }
+  return out;
+}
+
+let missing = 0;
+for (const [lang, face] of Object.entries(FACES)) {
+  const used = new Set();
+  for (const file of await pages(join(DIST, lang))) {
+    const $ = load(await readFile(file, 'utf8'));
+    $(DISPLAY).each((_, el) => {
+      for (const c of $(el).text()) if (CJK.test(c)) used.add(c);
+    });
+  }
+  if (used.size === 0) throw new Error(`No ${lang} headings in ${DIST}/${lang}; run npm run build && npm run i18n:offline first`);
+  const list = [...used].sort().join('');
+  const record = join(RECORDS, face.out.replace('.woff2', '.txt'));
+
+  if (CHECK) {
+    const have = new Set(existsSync(record) ? await readFile(record, 'utf8') : '');
+    const gone = [...used].filter((c) => !have.has(c));
+    missing += gone.length;
+    console.log(`${face.out}: ${used.size} characters in use, ${gone.length} missing${gone.length ? ` — ${gone.join('')}` : ''}`);
+    continue;
+  }
+
+  const source = join(CACHE, face.file);
+  if (!existsSync(source)) {
+    await mkdir(CACHE, { recursive: true });
+    console.log(`downloading ${face.file}`);
+    const response = await fetch(face.url);
+    if (!response.ok) throw new Error(`${face.url}: ${response.status}`);
+    await writeFile(source, Buffer.from(await response.arrayBuffer()));
+  }
+  const font = await subsetFont(await readFile(source), list, { targetFormat: 'woff2', variationAxes: { wght: 900 } });
+  await writeFile(join(OUT, face.out), font);
+  await mkdir(RECORDS, { recursive: true });
+  await writeFile(record, list);
+  console.log(`${face.out}: ${used.size} characters, ${(font.length / 1024).toFixed(1)} KB`);
+}
+if (missing) {
+  console.error('Run npm run fonts to add them.');
+  process.exitCode = 1;
+}

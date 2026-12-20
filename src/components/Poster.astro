@@ -1,0 +1,33 @@
+---
+import { H, W } from '../posters/press';
+import { poster } from '../posters';
+
+interface Props {
+  id: string;
+  title: string;
+  year: number;
+}
+const { id, title, year } = Astro.props;
+const sheet = poster(id, title, year);
+---
+
+<svg class="poster" viewBox={`0 0 ${W} ${H}`} style={`background:${sheet.paper}`} aria-hidden="true" focusable="false" set:html={sheet.art} />
+
+<style is:global>
+  .poster {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 5 / 7;
+  }
+  .poster .pw {
+    font-family: "Anybody", "Arial Black", Arial, sans-serif;
+    font-weight: 900;
+    font-stretch: 125%;
+  }
+  .poster .pn {
+    font-family: "Martian Mono", "Courier New", monospace;
+    font-size: 11.5px;
+    font-weight: 600;
+  }
+</style>

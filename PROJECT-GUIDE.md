@@ -36,6 +36,10 @@ src/pages/*.astro  ─┘                      │
 ```
 src/
   components/        Header / Footer / Opening / LocaleScroll / LangSwitch
+                     Hero（首屏）/ Sky（数字与太阳）/ Pass（工牌）/ Poster / Dial（导航转盘）/ Icon
+  scene/             首屏 3D 模型：terrain + parts（建模）、shaders + renderer（WebGL2，无第三方库）、
+                     stage（镜头与动画）、layout（构图）、mount（交互）、worker
+  posters/           项目海报，构建时生成 SVG；没有专属海报的项目按名字自动生成
   content/
     pages/           about.md（首页 About 正文）
     projects/        cuda-knn.md, changeover-dashboard.md, rag-demo.md, iot-iout-validation.md
@@ -47,7 +51,7 @@ src/
   layouts/BaseLayout.astro
   lib/content.ts     isPublic / byOrder / BLOG_CATEGORIES
   pages/             index、projects、research、blog、feed、rss.xml、404
-  styles/global.css  设计 token、导航、玻璃、通用排版
+  styles/global.css  设计 token、导航、按钮、通用排版
 scripts/
   i18n-build.mjs     构建时翻译 + 本地化路由 + RSS + sitemap
   qa-browsers.mjs    三浏览器首页截图
@@ -59,10 +63,15 @@ scripts/
   scan-private.mjs   隐私扫描
   axe.mjs            WCAG A/AA
   record-intro.mjs   录开场视频
+  render-scene.mjs   由 3D 模型导出首屏静帧和等高线图（npm run scene）
+  render-og.mjs      由首页导出分享卡片 og.png（npm run og）
+  subset-fonts.mjs   中日韩标题字体裁剪（npm run fonts / fonts:check）
 public/
   Qingze_Luo_Resume.pdf
   avatar-pig.jpg / favicon.ico / favicon.png / apple-touch-icon.png
-  fonts/             self-hosted WOFF2
+  fonts/             self-hosted WOFF2 + OFL.txt
+  scene/             render-scene.mjs 的产物，已提交，CI 不需要浏览器
+  og.png             render-og.mjs 的产物
 ```
 
 旧 Hexo 站的 HTML/CSS/JS 文件（`index.html`、`style/`、`js/`、`about/`、`WkExperience/` 等）只作参考和备份，**不是新站构建输入**；旧站图片已在 2026-11-16 从当前分支删除，仍可从本地 `legacy-site-2023` tag 找回。不要混进 `src/`。
@@ -89,14 +98,24 @@ blog 的 `category` 三选一：`life`（个人生活分享）、`course`（课�
 当前公开内容：4 段经历、IEEE Access 论文、CUDA KNN（group）、Flextronics 看板（independent / not deployed）、pigy Android（in progress）、RAG demo（in progress）、4 篇课程笔记 + 1 篇项目复盘 + 1 篇生活随笔。
 仍是草稿：DP 论文、IoUT 项目（IoUT 已并入 SOLIDS Lab 经历）。
 
-## 4. 设计系统
+## 4. 设计系统：野外终端（2026-12）
 
-- Light：暖白档案纸 `#e5e3df`，近黑墨 `#0a0a0a`，烧橙 `#a83a22`，亮橙标记 `#ff7500`。
-- Dark：近黑底 + 米白字 + 橙色强调；tokens 都在 `src/styles/global.css` 的 `:root` / `html[data-theme="dark"]`。
-- 字体：Newsreader（标题）、Public Sans（正文）、IBM Plex Mono（标签），全部 self-hosted；不引入 Google Fonts / SF Pro / Apple 素材。
-- 液态玻璃三层：`glass` 实底 → `glass-blur` 毛玻璃 → `glass-refract` SVG 折射；由 `BaseLayout.astro` 的 JS 探测，Firefox 走实底。
-- 首页样式在 `src/pages/index.astro` 的 `<style>`（scoped）；通用样式在 `global.css`。
-- 猪猪头像：`public/avatar-pig.jpg`；Header 和 About Profile 共用；favicon 是同一张图生成的 `.ico/.png` 与 `apple-touch-icon.png`。
+参考 [YHMX](https://github.com/Yhmx6/YHMX) 的设计语言：纸白 / 石墨 / 信号黄、超宽黑体、等高线、网点、
+测绘标记、切角按钮、白模 3D。只借语言，**画面全部重画**：YHMX 的场景图、海报、标志是 CC BY-NC 或身份标识，
+不要拷进来。
+
+- **颜色**（`src/styles/global.css` 的 `:root` 与 `html[data-theme="dark"]`）：
+  纸 `#f5f5f3`、墨 `#171819`、信号黄 `#ffef00`、深色底 `#14181c`。黄色只给可点的、当前的、要注意的东西；
+  黄底上的字永远用 `--on-signal`。`.night` 可以在浅色页里放一块深色区域。
+- **字体**：Anybody（标题、导航、按钮，用宽度轴 100–150%）、Public Sans（正文）、Martian Mono（日期、坐标）、
+  `QZ Hei SC/JP/KR`（中日韩标题，Noto Sans 裁剪到实际用字）。全部 self-hosted，许可见 `public/fonts/OFL.txt`。
+- **首屏**：`Hero.astro`。先显示静帧（`public/scene/hero-*.avif`），宽屏且有显卡时再换成同一秒的实时画面，接缝看不出来。
+  手机、省流量、减弱动效、没有显卡的机器保持静帧，点站点才加载 3D。海岸 + 水下传感网络对应 IEEE Access 论文和 SOLIDS Lab 的工作。
+- **站点**：全景 / 岸上实验室 / 水下载具 / 传感网络。镜头在 `scene/stage.ts` 的 `STATIONS`，文案和链接在 `Hero.astro` 的 `stops`。
+- **深浅两套画法**：浅色是白模，深色是夜间海图。切主题时 3D 会在同一帧里换过去。
+- **导航转盘**：`Dial.astro`，只能从标题栏按钮打开；打开后 1–6 或方向键选择，Esc 关闭。
+- 首页样式在 `src/pages/index.astro` 和各组件的 scoped `<style>`；通用样式在 `global.css`。
+- 猪猪头像：`public/avatar-pig.jpg`；Header 和工牌（`Pass.astro`）共用；favicon 是同一张图生成的 `.ico/.png` 与 `apple-touch-icon.png`。
 
 ## 5. 开场动画 / 语言切换
 
@@ -104,7 +123,8 @@ blog 的 `category` 三选一：`life`（个人生活分享）、`course`（课�
 
 文件：`src/components/Opening.astro`
 
-- 1.78 秒，QL 线稿 + 准星 + 橙色扫描 + 结尾轻微故障。
+- 1.78 秒，QL 线稿 + 信号黄圆盘 + 刻度环 + 扫描线，结尾整张纸向右抽走。
+- 首屏 3D 会等开场结束再启动，不和动画抢主线程。
 - **每次刷新/直接进入会播放**；站内链接跳转不会重播（点击时写 `sessionStorage["qz-intro-skip-next"]`，目标页消费一次）。
 - 点击/按键跳过；`prefers-reduced-motion` 直接跳过。
 - `?intro=off` 只给 QA 截图用，正常用户不需要。
@@ -115,13 +135,15 @@ blog 的 `category` 三选一：`life`（个人生活分享）、`course`（课�
 
 - `LangSwitch.astro` 渲染两组开关：`Header.astro` 的 `nav.lang-switch`（桌面）和移动菜单里的 `.menu-langs`（`as="div"`），链接带 `data-locale="en|zh|ja"`、`lang`、`hreflang`，`data-i18n-skip` 防止被翻译。
 - 语言项显示 **English / 中文 / 日本語 / 한국어 + 矩形国旗**：文字是各语言本名，故意不做翻译（四语页面都长一样）；旗子是 `BaseLayout.astro` 里的内联 `<symbol>`（`#flag-ca` / `#flag-cn` / `#flag-jp` / `#flag-kr`），统一 3:2 小旗，不请求外部资源。改旗子只改那几个 symbol。
-- 带文字后开关变宽，导航在 **≤1160px** 收进汉堡菜单（三个语言时是 1120）；菜单里的语言项是四行整宽。别再改回 1120，否则 1121–1160px 会横向溢出。
+- 带文字后开关变宽，导航在 **≤1160px** 收进汉堡菜单（三个语言时是 1120）。别再改回 1120，否则 1121–1160px 会横向溢出。
+- 1161px 以上按宽度逐级放东西：≤1290 简历只留图标，≤1350 不显示转盘按钮，≤1420 不显示副标题；≤359px 标题栏不放简历（菜单里有）。改导航文字后四种语言都要量一遍。
 - 源码里的 `href` 是占位（`/`、`/zh/`、`/ja/`、`/ko/`）；**构建后的 `i18n-build.mjs` 会把它们改写成当前页面对应语言**，例如 `/projects/` → `/zh/projects/`。
 - 不要手工创建 `src/pages/zh/`、`src/pages/ja/`、`src/pages/ko/`；四语页面由构建脚本生成。
 - 新增一个页面时，只要它走 `BaseLayout`（Header 在），脚本会自动生成 `/zh/`、`/ja/`、`/ko/` 版本并接好切换链接。
 - **切换语言会保留当前阅读位置**：四语是四份静态文档，点切换是整页导航，浏览器默认回到顶部；`components/LocaleScroll.astro`（放在 `BaseLayout` 的 `<head>`）在点击时把「视口顶部所在带 id 的元素 + 偏移」写进 `sessionStorage`，目标页在 `DOMContentLoaded` 恢复；恢复期间 `<html class="locale-restoring">` 隐藏 body，避免先闪一下顶部（规则在 `global.css`）。字体/图片加载完会在读者未滚动时再校正一次。
 - 如果目标页没有对应的 id 锚点，就退回复原原始 `scrollY`。不要改成“切换语言回顶部”，也不要手工在语言链接上加 `scrollTo(0, …)`。
-- 回归测试：`BASE_URL=http://127.0.0.1:4322/ npm run test:locale`（桌面 + 移动折叠菜单，8 项）。
+- **不要给 `<header>` 加 id**：它贴在视口顶部，会被当成“正在读的那一节”，切语言就跳回顶部。
+- 回归测试：`BASE_URL=http://127.0.0.1:4322/ npm run test:locale`（桌面 + 移动折叠菜单，9 项）。
 
 ## 6. 四语翻译系统（重点）
 
@@ -194,7 +216,8 @@ CI 不传 `DEEPSEEK_API_KEY`。如果新增英文内容没跑过本地 `npm run 
 2. 字段按 `src/content.config.ts`；`kind` 用 `group` / `independent` / `research` / `coursework` / `project`；只有内部工具才写 `internal: true`，详情页会显示 Internal prototype 提示；
 3. 真实才写 `verified: true`、`draft: false`；不确定就留草稿；
 4. `order` 控制顺序；首页会显示所有公开项目，`featured` 目前只是保留字段；
-5. `npm run build && npm run i18n`，检查英文/中文/日文/韩文项目页和首页卡片。
+5. `npm run build && npm run i18n`，检查英文/中文/日文/韩文项目页和首页卡片；
+6. 海报会按项目名自动生成。想要专属海报：在 `src/posters/` 写一个函数，登记到 `posters/index.ts` 的 `own`。海报上的数字只能用项目正文里有的。
 
 ### 加一篇论文
 
@@ -213,7 +236,8 @@ CI 不传 `DEEPSEEK_API_KEY`。如果新增英文内容没跑过本地 `npm run 
 1. `src/content/blog/<slug>.md`；
 2. `date`、`description`、`tags`，并设 `category`：`life`（个人生活分享）/ `course`（课程笔记）/ `project`（项目开发心得）；
 3. 发布设 `draft: false`；
-4. build + i18n；RSS 会自动包含。
+4. build + i18n；RSS 会自动包含；
+5. `npm run fonts:check`：中日韩标题有新字时会列出来，跑 `npm run fonts` 补进字体并提交。忘了跑也只是那个字换成系统字体。
 
 ### 给 blog 加图片
 
@@ -244,10 +268,17 @@ CI 不传 `DEEPSEEK_API_KEY`。如果新增英文内容没跑过本地 `npm run 
 
 ### 改样式
 
-- 全站 token / 导航 / 玻璃：`src/styles/global.css`
+- 全站 token / 导航 / 按钮：`src/styles/global.css`
 - 首页专属：`src/pages/index.astro` 的 scoped `<style>`
 - 内页：对应 page 的 scoped `<style>`
-- 改完 `npm run build && npm run i18n:offline`；如果 scoped hash 变了导致 cache miss，再跑 `npm run i18n`。
+- 改完 `npm run build && npm run i18n:offline`。scoped hash 跟文件路径走，只改 CSS 不会 cache miss；改标记结构、挪组件文件才会，届时跑 `npm run i18n`。
+
+### 改首屏 3D
+
+1. 建模在 `src/scene/parts/`，地形在 `terrain.ts`，镜头在 `stage.ts`，画法在 `shaders.ts`；
+2. `npm run scene` 重新导出静帧（静帧和实时画面必须是同一个模型，否则切换时会跳）；
+3. `npm run build && npm run i18n:offline`，起本地服务后 `npm run og` 更新分享卡片；
+4. 着色器里的贴图采样要保持 `precision highp sampler2D`：手机默认低精度，深度图会在平面上画出假线。
 
 ### 加新页面
 
@@ -269,6 +300,7 @@ cd ~/projects/qz-homepage
 npm run check
 npm run build
 npm run i18n:offline
+npm run fonts:check
 python3 -m http.server 4322 -d dist   # 另一个终端
 BASE_URL=http://127.0.0.1:4322/ npm run test:intro
 BASE_URL=http://127.0.0.1:4322/ npm run test:locale
@@ -280,16 +312,17 @@ npm run check:private
 BASE_URL=http://127.0.0.1:4322/ node scripts/axe.mjs
 ```
 
-当前基线（2026-11-15）：
+当前基线（2026-12-19，换新风格后）：
 
 - `npm run check`：0 errors / 0 warnings / 0 hints
-- `qa:pages`：15 个页面 × 2 视口 × 3 浏览器，全过
-- axe：32 个页面/主题组合 clean
-- links：106 条，0 失败（LinkedIn 999 是反爬）
-- private：0 处
-- intro：8/8；locale scroll：8/8；blog filter/search：21/21
-- Lighthouse：手机 99/100/100/100；桌面 87/100/100/100（1.78s 开场影响 Speed Index；英文首页跳过开场 94）
-- 结果文件：`docs/media/qa/lighthouse.json`、`docs/media/qa/three-browser-pages.json`、`docs/media/qa/report.json`
+- 溢出：12 个页面 × 4 语言 × 6 种宽度（320–1440px），0 处
+- axe：58 个页面/主题组合 clean
+- private：0 处；fonts:check：缺 0 字
+- intro：8/8；locale scroll：9/9；blog filter/search：24/24
+- links：169 条；外网的 LinkedIn、DOI、UCI 三条当时的环境连不上，需在本机复查
+- Safari 内核（WebKitGTK 2.52）：40 个页面 × 3 种宽度通过，3D、主题、转盘正常
+- **Firefox 还没跑**；`qa:browsers`、`qa:pages` 和 `docs/media/qa/` 里的截图、报告仍是旧风格，需在本机重跑
+- Lighthouse（服务器开 gzip，同 GitHub Pages）：四语首页手机 96–98/100/100/100（机器忙时会偶尔掉到 89，多测几次），桌面 100/100/100/100；不开压缩手机 93。桌面分数是在没有显卡、保持静帧的机器上测的，有显卡的机器请在本机补测
 
 Lighthouse 需要单独跑，命令示例：
 
@@ -321,6 +354,7 @@ CHROME_PATH="$(node -e "console.log(require('playwright').chromium.executablePat
 - ❌ 不要在未核对简历/哥哥确认时把 `verified` 改成 `true`。
 - ❌ 不要删旧站文件/大图；先问哥哥。
 - ❌ 不要把 `?intro=off` 当成正常入口；它只给 QA。
+- ❌ 不要拷 YHMX 的图、海报、标志；风格可以参考，画面自己画。
 - ❌ 不要加会让 repo 变大的原始大图/视频；先压缩（图片 WebP/JPEG，视频 H.264 720p/20MB 内）。
 
 ## 11. 仍待确认

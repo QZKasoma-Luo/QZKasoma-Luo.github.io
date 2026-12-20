@@ -10,3 +10,6 @@ design/firefox-app/
 
 # local QA browsers / large test tools
 .tools/
+
+# Font sources for npm run fonts
+.cache/

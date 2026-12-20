@@ -1,5 +1,6 @@
 ---
 import { getCollection } from 'astro:content';
+import Poster from '../../components/Poster.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { byOrder, isPublic } from '../../lib/content';
 
@@ -29,25 +30,28 @@ const kindLabel: Record<string, string> = {
   <div class="wrap list">
     {
       projects.length > 0 ? (
-        projects.map((project) => (
-          <a class="item" href={`/projects/${project.id}/`}>
-            <span class="year">{project.data.year}</span>
-            <span class="main">
-              <span class="kind">
-                {kindLabel[project.data.kind]}
-                {project.data.status === 'in-progress' ? ' · In progress' : ''}
-              </span>
-              <h2>{project.data.title}</h2>
-              <p>{project.data.summary}</p>
-              <span class="tags">
-                {project.data.tags.map((tag) => (
-                  <span class="tag">{tag}</span>
-                ))}
-              </span>
-            </span>
-            <span class="arrow" aria-hidden="true">↗</span>
-          </a>
-        ))
+        <div class="rows">
+          {projects.map((project) => (
+            <a class="row" href={`/projects/${project.id}/`}>
+              <span class="thumb"><Poster id={project.id} title={project.data.title} year={project.data.year} /></span>
+              <div>
+                <div class="row-top">
+                  <span class="key">{kindLabel[project.data.kind]}</span>
+                  <span class="mono">{project.data.year}</span>
+                  {project.data.status === 'in-progress' ? <span class="tag tag-accent">In progress</span> : null}
+                </div>
+                <h2>{project.data.title}</h2>
+                <p>{project.data.summary}</p>
+                {project.data.tags.length ? (
+                  <div class="tags">
+                    {project.data.tags.map((tag) => <span class="tag">{tag}</span>)}
+                  </div>
+                ) : null}
+              </div>
+              <span class="row-arrow" aria-hidden="true">↗</span>
+            </a>
+          ))}
+        </div>
       ) : (
         <p class="empty">Projects are being finalized.</p>
       )
@@ -57,76 +61,50 @@ const kindLabel: Record<string, string> = {
 
 <style>
   .list {
-    padding-bottom: 80px;
+    padding-bottom: clamp(72px, 9vw, 120px);
   }
-  .item {
-    display: grid;
-    grid-template-columns: 56px minmax(0, 1fr) 24px;
-    gap: 24px;
-    padding: 26px 0 28px;
-    border-bottom: 1px solid var(--line);
-    text-decoration: none;
+  .row {
+    grid-template-columns: clamp(120px, 14vw, 196px) minmax(0, 1fr) 40px;
+    padding-block: 30px;
   }
-  .item:first-child {
-    border-top: 1px solid var(--line);
-  }
-  .year {
-    padding-top: 6px;
-    color: var(--muted);
-    font-family: var(--font-mono);
-    font-size: 0.58rem;
-  }
-  .kind {
+  .thumb {
     display: block;
-    margin-bottom: 7px;
-    color: var(--accent);
-    font-family: var(--font-mono);
-    font-size: 0.52rem;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
+    box-shadow: 0 12px 22px -14px rgba(10, 16, 22, 0.6);
+    transition: transform 0.4s var(--settle);
   }
-  h2 {
-    margin-bottom: 6px;
-    font-size: clamp(1.5rem, 2.6vw, 2rem);
-    font-weight: 300;
-    line-height: 1.12;
-    letter-spacing: -0.02em;
+  .row:hover .thumb {
+    transform: rotate(-1.6deg) scale(1.02);
   }
-  p {
-    max-width: 64ch;
-    margin: 0;
-    color: var(--muted);
-    font-size: 0.86rem;
-    line-height: 1.55;
-  }
-  .tags {
+  .row-top {
     display: flex;
     flex-wrap: wrap;
-    gap: 5px;
-    margin-top: 11px;
+    align-items: center;
+    gap: 6px 14px;
+    min-height: 28px;
+    margin-bottom: 8px;
   }
-  .arrow {
+  .row-top .mono {
     color: var(--muted);
-    justify-self: end;
-    padding-top: 3px;
   }
-  .item:hover .arrow {
-    color: var(--accent);
+  .row h2 {
+    font-size: clamp(1.4rem, 2.5vw, 2.3rem);
   }
-  .item:hover h2 {
-    color: var(--green);
+  @media (hover: hover) {
+    .row:hover .row-top > :not(.tag) {
+      color: var(--on-signal);
+    }
   }
   .empty {
     color: var(--muted);
     padding: 30px 0;
   }
-  @media (max-width: 620px) {
-    .item {
-      grid-template-columns: 36px minmax(0, 1fr);
-      gap: 12px;
+  @media (max-width: 720px) {
+    .row {
+      grid-template-columns: 96px minmax(0, 1fr);
+      gap: 16px;
     }
-    .arrow {
-      display: none;
+    .row p {
+      font-size: 0.9375rem;
     }
   }
 </style>

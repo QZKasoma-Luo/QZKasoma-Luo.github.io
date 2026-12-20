@@ -1,0 +1,660 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import Icon from './Icon.astro';
+import Sky from './Sky.astro';
+import { BOX, BOX_WIDTH } from '../scene/layout';
+import { frame } from '../scene/layout';
+import { locate, projection } from '../scene/renderer';
+import { PINS } from '../scene/stage';
+
+interface Props {
+  site: CollectionEntry<'site'>['data'];
+  latest: { title: string; href: string };
+}
+
+const { site, latest } = Astro.props;
+
+// The still and the pins are placed at build time with the same camera the live view uses.
+const aspect = BOX_WIDTH / BOX.span;
+const { vp } = projection(frame('home', aspect * 900, 900, BOX.left / BOX_WIDTH).view, aspect);
+const pin = (name: keyof typeof PINS) => {
+  const [x, y] = locate(vp, PINS[name]);
+  return `left:${(x * 100).toFixed(2)}%;top:${(y * 100).toFixed(2)}%`;
+};
+
+const stops = [
+  { id: 'shore', no: 1, name: 'Shore lab', text: 'I do my graduate work at the University of Victoria, on this coast.', link: 'About me', href: '#about' },
+  { id: 'vehicle', no: 2, name: 'Vehicle', text: 'In the SOLIDS Lab I run BlueOS in Docker, to test vehicle software without the hardware.', link: 'Lab work', href: '#experience' },
+  { id: 'seabed', no: 3, name: 'Sensor network', text: 'A paper I co-authored is about detecting and predicting DDoS attacks on networks like this one.', link: 'Read about the paper', href: latest.href },
+] as const;
+---
+
+<section class="hero" id="top" aria-labelledby="hero-name">
+  <div class="hero-view" data-scene>
+    <div class="hero-stage" aria-hidden="true">
+      <Sky />
+      <div class="hero-still"></div>
+    </div>
+    <canvas class="hero-canvas" aria-hidden="true"></canvas>
+    <div class="hero-stage hero-pins" aria-hidden="true">
+      {stops.map((stop) => (
+        <button class="pin" type="button" tabindex="-1" data-pin={stop.id} data-go={stop.id} style={pin(stop.id)}><i>{stop.no}</i></button>
+      ))}
+    </div>
+  </div>
+
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <h1 id="hero-name" data-i18n-skip><span>Qingze</span> <span>Luo</span></h1>
+      <p class="hero-place"><i class="hatch" aria-hidden="true"></i><span>VICTORIA, BC · 48.4°N</span></p>
+    </div>
+    <p class="lead">{site.tagline}</p>
+    <div class="hero-actions">
+      <a class="btn btn-solid" href="#contact"><span>{site.availability}</span><Icon name="next" /></a>
+      <a class="btn btn-ghost" href="#projects"><span>See my projects</span></a>
+    </div>
+
+    <div class="track" data-track>
+      <div class="stops" role="group" aria-label="Views of the model">
+        <button class="stop" type="button" data-go="home" aria-pressed="true"><span class="stop-mark"></span><span class="stop-name">Overview</span></button>
+        {stops.map((stop) => (
+          <button class="stop" type="button" data-go={stop.id} aria-pressed="false">
+            <span class="stop-mark"></span><span class="stop-name">{stop.name}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+    <div class="notes" aria-live="polite">
+      {stops.map((stop) => (
+        <div class="note" data-note={stop.id}>
+          <p>{stop.text}</p>
+          <a href={stop.href}>{stop.link}</a>
+        </div>
+      ))}
+    </div>
+
+    <aside class="plate" aria-label="At a glance">
+      <div class="plate-cell">
+        <span class="key">Study</span>
+        <p>MASc Electrical &amp; Computer Engineering</p>
+        <p class="plate-more">University of Victoria · BSc Computer Science</p>
+      </div>
+      <div class="plate-cell">
+        <span class="key">Focus</span>
+        <p>{site.focus.map((f) => f.replace(/^(\S{1,3}) /, '$1\u00a0')).join('\u00a0· ')}</p>
+      </div>
+      <a class="plate-cell plate-wide" href={latest.href}>
+        <span class="key">Latest</span>
+        <p>{latest.title}</p>
+      </a>
+      <div class="plate-cell plate-wide plate-links">
+        <span class="key">Elsewhere</span>
+        <a href={site.socials.github} target="_blank" rel="noreferrer">GitHub ↗</a>
+        <a href={site.socials.linkedin} target="_blank" rel="noreferrer">LinkedIn ↗</a>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<script>
+  import type { Live } from '../scene/mount';
+  import type { Station } from '../scene/stage';
+
+  const host = document.querySelector<HTMLElement>('[data-scene]');
+  const canvas = host?.querySelector('canvas');
+  const track = document.querySelector<HTMLElement>('[data-track]');
+
+  // Without a graphics chip the browser draws WebGL on the processor, which would
+  // keep a laptop busy for a moving picture. Such machines keep the still.
+  const accelerated = () => {
+    try {
+      const gl = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true });
+      if (!gl) return false;
+      const info = gl.getExtension('WEBGL_debug_renderer_info');
+      const name = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+      gl.getExtension('WEBGL_lose_context')?.loseContext();
+      return !/swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
+    } catch {
+      return false;
+    }
+  };
+
+  if (host && canvas && track && 'WebGL2RenderingContext' in window) {
+    let live: Promise<Live | null> | null = null;
+    const wake = () => {
+      live ??= import('../scene/mount').then((m) => m.mount(host, canvas)).catch(() => null);
+      return live;
+    };
+
+    const go = (to: Station) => {
+      document.querySelectorAll<HTMLElement>('[data-go]').forEach((b) => {
+        if (b.classList.contains('stop')) b.setAttribute('aria-pressed', String(b.dataset.go === to));
+        b.classList.toggle('is-on', b.dataset.go === to);
+      });
+      document.querySelectorAll<HTMLElement>('[data-note]').forEach((n) => {
+        n.classList.toggle('is-shown', n.dataset.note === to);
+      });
+      track.parentElement?.classList.toggle('has-note', to !== 'home');
+      void wake().then((view) => view?.go(to));
+    };
+    document.addEventListener('click', (event) => {
+      const button = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-go]') : null;
+      if (button) go(button.dataset.go as Station);
+    });
+    track.classList.add('is-ready');
+
+    // Wide screens go live once the page is idle. Small screens, data savers and
+    // readers who prefer less motion keep the still until they pick a station.
+    const saver = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+    const wide = window.matchMedia('(min-width: 901px)').matches;
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (wide && !calm && !saver) {
+      const root = document.documentElement;
+      const start = () => {
+        if (accelerated()) void wake();
+      };
+      const settle = () => ('requestIdleCallback' in window ? requestIdleCallback(start, { timeout: 1500 }) : setTimeout(start, 300));
+      // Building the model takes a moment of main-thread time: never spend it while the opening plays.
+      const later = () => {
+        if (!root.classList.contains('intro-active')) return void setTimeout(settle, 200);
+        const watch = new MutationObserver(() => {
+          if (root.classList.contains('intro-active')) return;
+          watch.disconnect();
+          setTimeout(settle, 260);
+        });
+        watch.observe(root, { attributes: true, attributeFilter: ['class'] });
+      };
+      if (document.readyState === 'complete') later();
+      else window.addEventListener('load', later, { once: true });
+    }
+  }
+</script>
+
+<style>
+  .hero {
+    position: relative;
+    isolation: isolate;
+    margin-top: calc(var(--head) * -1);
+    overflow: clip;
+    border-bottom: 1px solid var(--line);
+  }
+  .hero-view {
+    --cx: 70;
+    --zoom: 1;
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    overflow: clip;
+    touch-action: pan-y;
+    cursor: grab;
+    background: linear-gradient(180deg, transparent 60%, color-mix(in srgb, var(--paper-2) 70%, transparent));
+  }
+  .hero-view:global(.is-held) {
+    cursor: grabbing;
+    user-select: none;
+  }
+  .hero-stage {
+    position: absolute;
+    top: 0;
+    left: calc(var(--cx) * 1%);
+    height: 100%;
+    aspect-ratio: 26 / 17.5;
+    transform: translateX(-38.4615%);
+  }
+  .hero-pins {
+    pointer-events: none;
+  }
+  .hero-still,
+  .hero-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .hero-still {
+    background: image-set(url("/scene/hero-day.avif") type("image/avif"), url("/scene/hero-day.webp") type("image/webp")) center / 100% 100% no-repeat;
+  }
+  :global(html[data-theme="dark"]) .hero-still {
+    background-image: image-set(url("/scene/hero-night.avif") type("image/avif"), url("/scene/hero-night.webp") type("image/webp"));
+  }
+  .hero-canvas {
+    opacity: 0;
+  }
+  .hero-view:global(.is-live) .hero-canvas {
+    opacity: 1;
+    transition: opacity 0.5s;
+  }
+  .hero-view:global(.is-live) .hero-still {
+    opacity: 0;
+    transition: opacity 0.1s 0.5s;
+  }
+
+  .pin {
+    position: absolute;
+    z-index: 2;
+    width: 44px;
+    height: 72px;
+    margin: -74px 0 0 -22px;
+    padding: 0;
+    border: 0;
+    background: none;
+    pointer-events: auto;
+    cursor: pointer;
+  }
+  .pin::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 34px;
+    bottom: 2px;
+    width: 1.5px;
+    margin-left: -0.75px;
+    background: var(--ink);
+  }
+  .pin:global(.is-off) {
+    visibility: hidden;
+  }
+  .pin i {
+    position: absolute;
+    left: 10px;
+    top: 5px;
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    background: var(--ink);
+    color: var(--paper);
+    font-family: var(--font-display);
+    font-size: 0.8125rem;
+    font-style: normal;
+    font-weight: 850;
+    line-height: 1;
+    clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+    transform: scale(1.36);
+    transition: background-color 0.18s, color 0.18s;
+  }
+  .pin:hover i,
+  .pin:global(.is-on) i {
+    background: var(--signal);
+    color: var(--on-signal);
+  }
+
+  .hero-grid {
+    display: grid;
+    grid-template: "copy plate" auto "text plate" auto "acts plate" auto ". plate" minmax(0, 1fr) "track plate" auto / minmax(0, 1fr) minmax(0, 452px);
+    column-gap: 40px;
+    height: clamp(640px, 100svh, 1060px);
+    padding-block: calc(var(--head) + clamp(20px, 6.5vh, 78px)) clamp(22px, 3.4vh, 40px);
+    pointer-events: none;
+  }
+  .hero-grid > * {
+    pointer-events: auto;
+  }
+  .hero-copy {
+    grid-area: copy;
+    margin-top: clamp(0px, calc((100svh - 640px) * 0.34), 140px);
+    pointer-events: none;
+  }
+  .hero-copy h1 {
+    margin-left: -0.045em;
+    font-size: clamp(4rem, min(7.7vw, 15.6vh), 8.8rem);
+    font-stretch: 150%;
+    letter-spacing: -0.04em;
+    line-height: 0.89;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .hero-copy h1 span {
+    display: block;
+  }
+  .hero-place {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: clamp(18px, 3vh, 30px) 0 0;
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+  /* A note takes the place of the lead, so nothing else on the page has to move. */
+  .lead,
+  .notes {
+    grid-area: text;
+    justify-self: start;
+    margin: clamp(12px, 1.8vh, 18px) 0 0;
+    font-size: clamp(1rem, 1.18vw, 1.18rem);
+    line-height: 1.5;
+  }
+  .lead {
+    max-width: 37ch;
+  }
+  :global(html:is([lang="zh-Hans"], [lang="ja"], [lang="ko"])) .lead {
+    max-width: 24em;
+  }
+  .hero-grid:global(.has-note) .lead {
+    visibility: hidden;
+  }
+  .hero-actions {
+    grid-area: acts;
+    justify-self: start;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: clamp(18px, 3vh, 30px);
+  }
+
+  .track {
+    grid-area: track;
+    align-self: end;
+    visibility: hidden;
+  }
+  .track:global(.is-ready) {
+    visibility: visible;
+  }
+  .stops {
+    display: flex;
+    align-items: flex-start;
+    width: max-content;
+    max-width: 100%;
+  }
+  .stop {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    min-width: clamp(96px, 9.6vw, 148px);
+    padding: 0 14px 0 0;
+    border: 0;
+    background: none;
+    text-align: left;
+    cursor: pointer;
+  }
+  .stop-mark {
+    position: relative;
+    display: block;
+    height: 22px;
+    margin-bottom: 4px;
+  }
+  .stop-mark::before {
+    content: "";
+    position: absolute;
+    left: 8px;
+    right: -22px;
+    top: 10px;
+    height: 2px;
+    background: var(--ink);
+  }
+  .stop:last-child .stop-mark::before {
+    display: none;
+  }
+  .stop-mark::after {
+    content: "";
+    position: absolute;
+    left: 1px;
+    top: 4px;
+    width: 14px;
+    height: 14px;
+    border: 2px solid var(--ink);
+    background: var(--paper);
+    transform: rotate(45deg);
+    transition: background-color 0.2s, transform 0.4s var(--settle);
+  }
+  .stop[aria-pressed="true"] .stop-mark::after {
+    background: var(--signal);
+    transform: rotate(45deg) scale(1.28);
+  }
+  .stop:hover .stop-mark::after {
+    background: var(--signal);
+  }
+  .stop-name {
+    display: inline-block;
+    font-family: var(--font-display);
+    font-size: 0.875rem;
+    font-weight: 620;
+    line-height: 1.3;
+  }
+  .stop[aria-pressed="true"] .stop-name {
+    font-weight: 800;
+  }
+  .notes {
+    display: grid;
+    max-width: 41ch;
+    pointer-events: none;
+  }
+  .note {
+    grid-area: 1 / 1;
+    padding-left: 18px;
+    border-left: 6px solid var(--signal);
+    visibility: hidden;
+  }
+  .note:global(.is-shown) {
+    visibility: visible;
+    pointer-events: auto;
+    animation: note 0.36s var(--ease);
+  }
+  @keyframes note {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+  .note p {
+    margin: 0 0 2px;
+  }
+  .note a {
+    font-family: var(--font-display);
+    font-size: 0.9375rem;
+    font-weight: 760;
+  }
+  .note a:hover {
+    background: var(--signal);
+    color: var(--on-signal);
+  }
+
+  /* Title block: every drawing has one in this corner. */
+  .plate {
+    grid-area: plate;
+    align-self: end;
+    display: grid;
+    grid-template-columns: 1.05fr 1fr;
+    background: var(--surface);
+    border: 2px solid var(--ink);
+  }
+  .plate-cell {
+    padding: 10px 14px 12px;
+    text-decoration: none;
+  }
+  .plate-cell + .plate-cell {
+    border-left: 1px solid var(--line-strong);
+  }
+  .plate-wide {
+    grid-column: 1 / -1;
+    border-top: 1px solid var(--line-strong);
+    border-left: 0 !important;
+  }
+  a.plate-cell:hover {
+    background: var(--signal);
+    color: var(--on-signal);
+  }
+  a.plate-cell:hover .key {
+    color: var(--on-signal);
+  }
+  .plate p {
+    margin: 2px 0 0;
+    text-wrap: balance;
+    font-size: 0.9375rem;
+    font-weight: 560;
+    line-height: 1.38;
+  }
+  /* Chinese and Japanese may break anywhere; keep each subject in one piece. */
+  .plate-cell:not(.plate-wide) p,
+  :global(html[lang="zh-Hans"]) .plate p {
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+  .plate .plate-more {
+    color: var(--muted);
+    font-size: 0.8125rem;
+    font-weight: 400;
+  }
+  .plate-links {
+    display: flex;
+    align-items: center;
+    gap: 6px 18px;
+    padding-block: 4px;
+  }
+  .plate-links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 34px;
+    font-family: var(--font-display);
+    font-size: 0.9375rem;
+    font-weight: 720;
+    text-decoration: none;
+  }
+  .plate-links a:hover {
+    background: var(--signal);
+    color: var(--on-signal);
+  }
+
+  .hero-stage :global(.sky) {
+    transition: opacity 0.5s;
+  }
+  .hero-view:global(.is-near) :global(.sky) {
+    opacity: 0;
+  }
+  @media (min-width: 901px) and (max-height: 740px) {
+    .plate-more {
+      display: none;
+    }
+    .plate {
+      font-size: 0.9rem;
+    }
+  }
+  @media (min-width: 1700px) {
+    .hero-view {
+      --cx: 71;
+    }
+  }
+  @media (min-width: 901px) and (max-width: 1180px) {
+    .hero-view {
+      --cx: 73;
+    }
+    /* No room beside the drawing: the title block becomes a strip under it. */
+    .hero-grid {
+      grid-template: "copy" auto "text" auto "acts" auto "." minmax(0, 1fr) "track" auto "plate" auto / minmax(0, 1fr);
+      height: clamp(760px, calc(100svh + 70px), 1100px);
+    }
+    .plate {
+      grid-template-columns: 1fr 1fr 1.35fr auto;
+      margin-top: 20px;
+    }
+    .plate-wide {
+      grid-column: auto;
+      border-top: 0;
+      border-left: 1px solid var(--line-strong) !important;
+    }
+    .plate-links {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0;
+      padding-block: 10px;
+    }
+    .plate-links a {
+      min-height: 28px;
+    }
+  }
+
+  /* Small screens: the drawing becomes a band between the words and the title block. */
+  @media (max-width: 900px) {
+    .hero {
+      padding-top: var(--head);
+      display: flex;
+      flex-direction: column;
+    }
+    .hero-grid {
+      display: contents;
+    }
+    .hero-copy,
+    .lead,
+    .hero-actions {
+      order: 1;
+      align-self: flex-start;
+      width: min(100% - var(--edge) * 2, 620px);
+      margin-inline: var(--edge);
+    }
+    .hero-copy {
+      margin-top: 0;
+      padding-top: 26px;
+    }
+    .hero-grid:global(.has-note) .lead {
+      visibility: visible;
+    }
+    .hero-copy h1 {
+      font-size: clamp(2.6rem, 15.3vw, 7.4rem);
+    }
+    .hero-view {
+      --cx: 42;
+      order: 2;
+      position: relative;
+      inset: auto;
+      z-index: 0;
+      height: min(112vw, 74svh);
+      margin-top: 6px;
+      cursor: auto;
+    }
+    .hero-still {
+      background-image: image-set(url("/scene/hero-day-s.avif") type("image/avif"), url("/scene/hero-day-s.webp") type("image/webp"));
+    }
+    :global(html[data-theme="dark"]) .hero-still {
+      background-image: image-set(url("/scene/hero-night-s.avif") type("image/avif"), url("/scene/hero-night-s.webp") type("image/webp"));
+    }
+    .track {
+      order: 3;
+      align-self: stretch;
+      margin: 0 var(--edge) 24px;
+    }
+    .notes {
+      order: 3;
+      max-width: none;
+      margin: 0 var(--edge);
+    }
+    .note {
+      margin-bottom: 26px;
+    }
+    .note:not(:global(.is-shown)) {
+      display: none;
+    }
+    .stops {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      width: 100%;
+    }
+    .stop {
+      min-width: 0;
+      min-height: 60px;
+      padding-right: 6px;
+    }
+    .stop-name {
+      font-size: 0.8125rem;
+    }
+    .stop-mark::before {
+      right: -14px;
+    }
+    .plate {
+      order: 4;
+      align-self: stretch;
+      margin: 0 var(--edge) 34px;
+    }
+  }
+  @media (max-width: 460px) {
+    .hero-actions .btn {
+      width: 100%;
+    }
+    .lead {
+      max-width: none;
+    }
+  }
+</style>

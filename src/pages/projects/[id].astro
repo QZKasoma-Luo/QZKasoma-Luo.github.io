@@ -1,6 +1,7 @@
 ---
 import { getCollection, render } from 'astro:content';
 import type { CollectionEntry } from 'astro:content';
+import Poster from '../../components/Poster.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { isPublic } from '../../lib/content';
 
@@ -49,6 +50,10 @@ const linkEntries = [
       <p class="draft-note">Draft content — pending résumé verification</p>
     ) : null}
 
+    <div class="sheet">
+      <Poster id={project.id} title={project.data.title} year={project.data.year} />
+    </div>
+
     <header class="detail-head">
       <p class="kind">{kindLabel[project.data.kind]} · {project.data.year}</p>
       <h1>{project.data.title}</h1>
@@ -94,52 +99,67 @@ const linkEntries = [
 
 <style>
   .detail {
-    padding-block: 46px 80px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(250px, 384px);
+    column-gap: clamp(36px, 6vw, 110px);
+    padding-block: clamp(20px, 3vw, 40px) clamp(72px, 9vw, 120px);
+  }
+  .detail > * {
+    grid-column: 1;
+  }
+  .back-link {
+    justify-self: start;
+  }
+  .detail > .sheet {
+    grid-column: 2;
+    grid-row: 1 / span 12;
+    align-self: start;
+    position: sticky;
+    top: calc(var(--head) + 24px);
+    box-shadow: 0 30px 44px -26px rgba(10, 16, 22, 0.6);
   }
   .kind {
     margin: 0 0 12px;
-    color: var(--accent);
-    font-family: var(--font-mono);
-    font-size: 0.58rem;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
+    font-family: var(--font-display);
+    font-size: 0.9375rem;
+    font-weight: 680;
   }
   h1 {
-    max-width: 24ch;
-    font-size: clamp(2.2rem, 5vw, 4rem);
-    font-weight: 300;
-    line-height: 1.02;
+    font-size: clamp(2.1rem, 4.7vw, 4.2rem);
+    line-height: 1;
     letter-spacing: -0.03em;
   }
+  :global(html:is([lang="zh-Hans"], [lang="ja"], [lang="ko"])) h1 {
+    font-size: clamp(1.9rem, 4vw, 3.5rem);
+    line-height: 1.16;
+  }
   .lede {
-    max-width: 62ch;
-    margin: 18px 0 0;
-    color: var(--muted);
-    font-size: 1.02rem;
-    line-height: 1.63;
-  }
-  .tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 5px;
-    margin-top: 18px;
-  }
-  .notice {
-    max-width: 68ch;
-    margin: 30px 0 0;
-    padding: 14px 16px;
-    border-left: 2px solid var(--accent);
-    background: var(--paper-2);
+    max-width: 60ch;
+    margin: 20px 0 0;
     color: var(--ink-soft);
-    font-size: 0.84rem;
-    line-height: 1.55;
+    font-size: 1.125rem;
+    line-height: 1.58;
   }
-  .article-body {
-    margin-top: 36px;
+  .detail-head .tags {
+    margin-top: 22px;
   }
-  @media (max-width: 620px) {
+  @media (max-width: 900px) {
     .detail {
-      padding-block: 30px 56px;
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .detail > .sheet {
+      grid-column: 1;
+      grid-row: auto;
+      order: 2;
+      position: static;
+      width: min(340px, 100%);
+      margin-top: 34px;
+    }
+    .detail > :not(.sheet) {
+      order: 3;
+    }
+    .detail > :is(.back-link, .draft-note, .detail-head) {
+      order: 1;
     }
   }
 </style>
