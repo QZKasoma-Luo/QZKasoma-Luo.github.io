@@ -201,7 +201,9 @@ and are **not** used here; every picture on this site is drawn by the code in th
   `inside.ts` its parts, `coat.ts` how paint, glass, and lamps are drawn. `hall/` holds the ship,
   with `light.ts` for what the hall gives off and what polished surfaces mirror. `leg.ts` plans a
   drive, and `live.ts` flies the camera so that it stays inside the walls. The machines in the
-  cabins come from the models of other pages, built in a second worker.
+  cabins come from the models of other pages, built in a second worker. The first of `PAINTS` in
+  `scene.ts` is the paint of the owner's car; the page starts with it, and the stills and dots
+  show it.
 - **Résumé.** `record.ts` puts six entries together from `data/resume.yaml` and the content
   collections. `Entry.astro` writes one of them, in a cabin of the hangar and in `Record.astro`,
   the section under the other pages. The teleprinter prints them in short. Nothing is written twice.

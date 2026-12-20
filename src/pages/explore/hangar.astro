@@ -8,7 +8,8 @@ import { record } from '../../explore/record';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 
 const cabins = await record(), keys = [{ id: 'car', name: 'The car', n: 'GT' }, ...cabins];
-const paints = [['soul', 'Soul Red Crystal', '#a3121f'], ['machine', 'Machine Grey', '#62666b'], ['snow', 'Snowflake White Pearl', '#eeeeea'], ['polymetal', 'Polymetal Grey', '#6f7b82'], ['ceramic', 'Ceramic', '#c9cac4']];
+// In the order of PAINTS (hangar/scene.ts). The first is the one on the car itself.
+const paints = [['snow', 'Snowflake White Pearl', '#eeeeea'], ['soul', 'Soul Red Crystal', '#a3121f'], ['machine', 'Machine Grey', '#62666b'], ['polymetal', 'Polymetal Grey', '#6f7b82'], ['ceramic', 'Ceramic', '#c9cac4']];
 
 // Which still lies on the stage: by place, by theme
 const sheets = PLACES.map((id, i) => {
@@ -28,7 +29,7 @@ const shown = PLACES.map((id) => `.hangar:has([value="${id}"]:checked) [data-for
 
     <div class="hangar-words" aria-live="polite">
       <article class="hangar-note is-car" data-for="car">
-        <p class="stage-lead">My car, parked in a spaceship. It is a 2024 Mazda3 GT, the sedan. Round the hall are six cabins with my résumé in them. Pick one and the car drives there.</p>
+        <p class="stage-lead">My car, parked in a spaceship. It is a 2024 Mazda3 GT, the sedan, in pearl white. Round the hall are six cabins with my résumé in them. Pick one and the car drives there.</p>
         <dl class="hangar-figures" data-i18n-parts>
           <div><dt>Length</dt><dd class="mono" data-i18n-skip>4,662 mm</dd></div>
           <div><dt>Height</dt><dd class="mono" data-i18n-skip>1,445 mm</dd></div>
@@ -74,7 +75,7 @@ const shown = PLACES.map((id) => `.hangar:has([value="${id}"]:checked) [data-for
   <section class="wrap facts">
     <div>
       <h2>The car</h2>
-      <p>Drawn in code, like everything here, after the factory’s measurements. You can choose one of five paints that Mazda Canada lists for the 2024 GT. The plate and the badge are made up, and this page has nothing to do with Mazda.</p>
+      <p>Drawn in code, like everything here, after the factory’s measurements. You can choose one of five paints that Mazda Canada lists for the 2024 GT; the first is the one on my car. The plate and the badge are made up, and this page has nothing to do with Mazda.</p>
       <p class="small">Source: <a href="https://www.mazda.ca/globalassets/mazda-canada/en/pdf/brochures/vehicles/mazda3/2024-mazda-mazda3-specs-en.pdf" target="_blank" rel="noreferrer">specifications of the 2024 Mazda3</a>, Mazda Canada.</p>
     </div>
     <div>

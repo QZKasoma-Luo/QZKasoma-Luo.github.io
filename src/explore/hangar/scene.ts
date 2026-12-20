@@ -51,13 +51,13 @@ const picture = async (name: string) => createImageBitmap(await (await fetch(`/e
 export const globes = () => Promise.all([picture('clouds'), picture('ground')]);
 
 export interface Paint { id: string; lively: Vec3; deep: Vec3; metal: number }
-/** The factory paints of the 2024 GT that this page offers. */
+/** The factory paints of the 2024 GT that this page offers. The first is the one on the owner's car, so the stills have it too. */
 export const PAINTS: Paint[] = [
+  { id: 'snow', lively: [0.82, 0.812, 0.79], deep: [0.47, 0.5, 0.54], metal: 0.35 },
   { id: 'soul', lively: [0.66, 0.012, 0.028], deep: [0.09, 0, 0.006], metal: 0.85 },
   { id: 'machine', lively: [0.3, 0.315, 0.33], deep: [0.03, 0.034, 0.038], metal: 0.9 },
-  { id: 'snow', lively: [0.9, 0.9, 0.88], deep: [0.72, 0.73, 0.73], metal: 0.1 },
   { id: 'polymetal', lively: [0.32, 0.37, 0.4], deep: [0.1, 0.125, 0.14], metal: 0.35 },
-  { id: 'ceramic', lively: [0.72, 0.73, 0.71], deep: [0.42, 0.44, 0.44], metal: 0.45 },
+  { id: 'ceramic', lively: [0.6, 0.615, 0.6], deep: [0.34, 0.36, 0.365], metal: 0.45 },
 ];
 
 export const CHUNK: Chunk = {

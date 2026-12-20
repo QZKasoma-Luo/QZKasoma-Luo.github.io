@@ -17,6 +17,8 @@ void coat(inout Surf s,inout vec3 n,vec3 view){
     // Clear coat over a layer that glows when faced and sinks into the dark at the edges
     float edge=v_o.x-u_coat.x+(h21(floor(v_o.yz*46.)+floor(v_o.x*46.)*3.)-.5)*.16*u_coat.y,new=step(0.,edge);
     s.tint=mix(mix(u_deep,u_paint,pow(nv,1.25)),mix(u_deep2,u_paint2,pow(nv,1.25)),new);s.metal=mix(u_metal,u_metal2,new);s.rough=.36;s.coat=1.;
+    // In the dark hall a pale paint would turn grey, so it gets more of the light there is.
+    s.tint*=1.+u_night*smoothstep(.45,.72,dot(s.tint,vec3(.3,.59,.11)));
     s.glow+=vec3(1.,.86,.55)*u_coat.y*(exp(-abs(edge)*38.)*2.2+exp(-max(edge,0.)*5.)*new*.10);
     vec3 q=v_o*1400.,c=floor(q);
     float near=1.-smoothstep(.25,.9,length(fwidth(q)));
