@@ -21,9 +21,10 @@ the QA gates are in place. Deployed through GitHub Actions → GitHub Pages.
   first click of a visit starts it, which on a first visit is the click that starts the opening,
   and the key in the header turns it off for good (section 5). Pages change in place, without a
   new document, so it plays on over every link (section 3).
-- Opening animation: a ship cruising into the stars waits for a click, a tap, or a key, then
-  boosts into the light ahead, and the page comes through 1.7 s later; Escape skips it. Plays once
-  in a visit: not again on a refresh or after a link (section 6).
+- Opening animation: a ship cruising into the stars waits for a click, a tap, or a key. Then it
+  counts 3, 2, 1 on the beat of the music, which the click has started, goes on the fourth beat,
+  and nears the speed of light until the page comes out of the flash, about 5 s after the click;
+  Escape skips it. Plays once in a visit: not again on a refresh or after a link (section 6).
 - Four legacy course-note posts migrated and published with a “Course notes” label; RAG demo entry is public as “In progress”.
 - pigy Android app entry is public as “In progress”, with its milestone status and no public repository/build claim.
 - Self-hosted fonts, OG card, 2023 pig-avatar favicon and profile, robots.txt.
@@ -290,7 +291,11 @@ One minute in C minor at 120 beats, so every second falls on a beat, and the hit
   the visitor turned it off before. The keyboard does not, for who has not asked: they may be
   listening to a screen reader. (`music: key` would wait for the key.) What was pressed stays in
   `localStorage`; what began by itself lasts for the visit, in `sessionStorage`. The file is loaded
-  after the first wish. If the browser wants a click first, the key says so with a yellow foot
+  after the first wish, or while the opening waits on a first visit, so that the music is there
+  with the click that starts it (not with Save-Data on, and not for who turned it off). That fetch
+  starts two seconds after the page has loaded: sooner, Lighthouse counts the 1.2 MB into the
+  largest paint of the page on a phone (75 instead of 96). If the
+  browser wants a click first, the key says so with a yellow foot
   (`data-state="waiting"`). Under the opening the key does not hop to be noticed; it does when the
   page is there.
 - **Quiet** when the page is hidden, when another tab turned it off, and when the file fails: then
@@ -335,8 +340,16 @@ One minute in C minor at 120 beats, so every second falls on a beat, and the hit
   it out of that one load and does not count as seen.
 - The click that starts it also starts the music (`music: click`), unless the visitor turned the
   music off before.
-- It waits for the visitor. A click, a tap, any key, or the wheel starts the ship, and the page comes
-  through 1.7 s later. Escape skips it in 0.3 s.
+- It waits for the visitor. A click, a tap, any key, or the wheel starts a countdown (`ready`): the
+  music is at the second of the clock with a beat every half second, so the first beat at least
+  150 ms away says 3 and opens the side pods, the next 2 and the outer engines, the next 1 and the
+  middle one. On the fourth beat the ship goes (`boost`), 1.65–2.15 s after the click. Then it dips
+  as the turbo opens, the camera keeps up with it for about a second and then loses it, the stars
+  close by rush past ever faster and those far off stretch into lines and gather towards the light
+  ahead, and the flash is full 2.45 s after it went. The page comes through in 0.6 s: about 5 s from
+  the click to the page. Escape skips it in 0.3 s, at any time.
+- The user asked for it slower (2026-12-20: the boost of 1.7 s did not feel like nearing the speed
+  of light) and for a prelude after the click; the countdown is that prelude.
 - `prefers-reduced-motion: reduce` → not shown at all. Without scripts it stays hidden.
 - Original design. The whole follows the mood of the title screen of *Honkai: Star Rail*: a ship
   flying into the stars, a press to start. The ship is ours, in the mood of the big ships of
@@ -384,11 +397,13 @@ One minute in C minor at 120 beats, so every second falls on a beat, and the hit
   answers its main control. Every option of every choice can be picked and left again. The clicks
   are real and never forced, so a key that something else covers fails.
 - `npm run test:intro`: the opening shows once in a visit, not on a refresh or after a link, and
-  waits for the visitor; a click, a tap, a key, or the wheel ends it in 1.7 s and Escape in 0.3 s.
-  The click starts the music. It scrolls and moves nothing on the page, does not press a link
+  waits for the visitor; a click, a tap, a key, or the wheel starts the countdown, the ship goes on
+  the fourth beat of the music, and the page is there 3 s later; Escape ends it in 0.3 s. The click
+  starts the music. It scrolls and moves nothing on the page, does not press a link
   behind it, and speaks every language of the site, in all three browsers.
-- `npm run test:music`: nothing is loaded before the first click, and the click that starts the
-  opening starts the music, but not for who turned it off. The music is at the second of the
+- `npm run test:music`: nothing is loaded before the first click, except while the opening waits:
+  then the file comes, and the click that starts the opening starts the music at once, but not for
+  who turned it off. The music is at the second of the
   clock, has no seam, goes on over a link without a break, keeps the choice, and is quiet on a
   hidden page. The `key` setting is tried too.
 - `npm run test:nav`: walks the site by its links twice round, in all three browsers. One document

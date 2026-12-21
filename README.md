@@ -313,18 +313,20 @@ it plays on over every link.
 
 - An own piece: `scripts/music/` holds the score and the instruments, and `npm run music` plays
   them into `public/music/countdown.mp3` (1.2 MB). No samples, and nothing of the BBC's music.
-- Nothing is loaded or heard before the first click. No browser lets a page make a sound before
-  one, and a key press does not start it for who has not asked: they may use a screen reader. The
-  choice is kept, also when it is off.
+- Nothing is heard before the first click: no browser lets a page make a sound before one, and a
+  key press does not start it for who has not asked, who may use a screen reader. The file is
+  loaded while the opening waits, so the music comes with the click that starts it; otherwise only
+  after the first click. The choice is kept, also when it is off.
 - A page nobody looks at is quiet. After a refresh, browsers may want a click before it goes on.
 - `music` in `src/data/site.yaml` decides what starts it: `click` (now), or `key` for its key only.
 
 ## Opening animation
 
 `src/components/Opening.astro` — a ship cruises through space towards a point of light and waits:
-*Click to start*, or *Tap to start* on a touch screen. A click, a tap, a key, or the wheel opens its
-engines; it shoots off into the light, the stars stretch into lines, and the page comes through the
-flash 1.7 s later. The owner's name is not in it, since the front page shows it large right
+*Click to start*, or *Tap to start* on a touch screen. A click, a tap, a key, or the wheel starts a
+countdown on the beat of the music: 3, 2, 1, the engines open a pair at a time, and on the fourth
+beat the ship goes. It pulls away slowly, then ever faster, the stars stretch into lines as it
+nears the speed of light, and the page comes through the flash, about 5 s after the click. The owner's name is not in it, since the front page shows it large right
 afterwards. The mood is that of the title screen of *Honkai: Star Rail*, and the ship is our own
 design in the mood of the big ships of *Arknights: Endfield*; nothing of either game is in it.
 

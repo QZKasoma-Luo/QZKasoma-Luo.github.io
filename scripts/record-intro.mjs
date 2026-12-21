@@ -26,7 +26,7 @@ for (const shot of shots) {
   await page.waitForFunction(() => document.getElementById('qz-intro')?.dataset.ship, null, { timeout: 20000 });
   await page.waitForTimeout(2200);
   await page.mouse.click(shot.viewport.width / 2, shot.viewport.height / 2);
-  await page.waitForFunction(() => !document.getElementById('qz-intro'), null, { timeout: 8000 });
+  await page.waitForFunction(() => !document.getElementById('qz-intro'), null, { timeout: 12000 });
   await page.waitForTimeout(700);
   const video = page.video();
   await context.close();

@@ -1,8 +1,9 @@
 // `npm run test:intro`: the opening, in three browsers. It shows once in a visit: not again on a
 // refresh or after a link of the site, and not with reduced motion. It waits for the visitor: a
-// click, a tap, a key or the wheel sends the ship off, and the page is there a little under two
-// seconds later. Escape skips it. Nothing under it scrolls or is pressed meanwhile, and then the
-// page is free. The click that sends it off also starts the music (site.yaml, music: click).
+// click, a tap, a key or the wheel starts a countdown on the beat of the music, the ship goes on the
+// fourth beat, and the page is there three seconds later. Escape skips it. Nothing under it scrolls
+// or is pressed meanwhile, and then the page is free. The click also starts the music (site.yaml,
+// music: click).
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -12,15 +13,20 @@ const base = process.env.BASE_URL || 'http://127.0.0.1:4322/';
 const only = process.argv.slice(2);
 const engines = Object.entries({ chromium, webkit, firefox }).filter(([name]) => !only.length || only.includes(name));
 const DESKTOP = { viewport: { width: 1440, height: 900 } }, PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true };
-/** From the press to the free page, and from Escape to the free page. A busy machine may be a little late. */
-const BOOST = 1680, ESCAPE = 300, LATE = 250;
+/**
+ * From the press to the ship going: the first beat of the music at least 150 ms on, and three more.
+ * From the ship going to the free page, and from Escape to the free page. A busy machine may be a
+ * little late.
+ */
+const COUNT = [1650, 2150], BOOST = 3050, ESCAPE = 300, LATE = 250;
 let failures = 0;
 
 /** Runs in the page before anything else: notes when each state of the opening begins, and layout shifts. */
 const watch = () => {
-  const seen = (window.opening = { at: {}, moved: 0 });
+  const seen = (window.opening = { at: {}, wall: {}, moved: 0 });
   new MutationObserver(() => {
     const el = document.getElementById('qz-intro');
+    if (el) seen.wall[el.dataset.state ?? 'idle'] ??= Date.now();
     if (el) seen.at[el.dataset.state ?? 'idle'] ??= performance.now();
     else if (Object.keys(seen.at).length) seen.at.gone ??= performance.now();
   }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-state'] });
@@ -88,11 +94,13 @@ const run = async ([name, engine]) => {
       check('it waits for the visitor', (await times(page)).boost === undefined && (await page.locator('#qz-intro').isVisible()));
       check('the music waits for the visitor too', (await music(page)) === 'off');
       await page.mouse.click(700, 450);
-      check('a click sends the ship off', await reach(page, 'boost', 1000));
-      check('and starts the music', await page.waitForFunction(() => ['loading', 'on'].includes(document.querySelector('[data-music-key]')?.dataset.state), null, { timeout: 1000 }).then(() => true, () => false), await music(page));
-      await reach(page, 'gone');
-      const { boost, gone } = await times(page);
-      check('and the page is there in under two seconds', gone - boost > BOOST - 200 && gone - boost < BOOST + LATE, `${Math.round(gone - boost)} ms`);
+      check('a click starts the countdown', await reach(page, 'ready', 1000));
+      check('and the music', await page.waitForFunction(() => ['loading', 'on'].includes(document.querySelector('[data-music-key]')?.dataset.state), null, { timeout: 1000 }).then(() => true, () => false), await music(page));
+      check('the ship goes on the fourth beat', await reach(page, 'boost', 3000));
+      await reach(page, 'gone', 6000);
+      const { ready, boost, gone } = await times(page), wall = (await page.evaluate(() => window.opening.wall.boost)) % 500;
+      check('which keeps to the beat of the music', boost - ready > COUNT[0] - 40 && boost - ready < COUNT[1] + LATE && Math.min(wall, 500 - wall) < 60, `${Math.round(boost - ready)} ms after the click, ${wall} ms past a beat`);
+      check('and the page is there three seconds later', gone - boost > BOOST - 200 && gone - boost < BOOST + LATE, `${Math.round(gone - boost)} ms`);
       check('then the page is free', await free(page));
       const moved = await page.evaluate(() => window.opening.moved);
       check('nothing on the page moves for it', moved < 0.01, moved.toFixed(4));
@@ -109,19 +117,19 @@ const run = async ([name, engine]) => {
       await anew(page);
       check('a new visit shows it again', await reach(page, 'waiting'));
       await page.keyboard.press('Space');
-      check('a key sends the ship off', await reach(page, 'boost', 1000));
-      await reach(page, 'gone');
+      check('a key starts it', await reach(page, 'ready', 1000));
+      await reach(page, 'gone', 9000);
       check('and Space does not scroll the page under it', (await scrolled(page)) === 0, `${await scrolled(page)} px`);
 
       await anew(page);
       await reach(page, 'waiting');
       await page.mouse.move(700, 450);
       await page.mouse.wheel(0, 600);
-      check('the wheel sends the ship off', await reach(page, 'boost', 1000));
+      check('the wheel starts it', await reach(page, 'ready', 1000));
       await page.keyboard.press('Escape');
       await reach(page, 'gone');
       const at = await times(page);
-      check('Escape cuts it short', at.leaving - at.boost < 700 && at.gone - at.leaving < ESCAPE + LATE && (await free(page)), `${Math.round(at.gone - at.boost)} ms in all`);
+      check('Escape cuts it short', at.leaving - at.ready < 700 && at.gone - at.leaving < ESCAPE + LATE && (await free(page)), `${Math.round(at.gone - at.ready)} ms in all`);
       check('and the wheel did not scroll the page under it', (await scrolled(page)) === 0, `${await scrolled(page)} px`);
 
       await anew(page);
@@ -140,8 +148,8 @@ const run = async ([name, engine]) => {
       const touch = await page.evaluate(() => matchMedia('(hover: none)').matches), said = await words(page);
       check(`it asks for a ${touch ? 'tap' : 'click'}`, new RegExp(`${touch ? 'TAP' : 'CLICK'} TO START$`, 'i').test(said), said);
       await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
-      check('a tap sends the ship off', await reach(page, 'boost', 1000));
-      await reach(page, 'gone');
+      check('a tap starts it', await reach(page, 'ready', 1000));
+      await reach(page, 'gone', 9000);
       check('then the page is free', await free(page));
       check('and the tap did not press the link behind it', !new URL(page.url()).hash, page.url());
       await link.tap();

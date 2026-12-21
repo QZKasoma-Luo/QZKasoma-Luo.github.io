@@ -46,6 +46,8 @@ const root = document.documentElement;
 /** The key on the page on screen, and the place for the seconds on it. */
 let key: HTMLButtonElement | null = null, digits: HTMLElement | null = null;
 let ctx: AudioContext | null = null, loading: Promise<void> | null = null, minute: AudioBuffer | null = null;
+/** The file, once asked for: by the first wish, or while the opening waits for the click that starts it. */
+let file: Promise<ArrayBuffer> | null = null;
 let playing: { source: AudioBufferSourceNode; gain: GainNode } | null = null;
 let wanted = false, state: State = 'off', timer = 0, started = false;
 
@@ -141,15 +143,18 @@ const play = () => {
   } else if (ctx.state === 'running') begin();
   else wait();
 };
+const fetchFile = () =>
+  (file ??= fetch(FILE).then((answer) => {
+    if (!answer.ok) throw new Error(String(answer.status));
+    return answer.arrayBuffer();
+  }));
 const load = async (speaker: AudioContext) => {
   try {
-    const answer = await fetch(FILE);
-    if (!answer.ok) throw new Error(String(answer.status));
-    minute = await speaker.decodeAudioData(await answer.arrayBuffer());
+    minute = await speaker.decodeAudioData(await fetchFile());
     if (wanted) play();
   } catch {
     // No music is not a broken page: the key goes back, and the next press tries again.
-    loading = null;
+    file = loading = null;
     stop();
   }
 };
@@ -202,5 +207,14 @@ export function music(next: HTMLButtonElement, start: 'key' | 'click') {
   else if (!last) {
     if (first()) next.setAttribute('data-invite', '');
     if (start === 'click') listen(true);
+    // The opening waits for the click that starts the music too: the file comes meanwhile, so the
+    // music is there with that click. Only a while after the page has loaded, for the page comes
+    // first; and not where the visitor asked to save data.
+    const save = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+    const early = () => window.setTimeout(() => void fetchFile().catch(() => (file = null)), 2000);
+    if (start === 'click' && root.classList.contains('intro-active') && !save) {
+      if (document.readyState === 'complete') early();
+      else window.addEventListener('load', early, { once: true });
+    }
   }
 }

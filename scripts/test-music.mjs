@@ -146,24 +146,34 @@ const run = async ([name, engine]) => {
     await context.close();
   }
   {
-    // On a first visit the click that sends the ship of the opening off starts the music too.
+    // On a first visit the click that starts the opening starts the music too. The file comes while
+    // the opening waits, so the music is there with the click.
     const { context, page, loads } = await visit();
-    const opening = async () => {
+    let pressed = 0;
+    const opening = async (before = async () => {}) => {
       await page.goto(base, { waitUntil: 'load' });
       await page.waitForFunction(() => document.getElementById('qz-intro')?.dataset.state === 'waiting', null, { timeout: 10000 });
+      await before();
+      pressed = Date.now();
       await page.mouse.click(700, 450);
-      await page.waitForFunction(() => !document.getElementById('qz-intro'), null, { timeout: 6000 });
     };
-    await opening();
-    check('the click that starts the opening starts the music', await state(page, 'on'));
+    // Two seconds after the page has loaded: the page comes first.
+    await opening(async () => {
+      for (let i = 0; i < 60 && !loads.length; i += 1) await page.waitForTimeout(100);
+      await page.waitForTimeout(300);
+      check('the file comes while the opening waits', loads.length === 1, `${loads.length} loads`);
+    });
+    check('the click that starts the opening starts the music at once', (await state(page, 'on', 3000)) && Date.now() - pressed < 2500, `${Date.now() - pressed} ms`);
+    await page.waitForFunction(() => !document.getElementById('qz-intro'), null, { timeout: 10000 });
     await page.click(KEY);
     await state(page, 'off');
     // A new visit, by somebody who turned it off before.
     await page.evaluate(() => sessionStorage.clear());
     const before = loads.length;
     await opening();
+    await page.waitForFunction(() => !document.getElementById('qz-intro'), null, { timeout: 10000 });
     await page.waitForTimeout(400);
-    check('who turned it off is not played to the next time', loads.length === before && (await now(page)) === 'off');
+    check('who turned it off is not played to the next time, nor sent the file', loads.length === before && (await now(page)) === 'off');
     await context.close();
   }
   {
