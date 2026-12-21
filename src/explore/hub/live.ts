@@ -1,5 +1,6 @@
 // The live side of the hub: one crowd of dots, and who tells it where to stand.
 // The reader comes first, then the tour, then the globe.
+import { pageSignal } from '../../lib/page';
 import { Spring, TAU, clamp, smooth } from '../../scene/math';
 import { saver } from '../../scene/support';
 import { Player, gesture } from '../kit/player';
@@ -39,7 +40,7 @@ export interface Place {
 const STAY = { globe: 7, page: 4.8, hand: 4.5 };
 
 export async function mount(host: HTMLElement, canvas: HTMLCanvasElement, order: string[], tell: Told, { night = false, later = false, roof }: Place = {}): Promise<Hub> {
-  const root = document.documentElement, dark = () => night || root.dataset.theme === 'dark', press = createPress(canvas), globe = new Globe();
+  const root = document.documentElement, dark = () => night || root.dataset.theme === 'dark', press = createPress(canvas), globe = new Globe(), signal = pageSignal(host);
   globe.dark = dark();
   globe.sun = sunOver(new Date());
   const swarm = new Swarm(globe.n, globe), touch: Touch = { x: 0, y: 0, k: 0 }, tags = (['zhuhai', 'victoria'] as const).map((city) => ({ city, el: host.querySelector<HTMLElement>(`[data-tag=${city}]`)! }));
@@ -103,7 +104,7 @@ export async function mount(host: HTMLElement, canvas: HTMLCanvasElement, order:
     globe.dark = dark();
     swarm.step(0, touch);
     void go(wanted);
-  });
+  }, { signal });
 
   const player: Player<Print> = new Player<Print>({
     host, canvas, studio: press, looks: LOOKS, start: 0, pixels: 9e6, roof, springs: [spin, tip, yaw, pitch, push, shade],
@@ -194,7 +195,7 @@ export async function mount(host: HTMLElement, canvas: HTMLCanvasElement, order:
   if (!later) void fetchAll();
   root.addEventListener('themechange', () => {
     if (all) void fetchAll();
-  });
+  }, { signal });
 
   return {
     point(id) {

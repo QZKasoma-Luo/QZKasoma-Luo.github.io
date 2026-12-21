@@ -3,6 +3,10 @@
 //
 // The still is the ruler. CSS places it, for every screen shape, and the camera
 // reads its scale and centre from that box, so still and live view always agree.
+//
+// Pages change in place (src/lib/page.ts). When the visitor leaves, the player stops and lets go
+// of its observers, listeners and WebGL; a page's own listeners on the window go with player.signal.
+import { pageSignal } from '../../lib/page';
 import { Spring, clamp } from '../../scene/math';
 import { able, accelerated, calm, saver, settled } from '../../scene/support';
 import { locate } from './studio';
@@ -45,6 +49,8 @@ export interface Now {
 export interface Screen<S> {
   resize(width: number, height: number, ratio: number): unknown;
   render(shot: S, passes?: Passes): Camera | null;
+  /** Give the graphics memory back at once. */
+  dispose?(): void;
 }
 export interface Act<S = Shot> {
   host: HTMLElement;
@@ -87,28 +93,44 @@ export class Player<S = Shot> {
   private box: HTMLElement;
   private still = window.matchMedia('(prefers-reduced-motion: reduce)');
   camera: Camera | null = null;
+  /** Aborted when the page is left; one that loaded after that is aborted from the start. */
+  readonly signal: AbortSignal;
 
   constructor(private act: Act<S>) {
     this.time = act.start;
     this.box = act.host.querySelector<HTMLElement>('.stage-still')!;
-    const root = document.documentElement;
-    new ResizeObserver(() => {
+    const root = document.documentElement, signal = (this.signal = pageSignal(act.host));
+    const sized = new ResizeObserver(() => {
       this.measure();
       if (this.shown) this.draw(0);
       this.next();
-    }).observe(act.host);
-    new IntersectionObserver(([entry]) => {
+    });
+    const seen = new IntersectionObserver(([entry]) => {
       this.visible = entry.isIntersecting;
       if (this.visible) this.wake();
-    }).observe(act.host);
+    });
+    const end = () => {
+      this.dead = true;
+      cancelAnimationFrame(this.request);
+      sized.disconnect();
+      seen.disconnect();
+      act.studio.dispose?.();
+    };
+    if (signal.aborted) {
+      end();
+      return;
+    }
+    signal.addEventListener('abort', end, { once: true });
+    sized.observe(act.host);
+    seen.observe(act.host);
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) this.wake();
-    });
+    }, { signal });
     // Redraw inside the theme change, so the transition captures the new look.
     root.addEventListener('themechange', () => {
       if (this.shown && this.visible) this.draw(0);
       this.next();
-    });
+    }, { signal });
     act.canvas.addEventListener('webglcontextlost', () => {
       this.dead = true;
       act.host.classList.remove('is-live');
@@ -118,7 +140,7 @@ export class Player<S = Shot> {
       this.lean[0].target = (e.clientX / window.innerWidth) * 2 - 1;
       this.lean[1].target = (e.clientY / window.innerHeight) * 2 - 1;
       this.next();
-    }, { passive: true });
+    }, { passive: true, signal });
     // A late font changes the width of the labels.
     void document.fonts.ready.then(() => this.sizes.clear());
     this.measure();
@@ -284,6 +306,7 @@ export interface Gesture {
 }
 /** Drag and tap on the stage, leaving links, buttons and vertical scrolling alone. */
 export function gesture(host: HTMLElement, on: Gesture) {
+  const signal = pageSignal(host);
   let grab: { x: number; y: number; id: number; moved: boolean; trail: [number, number, number][] } | null = null;
   host.addEventListener('pointerdown', (e) => {
     if (e.button !== 0 || (e.target as Element).closest('a, button, input, label, select')) return;
@@ -301,7 +324,7 @@ export function gesture(host: HTMLElement, on: Gesture) {
     grab.trail.push([e.timeStamp, e.clientX, e.clientY]);
     while (grab.trail.length > 2 && e.timeStamp - grab.trail[0][0] > 90) grab.trail.shift();
     on.move?.(dx, dy, e);
-  }, { passive: true });
+  }, { passive: true, signal });
   const release = (e: PointerEvent) => {
     if (!grab || e.pointerId !== grab.id) return;
     const g = grab;
@@ -314,20 +337,22 @@ export function gesture(host: HTMLElement, on: Gesture) {
     const [t, x, y] = g.trail[0], dt = Math.max(0.016, (e.timeStamp - t) / 1000), fresh = e.timeStamp - g.trail[g.trail.length - 1][0] < 70;
     on.end?.(fresh ? clamp((e.clientX - x) / dt, -4000, 4000) : 0, fresh ? clamp((e.clientY - y) / dt, -4000, 4000) : 0);
   };
-  window.addEventListener('pointerup', release);
-  window.addEventListener('pointercancel', release);
+  window.addEventListener('pointerup', release, { signal });
+  window.addEventListener('pointercancel', release, { signal });
 }
 
 /** Load the live part: by itself where that is cheap, otherwise when the reader presses start or touches a control. */
 export function launch<T>(host: HTMLElement, load: () => Promise<T>): () => Promise<T | null> {
   let live: Promise<T | null> | null = null;
-  const stage = host.closest<HTMLElement>('.stage')!, start = stage.querySelector<HTMLElement>('[data-start]');
+  const stage = host.closest<HTMLElement>('.stage')!, start = stage.querySelector<HTMLElement>('[data-start]'), signal = pageSignal(host);
   const wake = () => {
+    // Nothing is loaded for a page that has been left.
+    if (!live && signal.aborted) return Promise.resolve(null);
     if (!live) {
       if (start) start.hidden = true;
       stage.classList.add('is-loading');
       live = load().then((v) => v, (e) => {
-        console.warn('The live view could not start.', e);
+        if (!signal.aborted) console.warn('The live view could not start.', e);
         return null;
       }).finally(() => stage.classList.remove('is-loading'));
     }

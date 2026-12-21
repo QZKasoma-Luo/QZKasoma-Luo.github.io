@@ -1,7 +1,15 @@
 // Can this browser draw a live model without keeping the processor busy?
+//
+// Each answer is found once in a visit, which goes on from page to page (src/lib/page.ts): every
+// question costs a WebGL context, and Safari counts those it has not yet thrown away against sixteen.
+let fast: boolean | undefined, any: boolean | undefined;
 
 /** Without a graphics chip the browser draws WebGL on the processor. Such machines keep the still. */
-export function accelerated() {
+export const accelerated = () => (fast ??= chip());
+/** Is there any WebGL at all, however slow? */
+export const able = () => (any ??= fast || webgl());
+
+function chip() {
   try {
     const gl = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true });
     if (!gl) return false;
@@ -16,8 +24,7 @@ export function accelerated() {
   }
 }
 
-/** Is there any WebGL at all, however slow? */
-export function able() {
+function webgl() {
   try {
     const gl = document.createElement('canvas').getContext('webgl2');
     gl?.getExtension('WEBGL_lose_context')?.loseContext();

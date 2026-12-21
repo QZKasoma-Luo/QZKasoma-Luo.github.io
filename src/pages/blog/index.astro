@@ -68,9 +68,10 @@ const dateFormat = new Intl.DateTimeFormat('en-CA', {
   </div>
 </BaseLayout>
 
-<script is:inline>
+<script is:inline data-astro-rerun>
   // The filter and search run on the rendered page, so they work on the
   // translated pages too: the query is matched against the visible text.
+  // Run again whenever the router brings this page (src/lib/page.ts).
   (() => {
     const list = document.getElementById('blog-posts');
     if (!list) return;

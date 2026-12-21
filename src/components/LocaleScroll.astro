@@ -1,8 +1,8 @@
 ---
 // Language switching moves between four static documents (/ , /zh/ , /ja/ , /ko/),
-// so it is a full-page navigation: the browser always starts the new document
-// at the top. Remember the reading position before the switch and restore it
-// on the next page, so changing language keeps the place instead of jumping.
+// and the new one starts at the top, whether the router swaps it in (src/lib/page.ts)
+// or the browser loads it. Remember the reading position before the switch and
+// restore it on the next page, so changing language keeps the place instead of jumping.
 ---
 
 <script is:inline>
@@ -44,15 +44,14 @@
       } catch {}
     });
 
-    let pending = null;
-    try {
-      pending = JSON.parse(sessionStorage.getItem(KEY) || 'null');
-    } catch {}
-    if (!pending || typeof pending.y !== 'number') return;
-
-    // Keep the document hidden until the position is applied, otherwise the
-    // first paint would flash the top of the page before jumping down.
-    root.classList.add('locale-restoring');
+    const take = () => {
+      let pending = null;
+      try {
+        pending = JSON.parse(sessionStorage.getItem(KEY) || 'null');
+        sessionStorage.removeItem(KEY);
+      } catch {}
+      return pending && typeof pending.y === 'number' ? pending : null;
+    };
 
     const jump = (top) => {
       const previous = root.style.scrollBehavior;
@@ -61,7 +60,7 @@
       root.style.scrollBehavior = previous;
     };
 
-    const targetTop = () => {
+    const targetTop = (pending) => {
       let top = pending.y;
       if (pending.id) {
         const el = document.getElementById(pending.id);
@@ -75,26 +74,45 @@
       return clamp(top, 0, max);
     };
 
-    let applied = null;
-    const apply = () => {
-      jump(targetTop());
-      applied = Math.round(window.scrollY);
-    };
     // Fonts and images can change section heights after the first restore.
     // Correct the position again unless the reader has already scrolled away.
-    const settle = () => {
-      if (applied !== null && Math.abs(Math.round(window.scrollY) - applied) > 2) return;
-      apply();
+    const restore = (pending) => {
+      let applied = null;
+      const apply = () => {
+        jump(targetTop(pending));
+        applied = Math.round(window.scrollY);
+      };
+      const settle = () => {
+        if (applied !== null && Math.abs(Math.round(window.scrollY) - applied) > 2) return;
+        apply();
+      };
+      return { apply, settle };
     };
+
+    // A page the router swaps in is placed before it is shown, so nothing needs hiding.
+    document.addEventListener('astro:after-swap', () => {
+      const pending = take();
+      if (!pending) return;
+      const { apply, settle } = restore(pending);
+      apply();
+      document.addEventListener('astro:page-load', settle, { once: true });
+      // The new language may bring fonts of its own, asked for once the page is laid out.
+      requestAnimationFrame(() => document.fonts?.ready.then(settle).catch(() => {}));
+    });
+
+    const pending = take();
+    if (!pending) return;
+
+    // Keep the document hidden until the position is applied, otherwise the
+    // first paint would flash the top of the page before jumping down.
+    root.classList.add('locale-restoring');
+    const { apply, settle } = restore(pending);
 
     document.addEventListener('DOMContentLoaded', () => {
       try {
         apply();
       } finally {
         root.classList.remove('locale-restoring');
-        try {
-          sessionStorage.removeItem(KEY);
-        } catch {}
       }
     });
 

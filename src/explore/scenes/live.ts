@@ -78,6 +78,7 @@ export async function mount(host: HTMLElement, blank: HTMLCanvasElement, from: s
   const enter = (model: Model) => {
     const known = rooms.get(model);
     if (known) return known;
+    if (player.signal.aborted) return Promise.reject(new Error('The page was left.'));
     const canvas = spare ?? Object.assign(document.createElement('canvas'), { className: 'stage-canvas', ariaHidden: 'true' });
     if (!spare) one('.stage-still').after(canvas);
     spare = null;
@@ -256,6 +257,12 @@ export async function mount(host: HTMLElement, blank: HTMLCanvasElement, from: s
     },
   });
 
+  // Every room holds a graphics context of its own, and they all go with the page.
+  player.signal.addEventListener('abort', () => {
+    for (const r of rooms.values()) void r.then((x) => x.rig.stand.dispose(), () => {});
+    rooms.clear();
+  }, { once: true });
+
   let visit = 0, heading = place;
   async function go(to: Place) {
     const mine = ++visit, waiting = enter(to.model), cut = player.quiet;
@@ -309,11 +316,11 @@ export async function mount(host: HTMLElement, blank: HTMLCanvasElement, from: s
     if (!touch.has(e.pointerId)) return;
     touch.set(e.pointerId, [e.clientX, e.clientY]);
     if (pinch && touch.size === 2) lens((pinch.mm * apart()) / pinch.apart);
-  }, { passive: true });
+  }, { passive: true, signal: player.signal });
   for (const type of ['pointerup', 'pointercancel'] as const) window.addEventListener(type, (e) => {
     touch.delete(e.pointerId);
     if (!touch.size) pinch = null;
-  });
+  }, { signal: player.signal });
   const lens = (v: number) => {
     settle('mm', clamp(v, MM[0], MM[1]));
     within();

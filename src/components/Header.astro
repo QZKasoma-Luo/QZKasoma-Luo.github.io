@@ -90,70 +90,87 @@ const here = (root: string) => (path.startsWith(root) ? 'true' : undefined);
 <script is:inline>
   (() => {
     const root = document.documentElement;
-    // No id on the header: it sticks to the top edge, and LocaleScroll would take it for the section being read.
-    const header = document.querySelector('.site-header');
-    const solid = () => {
-      const down = window.scrollY > 24;
-      header?.classList.toggle('is-solid', down);
-      if (header && 'dark' in header.dataset) header.classList.toggle('night', !down);
-    };
-    solid();
-    window.addEventListener('scroll', solid, { passive: true });
-
-    // Without scripts there is no music, so the key comes with this one, before the first picture.
-    header?.querySelector('[data-music-key]')?.removeAttribute('hidden');
-
-    const button = document.getElementById('theme-toggle');
-    if (button) {
-      const sync = () => {
-        const dark = root.dataset.theme === 'dark';
-        button.setAttribute('aria-pressed', String(dark));
-        button.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+    // Pages change in place (src/lib/page.ts), and this runs once, on the first. Every later header
+    // is set up again before it is shown, and what the last one hung on the window is let go.
+    let page = new AbortController();
+    const setup = (signal) => {
+      // No id on the header: it sticks to the top edge, and LocaleScroll would take it for the section being read.
+      const header = document.querySelector('.site-header');
+      const solid = () => {
+        const down = window.scrollY > 24;
+        header?.classList.toggle('is-solid', down);
+        if (header && 'dark' in header.dataset) header.classList.toggle('night', !down);
       };
-      const set = (next) => {
-        root.dataset.theme = next;
+      solid();
+      window.addEventListener('scroll', solid, { passive: true, signal });
+
+      // Without scripts there is no music, so the key comes with this one, before the first picture.
+      header?.querySelector('[data-music-key]')?.removeAttribute('hidden');
+
+      const button = document.getElementById('theme-toggle');
+      if (button) {
+        const sync = () => {
+          const dark = root.dataset.theme === 'dark';
+          button.setAttribute('aria-pressed', String(dark));
+          button.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+        };
+        const set = (next) => {
+          root.dataset.theme = next;
+          sync();
+          root.dispatchEvent(new CustomEvent('themechange'));
+        };
         sync();
-        root.dispatchEvent(new CustomEvent('themechange'));
-      };
-      sync();
-      button.addEventListener('click', () => {
-        const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
-        try {
-          localStorage.setItem('theme', next);
-        } catch {}
-        const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        if (still || !document.startViewTransition) set(next);
-        else document.startViewTransition(() => set(next));
-      });
-    }
-
-    const menu = document.querySelector('.menu');
-    if (menu) {
-      const summary = menu.querySelector('summary');
-      menu.querySelectorAll('.menu-panel a').forEach((link) => {
-        link.addEventListener('click', () => {
-          menu.open = false;
+        button.addEventListener('click', () => {
+          const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+          try {
+            localStorage.setItem('theme', next);
+          } catch {}
+          const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          if (still || !document.startViewTransition) return set(next);
+          // The sheet slides only for the theme, not for a new page (global.css).
+          root.dataset.sheet = '';
+          document.startViewTransition(() => set(next)).finished.finally(() => delete root.dataset.sheet);
         });
-      });
-      menu.addEventListener('toggle', () => {
-        summary?.setAttribute('aria-label', menu.open ? 'Close menu' : 'Open menu');
-      });
-      document.addEventListener('click', (event) => {
-        if (menu.open && event.target instanceof Node && !menu.contains(event.target)) menu.open = false;
-      });
-      menu.addEventListener('keydown', (event) => {
-        if (event.key !== 'Escape' || !menu.open) return;
-        menu.open = false;
-        summary?.focus();
-      });
-    }
+      }
+
+      const menu = document.querySelector('.menu');
+      if (menu) {
+        const summary = menu.querySelector('summary');
+        menu.querySelectorAll('.menu-panel a').forEach((link) => {
+          link.addEventListener('click', () => {
+            menu.open = false;
+          });
+        });
+        menu.addEventListener('toggle', () => {
+          summary?.setAttribute('aria-label', menu.open ? 'Close menu' : 'Open menu');
+        });
+        document.addEventListener('click', (event) => {
+          if (menu.open && event.target instanceof Node && !menu.contains(event.target)) menu.open = false;
+        }, { signal });
+        menu.addEventListener('keydown', (event) => {
+          if (event.key !== 'Escape' || !menu.open) return;
+          menu.open = false;
+          summary?.focus();
+        });
+      }
+    };
+    setup(page.signal);
+    document.addEventListener('astro:before-swap', () => {
+      page.abort();
+      page = new AbortController();
+    });
+    document.addEventListener('astro:after-swap', () => setup(page.signal));
   })();
 </script>
 
 <script>
+  import { onPage } from '../lib/page';
   import { music } from '../music/player';
 
-  const key = document.querySelector<HTMLButtonElement>('[data-music-key]');
-  if (key && 'AudioContext' in window) music(key, key.dataset.musicKey === 'click' ? 'click' : 'key');
-  else key?.remove();
+  // The music goes on from page to page; every new key is handed to it before it is shown.
+  onPage(() => {
+    const key = document.querySelector<HTMLButtonElement>('[data-music-key]');
+    if (key && 'AudioContext' in window) music(key, key.dataset.musicKey === 'click' ? 'click' : 'key');
+    else key?.remove();
+  }, { early: true });
 </script>

@@ -94,6 +94,7 @@ export async function mount(host: HTMLElement, canvas: HTMLCanvasElement, tell: 
     },
     shot: (now) => show.frame(machine, now.time, now.night, view(now), fade(), true),
   });
+  player.signal.addEventListener('abort', () => clatter.close(), { once: true });
 
   /** The numbers for Chinese characters are fetched when the first one is needed. */
   let book: Promise<(c: string) => string | undefined> | null = null;

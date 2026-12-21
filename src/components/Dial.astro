@@ -54,9 +54,13 @@ const ticks = (r: number, l: number, step: number, skip = 0) =>
 </dialog>
 
 <script>
-  const dial = document.getElementById('dial') as HTMLDialogElement | null;
-  const openers = document.querySelectorAll<HTMLElement>('[data-dial-open]');
-  if (dial && typeof dial.showModal === 'function') {
+  import { onPage } from '../lib/page';
+
+  // Every page has its own dial, and its key in the header shows before the page does.
+  onPage(() => {
+    const dial = document.getElementById('dial') as HTMLDialogElement | null;
+    const openers = document.querySelectorAll<HTMLElement>('[data-dial-open]');
+    if (!dial || typeof dial.showModal !== 'function') return;
     const ring = dial.querySelector<HTMLElement>('[data-ring]')!;
     const keys = [...dial.querySelectorAll<HTMLAnchorElement>('.dial-key')];
     const hub = dial.querySelector<HTMLElement>('[data-hub]')!, digit = dial.querySelector<HTMLElement>('[data-hub-key]')!;
@@ -125,7 +129,7 @@ const ticks = (r: number, l: number, step: number, skip = 0) =>
     dial.addEventListener('click', (e) => {
       if (e.target === dial) close();
     });
-  }
+  }, { early: true });
 </script>
 
 <style>

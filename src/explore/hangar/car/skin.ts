@@ -209,6 +209,27 @@ export class Shell {
   get count() {
     return this.i.length / 3;
   }
+  /** Vertices so far: where what comes next begins. */
+  get mark() {
+    return this.p.length / 3;
+  }
+  /** Turns every vertex from `from` on to face the other way: the underside of a skin, seen from below. */
+  turnOver(from: number) {
+    for (let i = from * 4; i < this.n.length; i += 4) for (let k = 0; k < 3; k += 1) this.n[i + k] = -this.n[i + k];
+    return this;
+  }
+  /** Takes in what a pen drew, so a piece that moves is one mesh. */
+  take(sheet: Sheet) {
+    const base = this.p.length / 3, n = sheet.position.length / 3, k = sheet.normal instanceof Int8Array ? 32767 / 127 : 1;
+    for (let i = 0; i < n * 3; i += 1) this.p.push(sheet.position[i]);
+    for (let i = 0; i < n * 4; i += 1) this.n.push(i % 4 === 3 ? 0 : Math.round(sheet.normal[i] * k));
+    for (let i = 0; i < n * 4; i += 1) this.c.push(sheet.color[i]);
+    if (sheet.index) for (const i of sheet.index) this.i.push(base + i);
+    else for (let i = 0; i < n; i += 1) this.i.push(base + i);
+    for (const v of sheet.linePosition) this.lp.push(v);
+    for (const v of sheet.lineColor) this.lc.push(v);
+    return this;
+  }
   vertex(p: Vec3, n: Vec3, color: number, mat: number) {
     this.p.push(p[0], p[1], p[2]);
     this.n.push(Math.round(n[0] * 32767), Math.round(n[1] * 32767), Math.round(n[2] * 32767), 0);

@@ -17,22 +17,25 @@ the QA gates are in place. Deployed through GitHub Actions → GitHub Pages.
 - Explore: a hub and eleven live pages about the owner's work and the places in it, at `/explore/`
   (section 5). The résumé goes with them: degrees, skills, and certificates are on the front page
   too, and every live page shows the entries it belongs to.
-- Countdown music: one minute, made in code, that runs with the clock. A key in the header starts
-  it (section 5).
-- Opening animation, 2 s, skippable: across the Pacific from Zhuhai to Victoria, then a hatch opens
-  onto the page. Plays on a fresh entry and on refresh, but not when navigating between internal
-  pages (section 6).
+- Countdown music: one minute, made in code, that runs with the clock. It is on by default: the
+  first click of a visit starts it, which on a first visit is the click that starts the opening,
+  and the key in the header turns it off for good (section 5). Pages change in place, without a
+  new document, so it plays on over every link (section 3).
+- Opening animation: a ship cruising into the stars waits for a click, a tap, or a key, then
+  boosts into the light ahead, and the page comes through 1.7 s later; Escape skips it. Plays once
+  in a visit: not again on a refresh or after a link (section 6).
 - Four legacy course-note posts migrated and published with a “Course notes” label; RAG demo entry is public as “In progress”.
 - pigy Android app entry is public as “In progress”, with its milestone status and no public repository/build claim.
 - Self-hosted fonts, OG card, 2023 pig-avatar favicon and profile, robots.txt.
 - Local QA scripts: `npm run check`, `npm run test:intro`, `npm run test:explore`,
-  `npm run test:music`, `npm run qa:browsers`, `npm run qa:pages`, `npm run check:links`, `npm run check:private`,
+  `npm run test:music`, `npm run test:nav`, `npm run qa:browsers`, `npm run qa:pages`, `npm run check:links`, `npm run check:private`,
   `npm run fonts:check`, `scripts/axe.mjs`, `scripts/record-intro.mjs`.
 - Artwork scripts, run by hand and committed: `npm run scene`, `npm run explore`,
-  `npm run explore:dots`, `npm run explore:data`, `npm run og`, `npm run fonts`, `npm run music`.
+  `npm run explore:dots`, `npm run explore:data`, `npm run og`, `npm run fonts`, `npm run music`, `npm run opening`.
 - Lighthouse, gzip on, dark theme, on a Mac with a GPU, where the live scenes load. Performance
-  on the four home pages: mobile 94–96, desktop 99. On the Explore pages, the hub included:
-  mobile 93–98, desktop 99–100. Accessibility, best practices, and SEO are 100 everywhere.
+  on the four home pages: mobile 92–96, desktop 99–100 (the router of section 3 costs about a point
+  on a phone: 5.7 KB more script). On the Explore pages, the hub included:
+  mobile 93–98, desktop 100. Accessibility, best practices, and SEO are 100 everywhere.
 - Opening animation videos: `docs/media/opening-desktop` and `docs/media/opening-mobile`, each as
   `.webm` and `.mp4`.
 - GitHub Actions workflow builds and deploys; Pages source is GitHub Actions.
@@ -99,6 +102,35 @@ Do not reuse `github_app` (it is scoped to `pigy_AI`). Do not add this key to a 
   pages, and about 200 KB for the hangar and the viewfinder, which show models of other pages too.
 - `@astrojs/sitemap`, RSS for the blog, canonical URLs, Open Graph metadata.
 - No analytics, no cookies, no third-party embeds.
+
+### One document for the whole visit (`src/lib/page.ts`)
+
+`<ClientRouter fallback="swap" />` in `BaseLayout` fetches the next page and swaps it in place,
+so the countdown music plays on over a link. A page comes at once, as after a full load: the root
+of a view transition has no animation, and only the theme key slides its sheet, by setting
+`data-sheet` on `<html>` for the length of its own transition. Links that leave for a file
+(`download`, RSS, the résumé) and pages without the router still load as before.
+
+- **A module runs once in a visit.** What a page starts goes through `onPage(start, { where })`:
+  it runs on the first page and on every later page that has `where`, once the page's scripts have
+  run. `early: true` runs it before the new page is shown, for what would jump a moment later
+  (the music key, the dial key). A function `start` returns, and every listener given its
+  signal, ends when the visitor leaves.
+- **`pageSignal(el)`** is that signal. For an element of a page already left, while its live view
+  was still loading, it is aborted from the start, so nothing is left running for a page nobody sees.
+- **Inline scripts run once too.** The header and `LocaleScroll` set up every new page on
+  `astro:after-swap` and let go of the last one's listeners. The blog filter and the address keys
+  of four Explore pages (`#line` and the like) carry `data-astro-rerun`.
+- **What scripts put on `<html>`** (`data-theme`, `data-music`, `--music-at`) is copied to every new
+  page in `astro:before-swap` (`BaseLayout`), since the router gives `<html>` the new page's attributes.
+- **Leaving lets go.** The Explore `Player`, the hero (`scene/mount.ts`), the hub, the viewfinder's
+  rooms, and the teleprinter's sound stop their frames, observers, listeners, workers, and WebGL.
+  A listener on `window`, `document`, or `<html>` always takes the page's signal.
+- **Safari** counts WebGL that was let go against its sixteen contexts until it collects the memory;
+  then it throws the oldest away itself, with two console lines. Those are contexts of pages left
+  behind. To stay well under, `accelerated()` and `able()` (`scene/support.ts`) ask once a visit.
+- The opening runs once, with the first document. Its script is not run again for a page that
+  comes in place, and if back or forward changes the page while it still waits, it goes with it.
 
 Why Astro: static HTML by default, first-class content collections, image optimization,
 and a clean path to GitHub Pages. Alternative considered: Eleventy (simpler but more glue
@@ -171,7 +203,7 @@ and are **not** used here; every picture on this site is drawn by the code in th
 | Page | What it is | Where it comes from |
 | --- | --- | --- |
 | `/explore/` | 9,000 dots that form the globe and, row by row, the model of each page | Natural Earth; the pages' own models |
-| `hangar` | The owner's car, a 2024 Mazda3 GT sedan, on the turntable of a spaceship. Six cabins hold the résumé, and the car drives to each | Mazda Canada's specifications; the résumé; NASA's Blue Marble |
+| `hangar` | The owner's car, a 2024 Mazda3 GT sedan, on the turntable of a spaceship. Six cabins hold the résumé, and the car drives to each. Its doors, hood and trunk open; under the hood the parts are named | Mazda Canada's specifications and owner's manual; the résumé; NASA's Blue Marble |
 | `campus` | The UVic campus on a turntable. Ring Road is the dial; one lap is seven years | OpenStreetMap; the résumé |
 | `coasts` | The Pearl River mouth and the sea around Victoria at one scale. A gantry turns one into the other | OpenStreetMap, public elevation data |
 | `bridge` | A coach ride over the Hong Kong–Zhuhai–Macao Bridge, with its tunnel | OpenStreetMap; the sources listed on the page |
@@ -202,7 +234,10 @@ and are **not** used here; every picture on this site is drawn by the code in th
   `busy` runs the scene for a while first, `stops` makes one still for each place in the hangar,
   and `sheet` makes the front-page print larger.
 - **Hangar.** `car/` holds the sedan: `form.ts` its curves, `body.ts`, `trim.ts`, `wheel.ts`, and
-  `inside.ts` its parts, `coat.ts` how paint, glass, and lamps are drawn. `hall/` holds the ship,
+  `inside.ts` its parts, `coat.ts` how paint, glass, and lamps are drawn. The doors, the hood and the
+  trunk lid are pieces of their own that turn on the hinges in `open.ts`; `inner.ts` draws what they
+  uncover, and `bay.ts` the engine bay. The paint is laid by how far along the car a point stands
+  (`u_ruler`), so an open door takes the paint where it is. `hall/` holds the ship,
   with `light.ts` for what the hall gives off and what polished surfaces mirror. `leg.ts` plans a
   drive, and `live.ts` flies the camera so that it stays inside the walls. The machines in the
   cabins come from the models of other pages, built in a second worker. The first of `PAINTS` in
@@ -245,12 +280,19 @@ One minute in C minor at 120 beats, so every second falls on a beat, and the hit
   at both ends of a file, so `countdown.mp3` has two more seconds of the circle on each side, and
   the player loops exactly 60 seconds inside. That margin is `LEAD` in `render-music.mjs` and in
   `player.ts`.
-- **The clock is the position.** `player.ts` starts the loop at the second of the clock. Nothing
-  has to be handed from page to page but on or off. Everything that moves with the music, the edge
-  of the key, the bars, and the line under the header, is CSS set to the same second by `--music-at`.
-- **On or off.** What was pressed stays in `localStorage`; what began by itself (`music: click` in
-  `site.yaml`) lasts for the visit, in `sessionStorage`. The file is loaded after the first wish.
-  If the browser wants a click first, the key says so with a yellow foot (`data-state="waiting"`).
+- **The clock is the position.** `player.ts` starts the loop at the second of the clock, so a
+  refresh or another tab is in step too, and nothing is remembered but on or off. Everything that
+  moves with the music, the edge of the key, the bars, and the line under the header, is CSS set
+  to the same second by `--music-at`.
+- **One player for the visit.** Pages change in place (section 3), so the speaker, the file, and
+  the loop stay; `music(key)` is handed the key of every new page before it is shown.
+- **On or off.** `music: click` in `site.yaml`: the first click or tap of a visit starts it, unless
+  the visitor turned it off before. The keyboard does not, for who has not asked: they may be
+  listening to a screen reader. (`music: key` would wait for the key.) What was pressed stays in
+  `localStorage`; what began by itself lasts for the visit, in `sessionStorage`. The file is loaded
+  after the first wish. If the browser wants a click first, the key says so with a yellow foot
+  (`data-state="waiting"`). Under the opening the key does not hop to be noticed; it does when the
+  page is there.
 - **Quiet** when the page is hidden, when another tab turned it off, and when the file fails: then
   the key goes back, and the next press tries again. On an iPhone it follows the silent switch, as
   Web Audio does there.
@@ -286,12 +328,20 @@ One minute in C minor at 120 beats, so every second falls on a beat, and the hit
 
 ## 6. Opening animation
 
-- ≤ 2 seconds, overlay only (HTML content loads normally underneath; no content blocked).
-- Plays on a fresh entry and on every refresh; internal links skip it once.
-- Click / any key skips.
-- `prefers-reduced-motion: reduce` → not played at all. Without scripts it stays hidden.
-- Original design, in the mood of *Arknights: Endfield*: charcoal, signal yellow, hazard stripes,
-  very large type. No picture, logo, text, or font of the game. No DeepSeek whale.
+- An overlay over the page, which loads normally underneath; nothing of the page waits for it.
+- Shows once in a visit (a tab, while it is open). When the ship goes off, or on Escape,
+  `sessionStorage` keeps `qz-intro-seen`; after that no refresh and no link shows it. Who refreshes
+  while it still waits sees it again. Pages that change in place never run it. `?intro=off` leaves
+  it out of that one load and does not count as seen.
+- The click that starts it also starts the music (`music: click`), unless the visitor turned the
+  music off before.
+- It waits for the visitor. A click, a tap, any key, or the wheel starts the ship, and the page comes
+  through 1.7 s later. Escape skips it in 0.3 s.
+- `prefers-reduced-motion: reduce` → not shown at all. Without scripts it stays hidden.
+- Original design. The whole follows the mood of the title screen of *Honkai: Star Rail*: a ship
+  flying into the stars, a press to start. The ship is ours, in the mood of the big ships of
+  *Arknights: Endfield*, without the shape of any of them. No picture, model, logo, text, music, or
+  font of either game.
 - No layout shift, no blocking of LCP; Lighthouse must stay 90+.
 - Nothing that the front page shows large right afterwards: not the owner's name, not its 48°.
 
@@ -299,36 +349,31 @@ One minute in C minor at 120 beats, so every second falls on a beat, and the hit
 
 | Time | What happens |
 | --- | --- |
-| 0–0.5 s | The map and the instruments come on; a yellow block wipes ZHUHAI into place |
-| 0.25–1.1 s | The route runs to Victoria. The counter reads the kilometres behind its head, the band fills up with it, and the hand on the scale stays right under it |
-| 0.67–1.1 s | The block comes by again and leaves VICTORIA behind |
-| 1.1 s | Arrival at 10,350 km: the mark of Victoria snaps on, and the band flashes |
-| 1.38–2 s | The hatch springs its latch, then opens. A skip opens it at once, in 0.32 s |
+| Until a press | The ship cruises towards a point of light, stars stream past, the engines burn, red and green lights are on and white strobes flash twice every two seconds. *Click to start*, or *Tap to start* where nothing hovers |
+| 0–0.22 s | The ship dips as its engines open; the flames grow |
+| 0.22–0.9 s | It pulls away into the light, trailing blue; the stars stretch into lines |
+| 0.88–1.16 s | The light ahead flashes over the whole screen |
+| 1.16–1.68 s | The page comes through the flash |
 
-- `src/opening/pacific.ts` works out the map while the site is built: land in a grid of dots, from
-  the globe on `/explore/` (26,000 points, each land or sea), and the great circle as a smooth
-  curve. Dots in a row are one dashed line, so the whole map is 1 KB on the wire. `--u`, a
-  hundredth of the stage, is the unit of the map and of the styles, so labels and lines meet at
-  every size.
-- The hatch is one element in the page. The script copies it for the lower half, cuts both along
-  the stepped line, and removes from each half what cannot be seen there.
+- The ship is a model, `scripts/explore/ship.ts`, drawn by the renderer of the Explore pages.
+  `npm run opening` (`scripts/render-opening.mjs`) draws it from behind, once for a wide screen and
+  once for a tall one, into `public/opening/ship-{wide,tall}-*.avif` (30–65 KB each), and writes
+  the camera and where the engines and lights are to `src/opening/ship.json`. Visitors get the
+  pictures, so the model may be as detailed as it likes. The script warns when the ship touches the
+  edge of its picture.
+- `Opening.astro` draws the sky, the stars, the light ahead, the flames and trails of the engines,
+  and the lights of the ship on one canvas, with the camera the ship was drawn with, so they sit on
+  the picture at every size of the window.
 - `<Opening />` stands first in `<body>`. At the end of it, a slow line would paint the light page
   first and cover it with the dark opening a second later.
-- The letters of the two places and the digits are two cuts of Anybody, 2.7 KB together
-  (`npm run fonts`). VICTORIA is cut narrower, so both words are equally long. Vite writes files
-  this small into the stylesheet, so they are there with the first picture, however slow the line.
-  Some browsers need a moment to unpack them; the opening waits for that, 0.2 s at most.
-- The class `intro-active` on `<html>` goes when the hatch is open, not before. The live hero and
-  the Explore pages start after that, so nothing else works while it moves: 60 frames a second, also in
-  a 5K window and with the processor slowed down four times.
-- While the hatch is shut, a dark ground lies under it and the striped edges are not drawn. Otherwise
-  they and the light page shine through at the rim of the window where its scale cuts a pixel.
-- On a touch screen the click comes after the press, when the page is already free. The script
-  drops the click that belongs to the skip, or it would follow a link behind the opening.
-- The counter is a strip of text with a row for every frame, `READINGS` in `pacific.ts`. It, the
-  hand, and the route come from the same two places and the same curve. Another city needs its
-  coordinates and the distance there, its longitude and its name in `Opening.astro`, and its
-  letters in `scripts/subset-fonts.mjs`.
+- The class `intro-active` on `<html>` goes when the page has come through. The live hero and the
+  Explore pages start after that, so nothing else works while the ship moves.
+- Space, the arrows, Page Up/Down, Home, End, and the wheel start the ship instead of scrolling the
+  page under it.
+- On a touch screen the click comes after the press. The script drops the click that belongs to the
+  start, or it would follow a link behind the opening.
+- The words are set in the display face. Their Chinese, Japanese, and Korean are in the translation
+  caches, and `npm run fonts` puts their characters into the heading fonts.
 
 ## 7. Testing and release gates
 
@@ -338,10 +383,18 @@ One minute in C minor at 120 beats, so every second falls on a beat, and the hit
   live on a wide screen and a phone, waits with reduced motion, works without scripts, and
   answers its main control. Every option of every choice can be picked and left again. The clicks
   are real and never forced, so a key that something else covers fails.
-- `npm run test:intro`: the opening plays on a visit and a refresh only, takes two seconds, moves
-  nothing on the page, and leaves it free after a key or a tap, in all three browsers.
-- `npm run test:music`: the music is at the second of the clock, has no seam, keeps the choice,
-  and is quiet on a hidden page.
+- `npm run test:intro`: the opening shows once in a visit, not on a refresh or after a link, and
+  waits for the visitor; a click, a tap, a key, or the wheel ends it in 1.7 s and Escape in 0.3 s.
+  The click starts the music. It scrolls and moves nothing on the page, does not press a link
+  behind it, and speaks every language of the site, in all three browsers.
+- `npm run test:music`: nothing is loaded before the first click, and the click that starts the
+  opening starts the music, but not for who turned it off. The music is at the second of the
+  clock, has no seam, goes on over a link without a break, keeps the choice, and is quiet on a
+  hidden page. The `key` setting is tried too.
+- `npm run test:nav`: walks the site by its links twice round, in all three browsers. One document
+  throughout, the music and the theme on every page, every drawing alive again, no WebGL kept for
+  a page left behind, no frames on a page without drawings, no listeners piling up; then back, a
+  language switch, and the opening once in the visit.
 - Lighthouse (mobile + desktop) ≥ 90 for Performance, Accessibility, Best Practices, SEO.
 - Dead-link scan (internal + external), `html` validation, axe accessibility scan.
 - Sensitive-data scan: phone, email, address, DOB, student ID, passport/visa, private keys.

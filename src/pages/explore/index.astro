@@ -57,61 +57,70 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 </BaseLayout>
 
 <script>
+  import { onPage } from '../../lib/page';
   import type { Hub } from '../../explore/hub/live';
   import { rows } from '../../explore/hub/rows';
   import { launch } from '../../explore/kit/player';
   import { calm, saver } from '../../scene/support';
 
-  const stage = document.querySelector<HTMLElement>('.hub')!, host = stage.querySelector<HTMLElement>('[data-view]')!, canvas = host.querySelector<HTMLCanvasElement>('.stage-canvas')!;
-  const tour = stage.querySelector<HTMLElement>('[data-tour]')!, phone = window.matchMedia('(max-width: 900px)'), list = rows(stage.querySelector<HTMLElement>('.hub-list')!, phone);
-  let hub: Hub | null = null;
-  const touring = (on: boolean) => tour.setAttribute('aria-pressed', String(on));
+  // On every visit to the page (src/lib/page.ts); the live view lets go of itself when it is left.
+  onPage((signal) => {
+    const stage = document.querySelector<HTMLElement>('.hub')!, host = stage.querySelector<HTMLElement>('[data-view]')!, canvas = host.querySelector<HTMLCanvasElement>('.stage-canvas')!;
+    const tour = stage.querySelector<HTMLElement>('[data-tour]')!, phone = window.matchMedia('(max-width: 900px)'), list = rows(stage.querySelector<HTMLElement>('.hub-list')!, phone);
+    let hub: Hub | null = null;
+    const touring = (on: boolean) => tour.setAttribute('aria-pressed', String(on));
 
-  const wake = launch<Hub>(host, async () => {
-    const { mount } = await import('../../explore/hub/live'), quiet = calm();
-    hub = await mount(host, canvas, list.pages, { shown: list.mark, opened: list.open });
-    list.ready(hub);
-    // On a phone the list itself is the tour: scrolling through it calls up one model after the other.
-    if (!quiet && !saver() && !phone.matches) {
-      touring(true);
-      hub.tour(true);
-    }
-    return hub;
-  });
-  tour.addEventListener('click', () => {
-    const on = tour.getAttribute('aria-pressed') !== 'true';
-    touring(on);
-    void wake().then((h) => h?.tour(on, true));
-  });
+    const wake = launch<Hub>(host, async () => {
+      const { mount } = await import('../../explore/hub/live'), quiet = calm();
+      hub = await mount(host, canvas, list.pages, { shown: list.mark, opened: list.open });
+      list.ready(hub);
+      // On a phone the list itself is the tour: scrolling through it calls up one model after the other.
+      if (!quiet && !saver() && !phone.matches) {
+        touring(true);
+        hub.tour(true);
+      }
+      return hub;
+    });
+    tour.addEventListener('click', () => {
+      const on = tour.getAttribute('aria-pressed') !== 'true';
+      touring(on);
+      void wake().then((h) => h?.tour(on, true));
+    });
 
-  // On a phone the dots stay in view while the rows pass under them.
-  const links = [...stage.querySelectorAll<HTMLElement>('[data-page]')];
-  let busy = 0;
-  const read = () => {
-    busy = 0;
-    if (!phone.matches) return;
-    // A phone held sideways has them side by side.
-    const view = host.getBoundingClientRect(), foot = view.left > 40 ? 0 : view.bottom, line = foot + (window.innerHeight - foot) * (foot ? 0.34 : 0.55);
-    const id = window.scrollY < 24 ? null : links.filter((l) => l.getBoundingClientRect().top <= line).pop()?.dataset.page ?? null;
-    if (id !== list.now) list.point(id, 60);
-  };
-  window.addEventListener('scroll', () => (busy ||= requestAnimationFrame(read)), { passive: true });
-  phone.addEventListener('change', () => {
-    touring(false);
-    hub?.tour(false);
-    list.point(null);
-    hub?.leave();
-    read();
-  });
+    // On a phone the dots stay in view while the rows pass under them.
+    const links = [...stage.querySelectorAll<HTMLElement>('[data-page]')];
+    let busy = 0;
+    const read = () => {
+      busy = 0;
+      if (!phone.matches) return;
+      // A phone held sideways has them side by side.
+      const view = host.getBoundingClientRect(), foot = view.left > 40 ? 0 : view.bottom, line = foot + (window.innerHeight - foot) * (foot ? 0.34 : 0.55);
+      const id = window.scrollY < 24 ? null : links.filter((l) => l.getBoundingClientRect().top <= line).pop()?.dataset.page ?? null;
+      if (id !== list.now) list.point(id, 60);
+    };
+    window.addEventListener('scroll', () => (busy ||= requestAnimationFrame(read)), { passive: true, signal });
+    phone.addEventListener('change', () => {
+      touring(false);
+      hub?.tour(false);
+      list.point(null);
+      hub?.leave();
+      read();
+    }, { signal });
 
-  // The time at both ends of the yellow line
-  const clocks = [...stage.querySelectorAll<HTMLElement>('[data-clock]')].map((el) => ({ el, read: new Intl.DateTimeFormat(document.documentElement.lang || 'en', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: el.dataset.clock }) }));
-  const tick = () => {
-    const time = new Date();
-    clocks.forEach(({ el, read: to }) => (el.textContent = to.format(time)));
-    setTimeout(tick, 60050 - (time.getTime() % 60000));
-  };
-  tick();
+    // The time at both ends of the yellow line
+    const clocks = [...stage.querySelectorAll<HTMLElement>('[data-clock]')].map((el) => ({ el, read: new Intl.DateTimeFormat(document.documentElement.lang || 'en', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: el.dataset.clock }) }));
+    let clock = 0;
+    const tick = () => {
+      const time = new Date();
+      clocks.forEach(({ el, read: to }) => (el.textContent = to.format(time)));
+      clock = window.setTimeout(tick, 60050 - (time.getTime() % 60000));
+    };
+    tick();
+    return () => {
+      window.clearTimeout(clock);
+      cancelAnimationFrame(busy);
+    };
+  }, { where: '[data-stage="hub"]' });
 </script>
 
 <style is:global>

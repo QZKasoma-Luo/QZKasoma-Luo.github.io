@@ -1,5 +1,6 @@
 // The live version of the hero. It is loaded after the page has settled, builds
 // the model in a worker, and takes over from a still drawn at the same second.
+// When the visitor leaves the page (src/lib/page.ts) it lets go of everything it holds.
 import { build } from './build';
 import type { Model } from './build';
 import { BOX, BOX_WIDTH, SUN_AT, frame as place } from './layout';
@@ -19,11 +20,12 @@ export interface Live {
   go(station: Station): void;
 }
 
-function load(): Promise<Model> {
+function load(signal: AbortSignal): Promise<Model> {
   return new Promise((resolve) => {
     const here = () => resolve(build());
     try {
       const worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
+      signal.addEventListener('abort', () => worker.terminate(), { once: true });
       worker.onmessage = (event: MessageEvent<Model>) => {
         resolve(event.data);
         worker.terminate();
@@ -38,10 +40,11 @@ function load(): Promise<Model> {
   });
 }
 
-export async function mount(host: HTMLElement, canvas: HTMLCanvasElement): Promise<Live> {
+export async function mount(host: HTMLElement, canvas: HTMLCanvasElement, signal: AbortSignal): Promise<Live> {
   const root = document.documentElement;
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const model = await load();
+  const model = await load(signal);
+  signal.throwIfAborted();
   const renderer = createRenderer(canvas, model);
   const stage = new Stage();
   const box = host.querySelector<HTMLElement>('.hero-stage')!;
@@ -214,15 +217,15 @@ export async function mount(host: HTMLElement, canvas: HTMLCanvasElement): Promi
       look[1].target = (e.clientY / window.innerHeight) * 2 - 1;
       next();
     }
-  }, { passive: true });
+  }, { passive: true, signal });
   const release = (e: PointerEvent) => {
     if (!grab || e.pointerId !== grab.id) return;
     if (!grab.moved && e.type === 'pointerup') sound(e);
     grab = null;
     host.classList.remove('is-held');
   };
-  window.addEventListener('pointerup', release);
-  window.addEventListener('pointercancel', release);
+  window.addEventListener('pointerup', release, { signal });
+  window.addEventListener('pointercancel', release, { signal });
   host.addEventListener('dblclick', (e) => {
     if ((e.target as Element).closest('a, button')) return;
     hold.forEach((s) => { s.target = 0; });
@@ -245,27 +248,37 @@ export async function mount(host: HTMLElement, canvas: HTMLCanvasElement): Promi
   }
 
   // ---- lifecycle ----------------------------------------------------------
-  new ResizeObserver(() => {
+  const sized = new ResizeObserver(() => {
     measure();
     if (shown) draw(0);
     next();
-  }).observe(host);
-  new IntersectionObserver(([entry]) => {
+  });
+  sized.observe(host);
+  const seen = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
     if (visible) wake();
-  }).observe(host);
+  });
+  seen.observe(host);
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) wake();
-  });
+  }, { signal });
   // Redraw inside the theme change, so the transition captures the new look.
   root.addEventListener('themechange', () => {
     if (shown && visible) draw(0);
     next();
-  });
+  }, { signal });
   canvas.addEventListener('webglcontextlost', () => {
     dead = true;
     host.classList.remove('is-live');
   });
+  // A page that was left lets go of its drawing at once, not whenever the browser gets round to it.
+  signal.addEventListener('abort', () => {
+    dead = true;
+    cancelAnimationFrame(request);
+    sized.disconnect();
+    seen.disconnect();
+    renderer.dispose();
+  }, { once: true });
 
   measure();
   next();

@@ -95,5 +95,8 @@ export function createPress(canvas: HTMLCanvasElement, capture = false): Screen<
       gl.drawArrays(gl.POINTS, 0, swarm.n);
       return cam;
     },
+    dispose() {
+      if (!gl.isContextLost()) gl.getExtension('WEBGL_lose_context')?.loseContext();
+    },
   };
 }

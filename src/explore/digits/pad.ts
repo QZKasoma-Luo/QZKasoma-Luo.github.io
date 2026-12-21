@@ -1,5 +1,6 @@
 // The square to draw in. It keeps strokes, not pixels: the picture that is compared is
 // made from them, and a key can have a digit written stroke by stroke.
+import { pageSignal } from '../../lib/page';
 import type { Dot } from './strokes';
 
 export class Pad {
@@ -10,8 +11,11 @@ export class Pad {
 
   /** `change` hears every new point; `down` is true while the pen is on the paper. */
   constructor(private canvas: HTMLCanvasElement, private change: (strokes: Dot[][], down: boolean) => void) {
-    new ResizeObserver(() => this.draw()).observe(canvas);
-    document.documentElement.addEventListener('themechange', () => this.draw());
+    const signal = pageSignal(canvas), sized = new ResizeObserver(() => this.draw());
+    sized.observe(canvas);
+    // Both go with the page (src/lib/page.ts).
+    document.documentElement.addEventListener('themechange', () => this.draw(), { signal });
+    signal.addEventListener('abort', () => sized.disconnect(), { once: true });
     canvas.addEventListener('pointerdown', (e) => {
       if (e.button !== 0 || this.pen >= 0) return;
       e.preventDefault();

@@ -1,18 +1,18 @@
 {
-  "generatedAt": "2026-12-20T19:39:58.709Z",
+  "generatedAt": "2026-12-21T00:17:23.966Z",
   "runs": [
     {
       "page": "en home",
       "formFactor": "desktop",
       "scores": {
-        "performance": 0.99,
+        "performance": 1,
         "accessibility": 1,
         "bestPractices": 1,
         "seo": 1
       },
       "metrics": {
         "fcp": "0.3 s",
-        "lcp": "0.7 s",
+        "lcp": "0.8 s",
         "tbt": "0 ms",
         "cls": "0"
       }
@@ -21,14 +21,14 @@
       "page": "en home",
       "formFactor": "mobile",
       "scores": {
-        "performance": 0.96,
+        "performance": 0.95,
         "accessibility": 1,
         "bestPractices": 1,
         "seo": 1
       },
       "metrics": {
         "fcp": "1.1 s",
-        "lcp": "2.8 s",
+        "lcp": "3.0 s",
         "tbt": "0 ms",
         "cls": "0"
       }
@@ -117,14 +117,14 @@
       "page": "zh home",
       "formFactor": "mobile",
       "scores": {
-        "performance": 0.94,
+        "performance": 0.93,
         "accessibility": 1,
         "bestPractices": 1,
         "seo": 1
       },
       "metrics": {
         "fcp": "1.1 s",
-        "lcp": "3.0 s",
+        "lcp": "3.2 s",
         "tbt": "0 ms",
         "cls": "0"
       }
@@ -133,7 +133,7 @@
       "page": "ja home",
       "formFactor": "desktop",
       "scores": {
-        "performance": 0.99,
+        "performance": 1,
         "accessibility": 1,
         "bestPractices": 1,
         "seo": 1
@@ -147,6 +147,38 @@
     },
     {
       "page": "ja home",
+      "formFactor": "mobile",
+      "scores": {
+        "performance": 0.92,
+        "accessibility": 1,
+        "bestPractices": 1,
+        "seo": 1
+      },
+      "metrics": {
+        "fcp": "1.1 s",
+        "lcp": "3.3 s",
+        "tbt": "0 ms",
+        "cls": "0"
+      }
+    },
+    {
+      "page": "ko home",
+      "formFactor": "desktop",
+      "scores": {
+        "performance": 1,
+        "accessibility": 1,
+        "bestPractices": 1,
+        "seo": 1
+      },
+      "metrics": {
+        "fcp": "0.3 s",
+        "lcp": "0.8 s",
+        "tbt": "0 ms",
+        "cls": "0"
+      }
+    },
+    {
+      "page": "ko home",
       "formFactor": "mobile",
       "scores": {
         "performance": 0.94,
@@ -157,38 +189,6 @@
       "metrics": {
         "fcp": "1.1 s",
         "lcp": "3.1 s",
-        "tbt": "0 ms",
-        "cls": "0"
-      }
-    },
-    {
-      "page": "ko home",
-      "formFactor": "desktop",
-      "scores": {
-        "performance": 0.99,
-        "accessibility": 1,
-        "bestPractices": 1,
-        "seo": 1
-      },
-      "metrics": {
-        "fcp": "0.3 s",
-        "lcp": "0.8 s",
-        "tbt": "0 ms",
-        "cls": "0"
-      }
-    },
-    {
-      "page": "ko home",
-      "formFactor": "mobile",
-      "scores": {
-        "performance": 0.94,
-        "accessibility": 1,
-        "bestPractices": 1,
-        "seo": 1
-      },
-      "metrics": {
-        "fcp": "1.1 s",
-        "lcp": "3.0 s",
         "tbt": "0 ms",
         "cls": "0"
       }
@@ -213,15 +213,15 @@
       "page": "explore hub",
       "formFactor": "mobile",
       "scores": {
-        "performance": 0.93,
+        "performance": 0.94,
         "accessibility": 1,
         "bestPractices": 1,
         "seo": 1
       },
       "metrics": {
         "fcp": "1.1 s",
-        "lcp": "3.2 s",
-        "tbt": "50 ms",
+        "lcp": "3.1 s",
+        "tbt": "0 ms",
         "cls": "0"
       }
     },
@@ -229,14 +229,14 @@
       "page": "explore hub",
       "formFactor": "desktop",
       "scores": {
-        "performance": 0.99,
+        "performance": 1,
         "accessibility": 1,
         "bestPractices": 1,
         "seo": 1
       },
       "metrics": {
         "fcp": "0.3 s",
-        "lcp": "0.6 s",
+        "lcp": "0.7 s",
         "tbt": "0 ms",
         "cls": "0"
       }
@@ -245,16 +245,16 @@
       "page": "explore hangar",
       "formFactor": "mobile",
       "scores": {
-        "performance": 0.96,
+        "performance": 0.97,
         "accessibility": 1,
         "bestPractices": 1,
         "seo": 1
       },
       "metrics": {
-        "fcp": "1.2 s",
+        "fcp": "1.1 s",
         "lcp": "2.6 s",
-        "tbt": "110 ms",
-        "cls": "0.001"
+        "tbt": "0 ms",
+        "cls": "0"
       }
     },
     {
@@ -268,9 +268,9 @@
       },
       "metrics": {
         "fcp": "0.3 s",
-        "lcp": "0.5 s",
-        "tbt": "10 ms",
-        "cls": "0.001"
+        "lcp": "0.6 s",
+        "tbt": "0 ms",
+        "cls": "0"
       }
     },
     {
@@ -284,7 +284,7 @@
       },
       "metrics": {
         "fcp": "1.1 s",
-        "lcp": "2.9 s",
+        "lcp": "3.0 s",
         "tbt": "30 ms",
         "cls": "0"
       }
@@ -293,14 +293,14 @@
       "page": "explore campus",
       "formFactor": "desktop",
       "scores": {
-        "performance": 0.99,
+        "performance": 1,
         "accessibility": 1,
         "bestPractices": 1,
         "seo": 1
       },
       "metrics": {
         "fcp": "0.3 s",
-        "lcp": "0.6 s",
+        "lcp": "0.7 s",
         "tbt": "0 ms",
         "cls": "0"
       }
@@ -309,15 +309,15 @@
       "page": "explore coasts",
       "formFactor": "mobile",
       "scores": {
-        "performance": 0.95,
+        "performance": 0.98,
         "accessibility": 1,
         "bestPractices": 1,
         "seo": 1
       },
       "metrics": {
         "fcp": "1.1 s",
-        "lcp": "2.9 s",
-        "tbt": "0 ms",
+        "lcp": "2.5 s",
+        "tbt": "30 ms",
         "cls": "0"
       }
     },
@@ -325,7 +325,7 @@
       "page": "explore coasts",
       "formFactor": "desktop",
       "scores": {
-        "performance": 0.99,
+        "performance": 1,
         "accessibility": 1,
         "bestPractices": 1,
         "seo": 1
@@ -334,7 +334,7 @@
         "fcp": "0.3 s",
         "lcp": "0.6 s",
         "tbt": "0 ms",
-        "cls": "0.001"
+        "cls": "0"
       }
     },
     {
@@ -347,9 +347,9 @@
         "seo": 1
       },
       "metrics": {
-        "fcp": "1.2 s",
+        "fcp": "1.1 s",
         "lcp": "3.2 s",
-        "tbt": "60 ms",
+        "tbt": "40 ms",
         "cls": "0"
       }
     },
@@ -373,14 +373,14 @@
       "page": "explore machines",
       "formFactor": "mobile",
       "scores": {
-        "performance": 0.93,
+        "performance": 0.96,
         "accessibility": 1,
         "bestPractices": 1,
         "seo": 1
       },
       "metrics": {
-        "fcp": "1.2 s",
-        "lcp": "3.2 s",
+        "fcp": "1.1 s",
+        "lcp": "2.8 s",
         "tbt": "0 ms",
         "cls": "0"
       }
@@ -405,20 +405,52 @@
       "page": "explore network",
       "formFactor": "mobile",
       "scores": {
-        "performance": 0.96,
+        "performance": 0.95,
         "accessibility": 1,
         "bestPractices": 1,
         "seo": 1
       },
       "metrics": {
-        "fcp": "1.2 s",
-        "lcp": "2.8 s",
-        "tbt": "30 ms",
+        "fcp": "1.1 s",
+        "lcp": "3.0 s",
+        "tbt": "0 ms",
         "cls": "0"
       }
     },
     {
       "page": "explore network",
+      "formFactor": "desktop",
+      "scores": {
+        "performance": 1,
+        "accessibility": 1,
+        "bestPractices": 1,
+        "seo": 1
+      },
+      "metrics": {
+        "fcp": "0.3 s",
+        "lcp": "0.7 s",
+        "tbt": "0 ms",
+        "cls": "0"
+      }
+    },
+    {
+      "page": "explore line",
+      "formFactor": "mobile",
+      "scores": {
+        "performance": 0.95,
+        "accessibility": 1,
+        "bestPractices": 1,
+        "seo": 1
+      },
+      "metrics": {
+        "fcp": "1.1 s",
+        "lcp": "3.0 s",
+        "tbt": "30 ms",
+        "cls": "0"
+      }
+    },
+    {
+      "page": "explore line",
       "formFactor": "desktop",
       "scores": {
         "performance": 1,
@@ -434,7 +466,7 @@
       }
     },
     {
-      "page": "explore line",
+      "page": "explore digits",
       "formFactor": "mobile",
       "scores": {
         "performance": 0.95,
@@ -443,49 +475,17 @@
         "seo": 1
       },
       "metrics": {
-        "fcp": "1.2 s",
-        "lcp": "2.8 s",
-        "tbt": "120 ms",
-        "cls": "0"
-      }
-    },
-    {
-      "page": "explore line",
-      "formFactor": "desktop",
-      "scores": {
-        "performance": 0.99,
-        "accessibility": 1,
-        "bestPractices": 1,
-        "seo": 1
-      },
-      "metrics": {
-        "fcp": "0.3 s",
-        "lcp": "0.6 s",
+        "fcp": "1.1 s",
+        "lcp": "3.0 s",
         "tbt": "0 ms",
         "cls": "0"
       }
     },
     {
       "page": "explore digits",
-      "formFactor": "mobile",
-      "scores": {
-        "performance": 0.95,
-        "accessibility": 1,
-        "bestPractices": 1,
-        "seo": 1
-      },
-      "metrics": {
-        "fcp": "1.2 s",
-        "lcp": "2.8 s",
-        "tbt": "20 ms",
-        "cls": "0"
-      }
-    },
-    {
-      "page": "explore digits",
       "formFactor": "desktop",
       "scores": {
-        "performance": 0.99,
+        "performance": 1,
         "accessibility": 1,
         "bestPractices": 1,
         "seo": 1
@@ -507,9 +507,9 @@
         "seo": 1
       },
       "metrics": {
-        "fcp": "1.2 s",
-        "lcp": "2.9 s",
-        "tbt": "40 ms",
+        "fcp": "1.1 s",
+        "lcp": "3.0 s",
+        "tbt": "0 ms",
         "cls": "0"
       }
     },
@@ -517,14 +517,14 @@
       "page": "explore posters",
       "formFactor": "desktop",
       "scores": {
-        "performance": 0.99,
+        "performance": 1,
         "accessibility": 1,
         "bestPractices": 1,
         "seo": 1
       },
       "metrics": {
         "fcp": "0.3 s",
-        "lcp": "0.7 s",
+        "lcp": "0.8 s",
         "tbt": "0 ms",
         "cls": "0"
       }
@@ -533,15 +533,15 @@
       "page": "explore scenes",
       "formFactor": "mobile",
       "scores": {
-        "performance": 0.98,
+        "performance": 0.97,
         "accessibility": 1,
         "bestPractices": 1,
         "seo": 1
       },
       "metrics": {
-        "fcp": "1.2 s",
-        "lcp": "2.3 s",
-        "tbt": "20 ms",
+        "fcp": "1.1 s",
+        "lcp": "2.6 s",
+        "tbt": "0 ms",
         "cls": "0"
       }
     },
@@ -565,15 +565,15 @@
       "page": "explore teleprinter",
       "formFactor": "mobile",
       "scores": {
-        "performance": 0.93,
+        "performance": 0.94,
         "accessibility": 1,
         "bestPractices": 1,
         "seo": 1
       },
       "metrics": {
-        "fcp": "1.2 s",
-        "lcp": "3.2 s",
-        "tbt": "20 ms",
+        "fcp": "1.1 s",
+        "lcp": "3.1 s",
+        "tbt": "80 ms",
         "cls": "0"
       }
     },
@@ -581,7 +581,7 @@
       "page": "explore teleprinter",
       "formFactor": "desktop",
       "scores": {
-        "performance": 0.99,
+        "performance": 1,
         "accessibility": 1,
         "bestPractices": 1,
         "seo": 1

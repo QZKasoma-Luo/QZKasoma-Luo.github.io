@@ -9,6 +9,12 @@ export class Clatter {
   private hiss!: AudioBuffer;
   private on = false;
 
+  /** The page is gone: so is its speaker. */
+  close() {
+    this.on = false;
+    void this.ctx?.close();
+    this.ctx = null;
+  }
   /** A browser only lets a page make noise after a key was pressed, so this is called from one. */
   set(on: boolean) {
     this.on = on;

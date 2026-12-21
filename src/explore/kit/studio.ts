@@ -598,7 +598,7 @@ export function createStudio(canvas: HTMLCanvasElement, chunk: Chunk = {}, captu
     get size() { return [W, H, ratio] as const; },
     dispose() {
       targets?.free();
-      gl.getExtension('WEBGL_lose_context')?.loseContext();
+      if (!gl.isContextLost()) gl.getExtension('WEBGL_lose_context')?.loseContext();
     },
   };
 }

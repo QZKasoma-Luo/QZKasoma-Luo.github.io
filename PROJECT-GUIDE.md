@@ -38,7 +38,7 @@ src/
   components/        Header / Footer / Opening / LocaleScroll / LangSwitch
                      Hero（首屏）/ Sky（数字与太阳）/ Pass（工牌）/ Poster / Dial（导航转盘）/ Icon
                      Explore（首页的“探索”版块）
-  opening/pacific.ts 开场的太平洋点阵地图和航线，构建时由地球的陆地点算出
+  opening/ship.json  开场飞船的镜头、引擎和灯的位置（npm run opening 写出）
   scene/             首屏 3D 模型：terrain + parts（建模）、shaders + renderer（WebGL2，无第三方库）、
                      stage（镜头与动画）、layout（构图）、mount（交互）、worker
   explore/           十一个动态页面：pages.ts（清单）、kit/（共用画笔、渲染器、播放器）、每页一个文件夹、
@@ -46,7 +46,8 @@ src/
                      record.ts / Entry.astro / Record.astro（简历六条，机库和其他各页共用）、
                      hei.css（npm run fonts 生成的，别手改）
   posters/           项目海报，构建时生成 SVG；没有专属海报的项目按名字自动生成
-  music/player.ts    倒计时音乐的播放（按键在 Header.astro）
+  music/player.ts    倒计时音乐的播放（按键在 Header.astro），整次访问只有一个
+  lib/page.ts        站内换页不重新加载：onPage 让页面脚本每次进来都启动、离开时收干净
   content/
     pages/           about.md（首页 About 正文）
     projects/        cuda-knn.md, changeover-dashboard.md, rag-demo.md, iot-iout-validation.md
@@ -64,16 +65,18 @@ scripts/
   i18n-build.mjs     构建时翻译 + 本地化路由 + RSS + sitemap
   qa-browsers.mjs    三浏览器首页截图
   three-browser-pages.mjs  三浏览器关键页检查
-  test-intro.mjs     开场动画：时长、跳过、不误点、刷新重播（npm run test:intro，三个浏览器）
+  test-intro.mjs     开场动画：等点击、加速时长、Esc 跳过、不滚动不误点、每次访问只播一次、点击同时开音乐、三种语言（npm run test:intro，三个浏览器）
   test-locale-scroll.mjs  语言切换保留位置
   test-blog.mjs      博客筛选 / 搜索
   test-explore.mjs   十一个探索页面：动起来、手机、减弱动效、关掉脚本、主要操作（npm run test:explore）
-  test-music.mjs     倒计时音乐：对准时钟、接缝、记住选择、后台安静（npm run test:music，测试时不出声）
+  test-music.mjs     倒计时音乐：第一下点击才下载、开场那一下点击开音乐（关过的不开）、对准时钟、接缝、换页不断、记住选择、后台安静（npm run test:music，测试时不出声）
+  test-navigation.mjs  站内换页：全站走两圈，同一个文档、音乐和主题跟着走、动画都重新动起来、离开的页面不留 WebGL / 循环 / 监听，后退、换语言、开场只播一次（npm run test:nav，三个浏览器）
   check-links.mjs    死链
   scan-private.mjs   隐私扫描
   axe.mjs            WCAG A/AA
-  record-intro.mjs   录开场视频
+  record-intro.mjs   录开场视频（等两秒后点击，录到页面出现）
   render-scene.mjs   由 3D 模型导出首屏静帧、珠海配图和等高线图（npm run scene）
+  render-opening.mjs 把开场的飞船（explore/ship.ts）画成宽屏和竖屏两张图（npm run opening）
   render-explore.mjs 由探索页面的模型导出静帧和缩略图（npm run explore [-- 页面]）
   explore-dots.mjs   把每页的模型变成 /explore/ 上的点（npm run explore:dots [-- 页面]）
   explore-data.mjs   把公开地图数据裁成小文件（npm run explore:data）
@@ -163,7 +166,11 @@ blog 的 `category` 三选一：`life`（个人生活分享）、`course`（课�
   改文案时别越过这条线。
 - **轨道机库**：尺寸和五种车漆来自马自达加拿大的 2024 款规格表，网址写在页面上；车身是自己建的模，车牌和车标是虚构的。
   氛围参考《明日方舟：终末地》的帝江号，但没有用游戏的图、标志或字体，别拷进来。哥哥的车是珍珠白（2026-12-20 说的），所以 `scene.ts` 的 `PAINTS` 把它排第一：
-  页面默认、静帧和点阵都用第一种漆，改了顺序要重新导出。动力和驱动形式没确认过，所以页面上不写。`/explore/hangar/#line` 这样的地址直接进那间舱。
+  页面默认、静帧和点阵都用第一种漆，改了顺序要重新导出。`/explore/hangar/#line` 这样的地址直接进那间舱。
+  车门、引擎盖、后备箱能开（`car/open.ts` 是铰链和引擎舱标签的位置，`car/bay.ts` 是引擎舱，`car/inner.ts` 是门边、内衬和后备箱）。
+  哥哥说他的车有涡轮（2026-12-20），所以引擎舱画的是 Skyactiv-G 2.5 T，零件位置和名字照车主手册 2.5 T 那张图，形状简化；
+  涡轮不在那张图里，是按它在发动机后侧画的。发动机数据用规格表 93 号油（北美标号）的值，87 号的写在页面下方。
+  规格表写着 2.5 T 必须配 i-Activ AWD，但驱动形式哥哥没说过，所以页面上不写四驱。
 - **简历内容**：`record.ts` 把 `data/resume.yaml`、经历、项目、论文拼成六条，机库的舱室、其他十页下面的“来自我的简历”
   （`Record.astro`）和电传机打印的简历都从这里来；首页黄色简历条读同一个 `resume.yaml`。改简历只改数据文件，不要在页面里写第二份。
   哪页配哪几条，写在各页的 `<Record show={[…]} />`。舱室只有六间，再加经历要先改 `record.ts`；
@@ -182,37 +189,42 @@ blog 的 `category` 三选一：`life`（个人生活分享）、`course`（课�
 
 ### 开场动画
 
-哥哥 2026-12-20 要的：“开屏动画也重做，终末地风格”；看过后又说“就别用名字了啊，要不然元素重复”。
+哥哥 2026-12-20 要的：“开屏动画我想要崩坏星穹铁道一样……用户点击之后一个 tubro 加速冲向星穹，然后页面显现”；车的版本看过后说“实在不行就把车换成宇宙飞船，比如帝江号”，又说“能不能做的和帝江号差不多精细啊”“你都是飞船了还要轨道吗？”
 
-文件：`src/components/Opening.astro`（画面、动画、跳过），`src/opening/pacific.ts`（点阵地图和航线，构建时算）
+文件：`src/components/Opening.astro`（星空、亮光、引擎火焰、灯、加速、跳过），`scripts/explore/ship.ts`（飞船模型），`scripts/render-opening.mjs`（`npm run opening`：把飞船画成图，写 `public/opening/ship-*.avif` 和 `src/opening/ship.json`）
 
-- 2 秒，三拍：黄线沿大圆航线从珠海到维多利亚，读数是已经走过的公里数（0 → 10,350）→ 快到时大字从 ZHUHAI 换成 VICTORIA，到港 → 舱门沿中缝上下打开，露出页面。
+- 一直等：飞船朝前方一颗亮星巡航，星星从旁边掠过，引擎亮着，红绿航行灯常亮，白色频闪灯每两秒闪两下；下方写“点击开始”（手机上是“轻触开始”）。
+- 点击、触摸、按键或滚轮：船身一沉、尾焰变长（0–0.22 秒）→ 冲向亮星，拖着蓝色光尾，星星拉成光速线（到 0.9 秒）→ 亮星的闪光盖满屏幕（1.16 秒最亮）→ 页面从光里出来（再 0.52 秒）。共约 1.7 秒。Esc 直接跳过，0.3 秒。
+- **飞船是自己设计的**：深灰工业色为主、白色甲板楼点缀，桁架里装集装箱，尾部三台引擎，两侧各一个推进舱。只学帝江号的气质，**没有照它的外形，也没有用游戏里的任何东西**（尤其不要加它那种发光的环）；星穹铁道也只学“点击开始、冲向星空”的感觉。
+- **没有光轨**：哥哥说飞船不需要轨道。冲刺感只靠尾焰、星光拉线和前方的亮星。
+- 飞船是离线画好的图，访客只下载对应的一张 AVIF（宽屏 1400 或 760 宽、竖屏 1000 宽，30–65 KB），模型再细也不影响网页。改了 `ship.ts` 要跑 `npm run opening`；飞船碰到画面边缘时它会提醒。
+- 引擎、推进舱、航行灯、频闪灯的位置由 `render-opening.mjs` 用同一个镜头算出来写进 `ship.json`，网页上的火焰和灯叠在图上对应的位置，窗口大小变了也对得上。
 - **开场里不放名字，也不放 48°**：紧接着的首页就有这两样大字，放了就重复。
-- 只学终末地的气质：炭黑、信号黄、警示条、特大的字。**没有用游戏里的任何东西，也不要加。**
-- 首屏 3D 和探索页面会等舱门全开再启动，不和动画抢主线程。
+- 首屏 3D 和探索页面会等页面出来（`intro-active` 去掉）再启动，不和动画抢主线程。
 - `<Opening />` 必须放在 `<body>` 最前面：放后面的话，网慢时会先闪一下浅色页面，再被深色开场盖住。
-- 手机上“点一下跳过”的那一下点击会被吃掉，不然会误点到后面的链接。
-- 改节奏：CSS 里的 `--go`、`--run`、`--swap`、`--lock` 和脚本里的 `1380`、`620`（毫秒）要一起改，总长别超过 2 秒。
-- 两个地名和读数的字形（`src/opening/zhuhai.woff2`、`victoria.woff2`，`npm run fonts` 生成）写在样式表里，网再慢第一帧也是对的字。VICTORIA 用窄一点的字宽，两个词才一样长。
-- 换城市：改 `pacific.ts` 的坐标和距离（`KILOMETRES`）、`Opening.astro` 里的地名和经度、`scripts/subset-fonts.mjs` 的 `OPENING`（字母和字宽），再 `npm run fonts`；航线、读数、指针会重新算。
-- **每次刷新/直接进入会播放**；站内链接跳转不会重播（点击时写 `sessionStorage["qz-intro-skip-next"]`，目标页消费一次）。
-- 点击/按键跳过；`prefers-reduced-motion` 直接跳过。
-- `?intro=off` 只给 QA 截图用，正常用户不需要。
-- 不要重新引入“localStorage 看过了就永远不播”，哥哥要的是刷新会播。
-- 录视频：`BASE_URL=http://127.0.0.1:4322/ node scripts/record-intro.mjs`，再用 ffmpeg 转 H.264 720p；Telegram 发送上限 20MB（按要求控制在 20MB 内）。
+- 手机上“点一下开始”的那一下点击会被吃掉，不然会误点到后面的链接；空格、方向键、翻页键和滚轮也不会滚动后面的页面，只会让飞船出发。
+- 机库页也播放开场：以前跳过是因为开场里是同一辆车，现在是飞船，不重复。
+- “点击开始”“轻触开始”的中日韩文字在翻译缓存里；用的是标题字体，`npm run fonts` 会把这些字收进去。
+- **每次访问只播一次**（哥哥 2026-12-20 要的：“每次访问只播一次”）：飞船出发或按 Esc 时在 `sessionStorage` 写 `qz-intro-seen`，之后同一个标签页里刷新、点链接都不再播；关掉标签页再来才会再播。还在等点击时就刷新的，算没看过，还会播。
+- **点开始的那一下同时开音乐**（哥哥 2026-12-20 要的：“开场的时候就默认音乐开启”）：`site.yaml` 的 `music: click`，第一下点击开始放；以前按音符键关掉过的人不放。用按键或滚轮开始的，音乐等下一次点击（见下面倒计时音乐）。
+- `prefers-reduced-motion` 直接跳过；关掉脚本时不显示。
+- `?intro=off` 只给 QA 截图用，正常用户不需要。它只跳过这一次加载，不算看过。
+- 不要改用 localStorage（那样看过一次就永远不播了），也不要改回“刷新就重播”：哥哥现在要的是每次访问一次。
+- 录视频：`BASE_URL=http://127.0.0.1:4322/ node scripts/record-intro.mjs`（等两秒后点击，录到页面出现），再用 ffmpeg 转 H.264；Telegram 发送上限 20MB（按要求控制在 20MB 内）。
 
 ### 倒计时音乐
 
 哥哥 2026-12-20 要的：“网站自带动感的 bbc 倒计时 bgm”。
 
-- 标题栏的音符键：按一下开始，再按一下停。选择会记住，关掉也会记住。
-- 一分钟一圈，放到第几秒由时钟决定：整分钟正好是重音，最后十秒在按键上倒数。所以换页、换电脑都对得上，不用记播放位置。
+- **默认开着**：一次访问里第一下点击就开始放，第一次来就是点开场的那一下。标题栏的音符键按一下停，再按一下开。选择会记住，关掉也会记住。
+- 一分钟一圈，放到第几秒由时钟决定：整分钟正好是重音，最后十秒在按键上倒数。所以刷新、换电脑都对得上，不用记播放位置。
+- **换页不中断**（哥哥 2026-12-20 要的：“音乐在切换页面的时候会中断的问题也修一下”）：站内链接不再整页刷新，而是由 `BaseLayout` 里的 `<ClientRouter fallback="swap" />` 把新页面换进来，同一个文档、同一个播放器一直在放。换页没有过场动画，看起来和以前一样；只有主题键还有那块滑过去的版面。
 - 曲子是自己写的（C 小调，每分钟 120 拍），全部由代码合成，没有采样。只学新闻倒计时的样子，**没有用 BBC 的原曲，也不要换成原曲**：
   那是 David Lowe 的作品，有版权。
-- 什么时候响由 `src/data/site.yaml` 的 `music` 决定：`key` 是按了键才响（现在是这个），`click` 是第一次点页面任何地方就响。
-  浏览器不许网页在点击之前出声，所以做不到一打开就响。
-- 没人按之前不下载音频（1.2 MB）。页面切到后台就安静，回来从当前的秒数接着放。
-- 换页后有的浏览器要再点一下页面才继续，这时按键底下有一条黄边。iPhone 开着静音时不响。
+- 什么时候响由 `src/data/site.yaml` 的 `music` 决定：`click` 是第一次点页面任何地方就响（现在是这个），`key` 是按了键才响。
+  浏览器不许网页在点击之前出声，所以做不到一打开就响。键盘也不会让它开始，除非以前按音符键选过开：用键盘的人可能在用读屏软件，音乐会盖住它。
+- 第一下点击之前不下载音频（1.2 MB）。页面切到后台就安静，回来从当前的秒数接着放。
+- 刷新之后有的浏览器要再点一下页面才继续，这时按键底下有一条黄边。iPhone 开着静音时不响。
 - 技术细节在 `docs/TECH.md` 第 5 节的 Music。
 
 ### 语言切换
@@ -225,7 +237,7 @@ blog 的 `category` 三选一：`life`（个人生活分享）、`course`（课�
 - 源码里的 `href` 是占位（`/`、`/zh/`、`/ja/`、`/ko/`）；**构建后的 `i18n-build.mjs` 会把它们改写成当前页面对应语言**，例如 `/projects/` → `/zh/projects/`。
 - 不要手工创建 `src/pages/zh/`、`src/pages/ja/`、`src/pages/ko/`；四语页面由构建脚本生成。
 - 新增一个页面时，只要它走 `BaseLayout`（Header 在），脚本会自动生成 `/zh/`、`/ja/`、`/ko/` 版本并接好切换链接。
-- **切换语言会保留当前阅读位置**：四语是四份静态文档，点切换是整页导航，浏览器默认回到顶部；`components/LocaleScroll.astro`（放在 `BaseLayout` 的 `<head>`）在点击时把「视口顶部所在带 id 的元素 + 偏移」写进 `sessionStorage`，目标页在 `DOMContentLoaded` 恢复；恢复期间 `<html class="locale-restoring">` 隐藏 body，避免先闪一下顶部（规则在 `global.css`）。字体/图片加载完会在读者未滚动时再校正一次。
+- **切换语言会保留当前阅读位置**：四语是四份静态文档，新页面默认从顶部开始；`components/LocaleScroll.astro`（放在 `BaseLayout` 的 `<head>`）在点击时把「视口顶部所在带 id 的元素 + 偏移」写进 `sessionStorage`。站内换页时在 `astro:after-swap`（新页面显示之前）恢复；整页打开时在 `DOMContentLoaded` 恢复，恢复期间 `<html class="locale-restoring">` 隐藏 body，避免先闪一下顶部（规则在 `global.css`）。字体/图片加载完会在读者未滚动时再校正一次。
 - 如果目标页没有对应的 id 锚点，就退回复原原始 `scrollY`。不要改成“切换语言回顶部”，也不要手工在语言链接上加 `scrollTo(0, …)`。
 - **不要给 `<header>` 加 id**：它贴在视口顶部，会被当成“正在读的那一节”，切语言就跳回顶部。
 - 回归测试：`BASE_URL=http://127.0.0.1:4322/ npm run test:locale`（桌面 + 移动折叠菜单，9 项）。
@@ -433,6 +445,7 @@ BASE_URL=http://127.0.0.1:4322/ npm run test:locale
 BASE_URL=http://127.0.0.1:4322/ npm run test:blog
 BASE_URL=http://127.0.0.1:4322/ npm run test:explore   # 再加 BROWSER=webkit、BROWSER=firefox 各跑一遍
 BASE_URL=http://127.0.0.1:4322/ npm run test:music     # 三个浏览器一起跑，不出声
+BASE_URL=http://127.0.0.1:4322/ npm run test:nav       # 三个浏览器依次跑，约 1 分钟
 BASE_URL=http://127.0.0.1:4322/ npm run qa:browsers
 npm run qa:pages
 BASE_URL=http://127.0.0.1:4322/ npm run check:links
@@ -440,22 +453,23 @@ npm run check:private
 BASE_URL=http://127.0.0.1:4322/ node scripts/axe.mjs
 ```
 
-当前基线（2026-12-20，加珠海、探索页面、轨道机库、倒计时音乐和新开场后）：
+当前基线（2026-12-20，加珠海、探索页面、轨道机库、倒计时音乐、飞船开场和站内换页，开场改成每次访问一次、音乐默认开启后）：
 
 - `npm run check`：0 errors / 0 warnings / 0 hints
 - 溢出和标题栏重叠：17 个页面 × 4 语言 × 24 种宽度（320–1920px）× 3 浏览器，共 4,896 项，0 处
 - `qa:pages`：76 个页面 × 2 视口 × 3 浏览器，全过
-- `test:explore`：Chromium / Firefox / WebKit 各 137/137
+- `test:explore`：Chromium / Firefox / WebKit 各 141/141
 - 真实点击：14 个页面 × 3 种宽度 × 3 浏览器，每个选项都点过来点回去（每个浏览器 360 次），5,243 处按键和链接没有一个被盖住
 - axe：154 个页面/主题组合 clean；手机宽度加上 WCAG 2.2 的规则（触控目标大小）再查一遍，也 clean
 - private：0 处；fonts:check：缺 0 字
-- `test:intro`：Chromium / Firefox / WebKit 各 20/20；`test:music`：三个浏览器全过；locale scroll：9/9；blog filter/search：24/24
+- `test:intro`：Chromium / Firefox / WebKit 各 32/32；`test:music`：各 22/22；locale scroll：9/9；blog filter/search：24/24
+- `test:nav`：Chromium / Firefox / WebKit 各 15/15。WebKit 会在控制台写“too many active WebGL contexts”：Safari 把已经释放的 WebGL 也算进 16 个，等回收内存时才扔，满了就自己扔掉最旧的（都是离开了的页面的），测试把这两行单独数出来
 - 网慢、页面分段到达时：首页、项目页和 12 个探索页面的手机和桌面宽度都不跳
-- links：359 条，0 失败（LinkedIn 999 是反爬）
+- links：360 条，0 失败（LinkedIn 999 是反爬）
 - Chromium / Firefox / WebKit（本机，有显卡）：3D、主题、转盘、手机点站点都正常；珠海站点和经历配图在桌面、手机、减弱动效、关掉脚本时也都查过
 - 帧率（本机，有显卡）：首页和每个探索页面在最忙的时候都是 60 帧，桌面 2 倍屏和手机 3 倍屏都量过，开着音乐也一样；开场动画也是 60 帧
-- Lighthouse（服务器开 gzip，同 GitHub Pages；有显卡的 Mac，深色模式）：四语首页手机 94–96、桌面 99；探索页面手机 93–98、桌面 99–100；
-  无障碍、最佳实践、SEO 全部 100。最低的是探索总览、大桥、机器和电传打字机页（手机 93）。要单独跑，机器忙时会掉几分，多测几次
+- Lighthouse（服务器开 gzip，同 GitHub Pages；有显卡的 Mac，深色模式）：四语首页手机 92–96、桌面 99–100（站内换页的路由脚本 5.7 KB，手机上大约少 1 分）；探索页面手机 93–98、桌面 100；
+  无障碍、最佳实践、SEO 全部 100。最低的是大桥页（手机 93），其次探索总览和电传打字机页（94）。要单独跑，机器忙时会掉几分，多测几次
 - 用 `astro preview` 预览时，Safari / WebKit 会说字体“预加载了却没用”并下载两次，那是预览服务器的响应头造成的，GitHub Pages 上没有
 - 结果文件：`docs/media/qa/lighthouse.json`、`docs/media/qa/three-browser-pages.json`、`docs/media/qa/report.json`
 
@@ -489,6 +503,7 @@ CHROME_PATH="$(node -e "console.log(require('playwright').chromium.executablePat
 - ❌ 不要在未核对简历/哥哥确认时把 `verified` 改成 `true`。
 - ❌ 不要删旧站文件/大图；先问哥哥。
 - ❌ 不要把 `?intro=off` 当成正常入口；它只给 QA。
+- ❌ 页面脚本不要直接在模块顶层干活：站内换页时模块只跑一次。用 `src/lib/page.ts` 的 `onPage`；往 `window` / `document` / `<html>` 挂监听、开循环、开 WebGL，都要在离开页面时收掉（给 `signal`，或者返回一个收尾函数）。
 - ❌ 不要拷 YHMX 的图、海报、标志；风格可以参考，画面自己画。
 - ❌ 手机上的先后不要靠 CSS `order` 调换：源码顺序就按手机上看到的写，否则网慢时页面会跳。（探索页的舞台例外：整个舞台到齐前只显示标题，规则在 `explore.css`。）
 - ❌ 选项的透明 `input` 铺满按键时，它的 `label` 要一直是 `position: relative`；选中后改成 `static`，它就会铺满整组，把别的键都盖住（取景器的 Film 曾经因此切不回去）。

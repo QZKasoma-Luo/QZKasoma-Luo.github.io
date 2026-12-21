@@ -7,17 +7,22 @@ The look of this site follows the design language of
 License (Copyright (c) 2026 YHMX). The scene, posters, icons, and code here were made for this
 site. None of YHMX's artwork, posters, texts, or marks, which carry other terms, are included.
 
-Two things take their mood from the game *Arknights: Endfield* by Hypergryph: the opening
-animation, and the spaceship on the page *Orbital hangar*, after the Dijiang, a ship in the game.
-Both were designed and drawn in code for this site. No images, models, logos, texts, or fonts of
-the game are included, and the site has no connection with its makers.
+Two spaceships take their mood from the game *Arknights: Endfield* by Hypergryph, after the
+Dijiang, a ship in the game: the one on the page *Orbital hangar*, and the one in the opening
+animation. The opening as a whole follows the title screen of the game *Honkai: Star Rail* by
+HoYoverse: a ship flying into the stars that waits for a press to start. All of it was designed and
+drawn in code for this site. No images, models, logos, texts, music, or fonts of either game are
+included, and the site has no connection with their makers.
 
 ## The car
 
 The car on the same page is a 2024 Mazda3 GT sedan, modelled in code in `src/explore/hangar/car/`.
 Length, height, wheelbase, tires, and the names of the paints come from the
 [specifications](https://www.mazda.ca/globalassets/mazda-canada/en/pdf/brochures/vehicles/mazda3/2024-mazda-mazda3-specs-en.pdf)
-published by Mazda Canada. The badge and the plate are made up; no logos, photographs, or outside
+published by Mazda Canada, and so do the engine's figures. Where the parts under the hood stand,
+and what they are called, follows the drawing of the 2.5 T in the
+[owner's manual](https://mazda.ca/en/digital-owners-manual/2024/mazda3/contents/69040100.html);
+the shapes are simpler. The badge and the plate are made up; no logos, photographs, or outside
 models are included. Mazda and Mazda3 are trademarks of Mazda Motor Corporation, which has not
 published or endorsed this site.
 
@@ -40,8 +45,7 @@ the site has no connection with the BBC or the composer.
 
 ## Map and elevation data
 
-The Explore pages are drawn from public data, cut down by `scripts/explore-data.mjs`. The map in
-the opening animation is worked out from `land.json`.
+The Explore pages are drawn from public data, cut down by `scripts/explore-data.mjs`.
 
 | Files | Source | Terms |
 | --- | --- | --- |
@@ -78,7 +82,6 @@ the fonts at [`public/fonts/OFL.txt`](public/fonts/OFL.txt).
 | Files | Font | Changes |
 | --- | --- | --- |
 | `anybody.woff2` | [Anybody](https://github.com/Etcetera-Type-Co/Anybody) | Latin subset; width 100–150%, weight 500–900 |
-| `src/opening/zhuhai.woff2`, `src/opening/victoria.woff2` | Anybody | The letters and digits of the opening; weight 900, width 150% and 120% |
 | `martian-mono.woff2` | [Martian Mono](https://github.com/evilmartians/mono) | Latin subset; weight 400–700 |
 | `public-sans.woff2` | [Public Sans](https://github.com/uswds/public-sans) | Latin subset |
 | `hei-sc.woff2`, `hei-jp.woff2`, `hei-kr.woff2`, and the same names with `-explore` | [Noto Sans SC / JP / KR](https://github.com/notofonts/noto-cjk) | Only the characters used in headings; weight 900 |

@@ -119,8 +119,9 @@ const inks = [...new Set(POSTERS.flatMap((p) => p.inks.map((k) => k.name)))];
       ))}
     </fieldset>
   </Stage>
-  <script is:inline>
+  <script is:inline data-astro-rerun>
     // An address such as /explore/posters/#ring opens on that poster.
+    // On every visit, before the module of the page reads the keys (src/lib/page.ts).
     (() => {
       const id = location.hash.slice(1), key = /^[a-z]+$/.test(id) && document.querySelector(`.peg [value="${id}"]`);
       if (key) key.checked = true;
@@ -162,91 +163,95 @@ const inks = [...new Set(POSTERS.flatMap((p) => p.inks.map((k) => k.name)))];
 </BaseLayout>
 
 <script>
+  import { onPage } from '../../lib/page';
   import { launch, slider } from '../../explore/kit/player';
   import type { Loft } from '../../explore/posters/live';
   import { able } from '../../scene/support';
 
-  const stage = document.querySelector<HTMLElement>('.posters')!, host = stage.querySelector<HTMLElement>('[data-view]')!, canvas = host.querySelector<HTMLCanvasElement>('.stage-canvas')!;
-  const one = <T extends Element>(q: string) => stage.querySelector<T>(q)!;
-  const picks = [...stage.querySelectorAll<HTMLInputElement>('.peg input')], tunes = [...stage.querySelectorAll<HTMLInputElement>('[data-tune]')];
-  const apart = one<HTMLElement>('[data-apart]'), save = one<HTMLButtonElement>('[data-save]'), lang = document.documentElement.lang || 'en';
-  const count = new Intl.NumberFormat(lang), percent = new Intl.NumberFormat(lang, { style: 'percent' }), metres = new Intl.NumberFormat(lang, { style: 'unit', unit: 'meter' });
-  const says: Record<string, (v: number) => string> = { near: (v) => count.format(v), stop: (v) => count.format(v), ring: (v) => metres.format(v) };
-  const tune = (id: string) => tunes.find((t) => t.dataset.tune === id)!, chosen = () => picks.find((p) => p.checked)!.value;
-  const share = (t: HTMLInputElement) => (t.valueAsNumber - Number(t.min)) / (Number(t.max) - Number(t.min));
-  const keys: Record<string, { set(v: number): void }> = {};
+  // On every visit to the page (src/lib/page.ts); the live view lets go of itself when it is left.
+  onPage((signal) => {
+    const stage = document.querySelector<HTMLElement>('.posters')!, host = stage.querySelector<HTMLElement>('[data-view]')!, canvas = host.querySelector<HTMLCanvasElement>('.stage-canvas')!;
+    const one = <T extends Element>(q: string) => stage.querySelector<T>(q)!;
+    const picks = [...stage.querySelectorAll<HTMLInputElement>('.peg input')], tunes = [...stage.querySelectorAll<HTMLInputElement>('[data-tune]')];
+    const apart = one<HTMLElement>('[data-apart]'), save = one<HTMLButtonElement>('[data-save]'), lang = document.documentElement.lang || 'en';
+    const count = new Intl.NumberFormat(lang), percent = new Intl.NumberFormat(lang, { style: 'percent' }), metres = new Intl.NumberFormat(lang, { style: 'unit', unit: 'meter' });
+    const says: Record<string, (v: number) => string> = { near: (v) => count.format(v), stop: (v) => count.format(v), ring: (v) => metres.format(v) };
+    const tune = (id: string) => tunes.find((t) => t.dataset.tune === id)!, chosen = () => picks.find((p) => p.checked)!.value;
+    const share = (t: HTMLInputElement) => (t.valueAsNumber - Number(t.min)) / (Number(t.max) - Number(t.min));
+    const keys: Record<string, { set(v: number): void }> = {};
 
-  const wake = launch<Loft>(host, async () => {
-    const { mount } = await import('../../explore/posters/live');
-    return mount(host, canvas, { id: chosen(), values: Object.fromEntries(tunes.map((t) => [t.dataset.tune!, share(t)])) }, {
-      chosen(id) {
-        picks.find((p) => p.value === id)!.checked = true;
-        arrived();
-      },
-      moved(id, v) {
-        const t = tune(id), step = Number(t.step);
-        keys[id].set(Number(t.min) + Math.round((v * (Number(t.max) - Number(t.min))) / step) * step);
-      },
-    });
-  });
-
-  // Without WebGL there is no line and no paper, but the poster itself can still be printed.
-  let plain: (() => void) | null = null;
-  if (!able()) {
-    stage.classList.add('has-script', 'is-plain');
-    apart.hidden = true;
-    let busy = false;
-    plain = () => {
-      if (busy) return;
-      busy = true;
-      requestAnimationFrame(async () => {
-        const [{ press }, { POSTERS }, { fonts }] = await Promise.all([import('../../explore/posters/press'), import('../../explore/posters/art'), import('../../explore/posters/plates')]), sheet = one<HTMLCanvasElement>('[data-plain]');
-        const poster = POSTERS.find((p) => p.id === chosen())!;
-        await Promise.all([fonts(), poster.load?.()]);
-        press(poster, share(tune(poster.id)), 8, 750, sheet);
-        sheet.hidden = busy = false;
+    const wake = launch<Loft>(host, async () => {
+      const { mount } = await import('../../explore/posters/live');
+      return mount(host, canvas, { id: chosen(), values: Object.fromEntries(tunes.map((t) => [t.dataset.tune!, share(t)])) }, {
+        chosen(id) {
+          picks.find((p) => p.value === id)!.checked = true;
+          arrived();
+        },
+        moved(id, v) {
+          const t = tune(id), step = Number(t.step);
+          keys[id].set(Number(t.min) + Math.round((v * (Number(t.max) - Number(t.min))) / step) * step);
+        },
       });
-    };
-    plain();
-  }
+    });
 
-  const arrived = () => {
-    apart.setAttribute('aria-pressed', 'false');
-    history.replaceState(history.state, '', `#${chosen()}`);
-  };
-  const choose = () => {
-    arrived();
-    if (plain) plain();
-    else void wake().then((l) => l?.choose(chosen()));
-  };
-  picks.forEach((p) => p.addEventListener('change', choose));
-  tunes.forEach((t) => (keys[t.dataset.tune!] = slider(t, () => (plain ? plain() : void wake().then((l) => l?.value(t.dataset.tune!, share(t)))), t.closest('.has-ends') ? undefined : says[t.dataset.tune!] ?? ((v) => percent.format(v / 100)))));
-  window.addEventListener('hashchange', () => {
-    const p = picks.find((k) => k.value === location.hash.slice(1));
-    if (!p || p.checked) return;
-    p.checked = true;
-    choose();
-  });
-  apart.addEventListener('click', () => {
-    const on = apart.getAttribute('aria-pressed') !== 'true';
-    apart.setAttribute('aria-pressed', String(on));
-    void wake().then((l) => l?.apart(on));
-  });
-  save.addEventListener('click', async () => {
-    const id = chosen(), v = share(tune(id));
-    save.disabled = true;
-    try {
-      const [{ press }, { POSTERS }, { fonts }] = await Promise.all([import('../../explore/posters/press'), import('../../explore/posters/art'), import('../../explore/posters/plates')]), poster = POSTERS.find((p) => p.id === id)!;
-      await Promise.all([fonts(), poster.load?.()]);
-      const blob = await new Promise<Blob | null>((done) => press(poster, v, 8, 1500).toBlob(done));
-      if (!blob) return;
-      const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `${id}.png` });
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(link.href), 4000);
-    } finally {
-      save.disabled = false;
+    // Without WebGL there is no line and no paper, but the poster itself can still be printed.
+    let plain: (() => void) | null = null;
+    if (!able()) {
+      stage.classList.add('has-script', 'is-plain');
+      apart.hidden = true;
+      let busy = false;
+      plain = () => {
+        if (busy) return;
+        busy = true;
+        requestAnimationFrame(async () => {
+          const [{ press }, { POSTERS }, { fonts }] = await Promise.all([import('../../explore/posters/press'), import('../../explore/posters/art'), import('../../explore/posters/plates')]), sheet = one<HTMLCanvasElement>('[data-plain]');
+          const poster = POSTERS.find((p) => p.id === chosen())!;
+          await Promise.all([fonts(), poster.load?.()]);
+          press(poster, share(tune(poster.id)), 8, 750, sheet);
+          sheet.hidden = busy = false;
+        });
+      };
+      plain();
     }
-  });
+
+    const arrived = () => {
+      apart.setAttribute('aria-pressed', 'false');
+      history.replaceState(history.state, '', `#${chosen()}`);
+    };
+    const choose = () => {
+      arrived();
+      if (plain) plain();
+      else void wake().then((l) => l?.choose(chosen()));
+    };
+    picks.forEach((p) => p.addEventListener('change', choose));
+    tunes.forEach((t) => (keys[t.dataset.tune!] = slider(t, () => (plain ? plain() : void wake().then((l) => l?.value(t.dataset.tune!, share(t)))), t.closest('.has-ends') ? undefined : says[t.dataset.tune!] ?? ((v) => percent.format(v / 100)))));
+    window.addEventListener('hashchange', () => {
+      const p = picks.find((k) => k.value === location.hash.slice(1));
+      if (!p || p.checked) return;
+      p.checked = true;
+      choose();
+    }, { signal });
+    apart.addEventListener('click', () => {
+      const on = apart.getAttribute('aria-pressed') !== 'true';
+      apart.setAttribute('aria-pressed', String(on));
+      void wake().then((l) => l?.apart(on));
+    });
+    save.addEventListener('click', async () => {
+      const id = chosen(), v = share(tune(id));
+      save.disabled = true;
+      try {
+        const [{ press }, { POSTERS }, { fonts }] = await Promise.all([import('../../explore/posters/press'), import('../../explore/posters/art'), import('../../explore/posters/plates')]), poster = POSTERS.find((p) => p.id === id)!;
+        await Promise.all([fonts(), poster.load?.()]);
+        const blob = await new Promise<Blob | null>((done) => press(poster, v, 8, 1500).toBlob(done));
+        if (!blob) return;
+        const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `${id}.png` });
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 4000);
+      } finally {
+        save.disabled = false;
+      }
+    });
+  }, { where: '[data-stage="posters"]' });
 </script>
 
 <style is:global>

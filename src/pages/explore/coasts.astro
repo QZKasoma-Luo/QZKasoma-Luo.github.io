@@ -71,63 +71,67 @@ const at = Math.round(((START.gate + ENDS) / (2 * ENDS)) * 100);
 </BaseLayout>
 
 <script>
+  import { onPage } from '../../lib/page';
   import { launch, slider } from '../../explore/kit/player';
   import type { Table } from '../../explore/coasts/live';
 
-  const host = document.querySelector<HTMLElement>('[data-view]')!, canvas = host.querySelector('canvas')!;
-  const one = <T extends Element>(q: string) => document.querySelector<T>(q)!;
-  const lang = document.documentElement.lang || 'en', metres = new Intl.NumberFormat(lang, { style: 'unit', unit: 'meter', maximumFractionDigits: 0 });
-  const push = one<HTMLInputElement>('[data-push]'), lat = one<HTMLElement>('[data-lat]');
-  const ids = ['estuary', 'salish'] as const;
-  const land = ids.map((id) => one<SVGPathElement>(`[data-land=${id}]`)), sea = ids.map((id) => one<SVGPathElement>(`[data-sea=${id}]`)), pen = ids.map((id) => one<SVGPathElement>(`[data-pen=${id}]`)), out = ids.map((id) => one<HTMLElement>(`[data-read=${id}]`));
-  let hand = false;
+  // On every visit to the page (src/lib/page.ts); the live view lets go of itself when it is left.
+  onPage(() => {
+    const host = document.querySelector<HTMLElement>('[data-view]')!, canvas = host.querySelector('canvas')!;
+    const one = <T extends Element>(q: string) => document.querySelector<T>(q)!;
+    const lang = document.documentElement.lang || 'en', metres = new Intl.NumberFormat(lang, { style: 'unit', unit: 'meter', maximumFractionDigits: 0 });
+    const push = one<HTMLInputElement>('[data-push]'), lat = one<HTMLElement>('[data-lat]');
+    const ids = ['estuary', 'salish'] as const;
+    const land = ids.map((id) => one<SVGPathElement>(`[data-land=${id}]`)), sea = ids.map((id) => one<SVGPathElement>(`[data-sea=${id}]`)), pen = ids.map((id) => one<SVGPathElement>(`[data-pen=${id}]`)), out = ids.map((id) => one<HTMLElement>(`[data-read=${id}]`));
+    let hand = false;
 
-  /** Heights as an outline over the sea level, at one scale for both rows. */
-  const outline = (h: Float32Array, up: boolean) => {
-    let d = 'M0 0';
-    for (let i = 0; i < h.length; i += 1) d += `L${((i / (h.length - 1)) * 432).toFixed(1)} ${(up ? -Math.max(0, h[i]) * 0.052 : Math.min(20, Math.max(0, -h[i]) * 0.055)).toFixed(1)}`;
-    return `${d}L432 0z`;
-  };
-  const degrees = (v: number) => {
-    const text = `${Math.round(48.5 + (22.3 - 48.5) * Math.min(1, Math.max(0, v)))}°N`;
-    if (lat.textContent !== text) lat.textContent = text;
-  };
-  const place = slider(push, (v) => {
-    hand = true;
-    void wake().then((t) => t?.push(v / 100));
-  }, (v) => `${Math.round(v)} %`);
-  const wake = launch<Table>(host, async () => {
-    const { mount } = await import('../../explore/coasts/live');
-    return mount(host, canvas, {
-      moved(v) {
-        degrees(v);
-        // While the slider leads, the gantry only follows it.
-        if (hand) hand = Math.abs(v * 100 - push.valueAsNumber) > 0.3;
-        else place.set(v * 100);
-      },
-      section: (...lines) => lines.forEach((h, i) => {
-        land[i].setAttribute('d', outline(h, true));
-        sea[i].setAttribute('d', outline(h, false));
-      }),
-      pen: (v, ...read) => read.forEach((h, i) => {
-        pen[i].setAttribute('d', `M${(v * 432).toFixed(1)} -44V20`);
-        const text = metres.format(Math.round(h));
-        if (out[i].textContent !== text) out[i].textContent = text;
-      }),
+    /** Heights as an outline over the sea level, at one scale for both rows. */
+    const outline = (h: Float32Array, up: boolean) => {
+      let d = 'M0 0';
+      for (let i = 0; i < h.length; i += 1) d += `L${((i / (h.length - 1)) * 432).toFixed(1)} ${(up ? -Math.max(0, h[i]) * 0.052 : Math.min(20, Math.max(0, -h[i]) * 0.055)).toFixed(1)}`;
+      return `${d}L432 0z`;
+    };
+    const degrees = (v: number) => {
+      const text = `${Math.round(48.5 + (22.3 - 48.5) * Math.min(1, Math.max(0, v)))}°N`;
+      if (lat.textContent !== text) lat.textContent = text;
+    };
+    const place = slider(push, (v) => {
+      hand = true;
+      void wake().then((t) => t?.push(v / 100));
+    }, (v) => `${Math.round(v)} %`);
+    const wake = launch<Table>(host, async () => {
+      const { mount } = await import('../../explore/coasts/live');
+      return mount(host, canvas, {
+        moved(v) {
+          degrees(v);
+          // While the slider leads, the gantry only follows it.
+          if (hand) hand = Math.abs(v * 100 - push.valueAsNumber) > 0.3;
+          else place.set(v * 100);
+        },
+        section: (...lines) => lines.forEach((h, i) => {
+          land[i].setAttribute('d', outline(h, true));
+          sea[i].setAttribute('d', outline(h, false));
+        }),
+        pen: (v, ...read) => read.forEach((h, i) => {
+          pen[i].setAttribute('d', `M${(v * 432).toFixed(1)} -44V20`);
+          const text = metres.format(Math.round(h));
+          if (out[i].textContent !== text) out[i].textContent = text;
+        }),
+      });
     });
-  });
-  host.addEventListener('pointerdown', () => (hand = false));
-  document.querySelectorAll<HTMLElement>('[data-to]').forEach((b) => b.addEventListener('click', () => {
-    hand = false;
-    void wake().then((t) => t?.push(Number(b.dataset.to) / 100));
-  }));
-  for (const key of ['above', 'keep'] as const) one(`[data-${key}]`).addEventListener('click', (e) => {
-    const b = e.currentTarget as HTMLElement, on = b.getAttribute('aria-pressed') !== 'true';
-    b.setAttribute('aria-pressed', String(on));
-    void wake().then((t) => t?.[key](on));
-  });
-  slider(one<HTMLInputElement>('[data-water]'), (v) => void wake().then((t) => t?.water(v)), (v) => metres.format(v));
-  degrees(push.valueAsNumber / 100);
+    host.addEventListener('pointerdown', () => (hand = false));
+    document.querySelectorAll<HTMLElement>('[data-to]').forEach((b) => b.addEventListener('click', () => {
+      hand = false;
+      void wake().then((t) => t?.push(Number(b.dataset.to) / 100));
+    }));
+    for (const key of ['above', 'keep'] as const) one(`[data-${key}]`).addEventListener('click', (e) => {
+      const b = e.currentTarget as HTMLElement, on = b.getAttribute('aria-pressed') !== 'true';
+      b.setAttribute('aria-pressed', String(on));
+      void wake().then((t) => t?.[key](on));
+    });
+    slider(one<HTMLInputElement>('[data-water]'), (v) => void wake().then((t) => t?.water(v)), (v) => metres.format(v));
+    degrees(push.valueAsNumber / 100);
+  }, { where: '[data-stage="coasts"]' });
 </script>
 
 <style is:global>

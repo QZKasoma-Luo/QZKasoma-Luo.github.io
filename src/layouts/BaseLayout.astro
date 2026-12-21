@@ -1,5 +1,6 @@
 ---
 import { getEntry } from 'astro:content';
+import { ClientRouter } from 'astro:transitions';
 import Dial from '../components/Dial.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
@@ -78,20 +79,32 @@ const jsonLd = {
 
     <script is:inline>
       (() => {
+        const root = document.documentElement;
         try {
           const stored = localStorage.getItem('theme');
           const dark = stored
             ? stored === 'dark'
             : window.matchMedia('(prefers-color-scheme: dark)').matches;
-          document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+          root.dataset.theme = dark ? 'dark' : 'light';
         } catch {
-          document.documentElement.dataset.theme = 'light';
+          root.dataset.theme = 'light';
         }
+        // Pages change in place (src/lib/page.ts), and each comes with an <html> of its own. What
+        // scripts put on this one goes over to it: the theme, and the music with its beat.
+        document.addEventListener('astro:before-swap', (event) => {
+          const next = event.newDocument.documentElement;
+          for (const name of ['data-theme', 'data-music', 'style']) {
+            const value = root.getAttribute(name);
+            if (value !== null) next.setAttribute(name, value);
+          }
+        });
       })();
     </script>
     <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
     <slot name="head" />
     <LocaleScroll />
+    {/* No animation: a page comes as it did before, and only the theme slides (global.css). */}
+    <ClientRouter fallback="swap" />
   </head>
   <body>
     {/* First in the page: on a slow line nothing else is painted before it. */}

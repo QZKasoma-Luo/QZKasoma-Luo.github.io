@@ -562,6 +562,10 @@ html:not([data-theme="dark"]) .menu-langs a[aria-current="page"] {
 .music-key[data-invite] > svg:first-child {
   animation: music-hop 0.5s 2.5s 4;
 }
+/* Under the opening nobody sees it hop: it starts when the page is there. */
+.intro-active .music-key[data-invite] > svg:first-child {
+  animation: none;
+}
 .music-key[data-state="on"] {
   animation: music-hit 60s var(--music-at) infinite;
 }
@@ -1317,12 +1321,17 @@ html:is([lang="zh-Hans"], [lang="ja"], [lang="ko"]) .post-header h1 {
 /* ------------------------------------------------------------------ */
 /* Theme change: the new sheet slides across behind a yellow edge      */
 /* ------------------------------------------------------------------ */
+/* A new page comes at once, as with a full load (BaseLayout). Only the theme key
+   marks its change with data-sheet, for the slide. Without the group's own quarter
+   second the browser lets go of its picture of the page straight away, so the page
+   moves and answers clicks at once. */
+::view-transition-group(root),
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;
   mix-blend-mode: normal;
 }
-::view-transition-new(root) {
+html[data-sheet]::view-transition-new(root) {
   animation: sheet 0.62s cubic-bezier(0.7, 0.02, 0.2, 1) both;
 }
 @keyframes sheet {
@@ -1370,7 +1379,7 @@ html:is([lang="zh-Hans"], [lang="ja"], [lang="ko"]) .post-header h1 {
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
   }
-  ::view-transition-new(root) {
+  html[data-sheet]::view-transition-new(root) {
     animation: none;
   }
   html[data-music] .site-header::after {

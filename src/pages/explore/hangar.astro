@@ -3,13 +3,22 @@ import Icon from '../../components/Icon.astro';
 import Entry from '../../explore/Entry.astro';
 import Rail from '../../explore/Rail.astro';
 import Stage from '../../explore/Stage.astro';
+import type { Under } from '../../explore/hangar/car/open';
 import { LOOKS, PLACES } from '../../explore/hangar/looks';
+import type { Opening } from '../../explore/hangar/looks';
 import { record } from '../../explore/record';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 
 const cabins = await record(), keys = [{ id: 'car', name: 'The car', n: 'GT' }, ...cabins];
 // In the order of PAINTS (hangar/scene.ts). The first is the one on the car itself.
 const paints = [['snow', 'Snowflake White Pearl', '#eeeeea'], ['soul', 'Soul Red Crystal', '#a3121f'], ['machine', 'Machine Grey', '#62666b'], ['polymetal', 'Polymetal Grey', '#6f7b82'], ['ceramic', 'Ceramic', '#c9cac4']];
+const opens: [Opening, string][] = [['doors', 'Doors'], ['hood', 'Hood'], ['trunk', 'Trunk']];
+// What is named under the hood, in the words of the owner's manual. The turbo is not in its drawing. Minor names stay off on narrow screens.
+const bay: { id: Under; name: string; minor?: boolean }[] = [
+  { id: 'turbo', name: 'Turbocharger' }, { id: 'battery', name: 'Battery' }, { id: 'fuses', name: 'Fuse block', minor: true }, { id: 'brake', name: 'Brake fluid' },
+  { id: 'cooling', name: 'Cooling system cap', minor: true }, { id: 'filler', name: 'Oil filler cap' }, { id: 'dipstick', name: 'Oil dipstick', minor: true },
+  { id: 'coolant', name: 'Coolant reservoir' }, { id: 'washer', name: 'Washer fluid', minor: true },
+];
 
 // Which still lies on the stage: by place, by theme
 const sheets = PLACES.map((id, i) => {
@@ -25,6 +34,7 @@ const shown = PLACES.map((id) => `.hangar:has([value="${id}"]:checked) [data-for
     <div slot="over" class="hangar-veil" aria-hidden="true"></div>
     <div slot="over" class="marks" aria-hidden="true" data-i18n-parts>
       {cabins.map((c) => <div class="mark is-off" data-berth data-rise="26"><button type="button" tabindex="-1"><b class="mono" data-i18n-skip>{c.n}</b> <span>{c.name}</span></button></div>)}
+      {bay.map((b) => <div class:list={['mark', 'is-off', { 'is-minor': b.minor }]} data-under={b.id} data-rise="22"><span>{b.name}</span></div>)}
     </div>
 
     <div class="hangar-words" aria-live="polite">
@@ -36,6 +46,17 @@ const shown = PLACES.map((id) => `.hangar:has([value="${id}"]:checked) [data-for
           <div><dt>Wheelbase</dt><dd class="mono" data-i18n-skip>2,725 mm</dd></div>
           <div><dt>Tires</dt><dd class="mono" data-i18n-skip>215/45 R18</dd></div>
         </dl>
+        {/* In place of the figures above while the hood is up */}
+        <dl class="hangar-figures is-engine" data-i18n-parts>
+          <div><dt>Engine</dt><dd class="mono" data-i18n-skip>2.5 T</dd></div>
+          <div><dt>Displacement</dt><dd class="mono" data-i18n-skip>2,488 cc</dd></div>
+          <div><dt>Power</dt><dd class="mono" data-i18n-skip>250 hp</dd></div>
+          <div><dt>Torque</dt><dd class="mono" data-i18n-skip>320 lb-ft</dd></div>
+        </dl>
+        <div class="hangar-open" role="group" aria-labelledby="opens">
+          <span id="opens">Open</span>
+          {opens.map(([id, name]) => <button class="stage-key" type="button" data-open={id} aria-pressed="false"><span>{name}</span></button>)}
+        </div>
       </article>
       {cabins.map((c) => <article class:list={['hangar-note', { 'is-bare': !c.dates }]} data-for={c.id}><Entry entry={c} /></article>)}
     </div>
@@ -63,8 +84,9 @@ const shown = PLACES.map((id) => `.hangar:has([value="${id}"]:checked) [data-for
       ))}
     </fieldset>
   </Stage>
-  <script is:inline>
+  <script is:inline data-astro-rerun>
     // An address such as /explore/hangar/#line opens at that cabin.
+    // On every visit, before the module of the page reads the keys (src/lib/page.ts).
     (() => {
       const id = location.hash.slice(1), key = /^[a-z]+$/.test(id) && document.querySelector(`.hangar-keys [value="${id}"]`);
       if (key) key.checked = true;
@@ -77,7 +99,8 @@ const shown = PLACES.map((id) => `.hangar:has([value="${id}"]:checked) [data-for
     <div>
       <h2>The car</h2>
       <p>Drawn in code, like everything here, after the factory’s measurements. You can choose one of five paints that Mazda Canada lists for the 2024 GT; the first is the one on my car. The plate and the badge are made up, and this page has nothing to do with Mazda.</p>
-      <p class="small">Source: <a href="https://www.mazda.ca/globalassets/mazda-canada/en/pdf/brochures/vehicles/mazda3/2024-mazda-mazda3-specs-en.pdf" target="_blank" rel="noreferrer">specifications of the 2024 Mazda3</a>, Mazda Canada.</p>
+      <p>The doors, the hood and the trunk open. Under the hood is the 2.5 T, the turbo engine: the parts you check yourself stand where the owner’s manual draws them, in simpler shapes. The turbo is not in that drawing. It sits behind the engine, and half its heat shield is left off so that you can see it. The engine figures are Mazda’s for 93-octane fuel; on 87 it makes 227 hp and 310 lb-ft.</p>
+      <p class="small">Sources: <a href="https://www.mazda.ca/globalassets/mazda-canada/en/pdf/brochures/vehicles/mazda3/2024-mazda-mazda3-specs-en.pdf" target="_blank" rel="noreferrer">specifications of the 2024 Mazda3</a> and the <a href="https://mazda.ca/en/digital-owners-manual/2024/mazda3/contents/69040100.html" target="_blank" rel="noreferrer">owner’s manual</a>, Mazda Canada.</p>
     </div>
     <div>
       <h2>The ship</h2>
@@ -92,58 +115,70 @@ const shown = PLACES.map((id) => `.hangar:has([value="${id}"]:checked) [data-for
 </BaseLayout>
 
 <script>
+  import { onPage } from '../../lib/page';
   import { launch } from '../../explore/kit/player';
   import type { Hangar } from '../../explore/hangar/live';
+  import type { Opening } from '../../explore/hangar/looks';
 
-  const stage = document.querySelector<HTMLElement>('.hangar')!, host = stage.querySelector<HTMLElement>('[data-view]')!, canvas = host.querySelector('canvas')!;
-  const one = <T extends Element = HTMLElement>(q: string) => stage.querySelector<T>(q)!;
-  const keys = [...stage.querySelectorAll<HTMLInputElement>('.hangar-keys input')], paints = [...stage.querySelectorAll<HTMLInputElement>('.hangar-paints input')];
-  const lamps = one('[data-lamps]'), above = one('[data-above]'), named = one('[data-paint]');
-  const at = (list: HTMLInputElement[]) => list.findIndex((k) => k.checked), on = (key: Element) => key.getAttribute('aria-pressed') === 'true';
+  // On every visit to the page (src/lib/page.ts); the live view lets go of itself when it is left.
+  onPage((signal) => {
+    const stage = document.querySelector<HTMLElement>('.hangar')!, host = stage.querySelector<HTMLElement>('[data-view]')!, canvas = host.querySelector('canvas')!;
+    const one = <T extends Element = HTMLElement>(q: string) => stage.querySelector<T>(q)!;
+    const keys = [...stage.querySelectorAll<HTMLInputElement>('.hangar-keys input')], paints = [...stage.querySelectorAll<HTMLInputElement>('.hangar-paints input')];
+    const lamps = one('[data-lamps]'), above = one('[data-above]'), named = one('[data-paint]'), opens = [...stage.querySelectorAll<HTMLElement>('[data-open]')];
+    const at = (list: HTMLInputElement[]) => list.findIndex((k) => k.checked), on = (key: Element) => key.getAttribute('aria-pressed') === 'true';
 
-  const wake = launch<Hangar>(host, async () => {
-    const { mount } = await import('../../explore/hangar/live');
-    const from = at(keys);
-    // From here on the canvas shows where the car is; the picture underneath may stay what it is.
-    host.style.setProperty('--still', getComputedStyle(host).getPropertyValue('--still'));
-    const hangar = await mount(host, canvas, { cabin: from - 1, paint: at(paints), lamps: on(lamps) }, {
-      chosen(i) {
-        keys[i + 1].checked = true;
-        choose();
-      },
-      above: (up) => above.setAttribute('aria-pressed', String(up)),
+    const wake = launch<Hangar>(host, async () => {
+      const { mount } = await import('../../explore/hangar/live');
+      const from = at(keys);
+      // From here on the canvas shows where the car is; the picture underneath may stay what it is.
+      host.style.setProperty('--still', getComputedStyle(host).getPropertyValue('--still'));
+      const hangar = await mount(host, canvas, { cabin: from - 1, paint: at(paints), lamps: on(lamps) }, {
+        chosen(i) {
+          keys[i + 1].checked = true;
+          choose();
+        },
+        above: (up) => above.setAttribute('aria-pressed', String(up)),
+      });
+      // Chosen while the hall was being built
+      if (at(keys) !== from) hangar.go(at(keys) - 1);
+      return hangar;
     });
-    // Chosen while the hall was being built
-    if (at(keys) !== from) hangar.go(at(keys) - 1);
-    return hangar;
-  });
-  const tell = (what: (h: Hangar) => void) => void wake().then((h) => h && what(h));
-  const choose = () => {
-    const i = at(keys);
-    history.replaceState(history.state, '', `#${keys[i].value}`);
-    tell((h) => h.go(i - 1));
-  };
-  keys.forEach((k) => k.addEventListener('change', choose));
-  window.addEventListener('hashchange', () => {
-    const k = keys.find((key) => key.value === location.hash.slice(1));
-    if (!k || k.checked) return;
-    k.checked = true;
-    choose();
-  });
-  const name = () => (named.textContent = paints[at(paints)].getAttribute('aria-label'));
-  paints.forEach((p) => p.addEventListener('change', () => {
+    const tell = (what: (h: Hangar) => void) => void wake().then((h) => h && what(h));
+    const choose = () => {
+      const i = at(keys);
+      history.replaceState(history.state, '', `#${keys[i].value}`);
+      // Off to a cabin, the car shuts everything.
+      if (i > 0) opens.forEach((o) => o.setAttribute('aria-pressed', 'false'));
+      tell((h) => h.go(i - 1));
+    };
+    keys.forEach((k) => k.addEventListener('change', choose));
+    window.addEventListener('hashchange', () => {
+      const k = keys.find((key) => key.value === location.hash.slice(1));
+      if (!k || k.checked) return;
+      k.checked = true;
+      choose();
+    }, { signal });
+    const name = () => (named.textContent = paints[at(paints)].getAttribute('aria-label'));
+    paints.forEach((p) => p.addEventListener('change', () => {
+      name();
+      tell((h) => h.paint(at(paints)));
+    }));
     name();
-    tell((h) => h.paint(at(paints)));
-  }));
-  name();
-  lamps.addEventListener('click', () => {
-    lamps.setAttribute('aria-pressed', String(!on(lamps)));
-    tell((h) => h.lamps(on(lamps)));
-  });
-  above.addEventListener('click', () => {
-    const up = !on(above);
-    tell((h) => h.above(up));
-  });
+    lamps.addEventListener('click', () => {
+      lamps.setAttribute('aria-pressed', String(!on(lamps)));
+      tell((h) => h.lamps(on(lamps)));
+    });
+    above.addEventListener('click', () => {
+      const up = !on(above);
+      tell((h) => h.above(up));
+    });
+    opens.forEach((o) => o.addEventListener('click', () => {
+      const open = !on(o);
+      o.setAttribute('aria-pressed', String(open));
+      tell((h) => h.open(o.dataset.open as Opening, open));
+    }));
+  }, { where: '[data-stage="hangar"]' });
 </script>
 
 <style is:global>
@@ -315,6 +350,31 @@ const shown = PLACES.map((id) => `.hangar:has([value="${id}"]:checked) [data-for
     font-size: 0.8125rem;
     font-weight: 600;
     letter-spacing: -0.04em;
+  }
+  /* With the hood up the engine's figures stand in for the body's. */
+  .hangar-figures.is-engine,
+  .is-car:has([data-open="hood"][aria-pressed="true"]) .hangar-figures {
+    display: none;
+  }
+  .is-car:has([data-open="hood"][aria-pressed="true"]) .hangar-figures.is-engine {
+    display: inline-grid;
+  }
+  .hangar-open {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: clamp(10px, 1.8vh, 18px);
+  }
+  /* Not .needs-script: that would show the keys over a cabin's note, which hides this one. */
+  .hangar:not(.has-script) .hangar-open {
+    visibility: hidden;
+  }
+  .hangar-open > span {
+    margin-right: 6px;
+    font-family: var(--font-display);
+    font-size: 0.875rem;
+    font-weight: 700;
   }
 
   .hangar-tools {

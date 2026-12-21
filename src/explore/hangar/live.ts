@@ -1,7 +1,8 @@
 // The hangar while it is live. The reader picks a cabin: the rings go up, the camera crosses
 // the hall, the table turns and the car drives to the door. Or they pick a paint, and the arch
-// runs along the car. One thing waits for another only where it has to.
-import { Spring, TAU, clamp, mix, smooth } from '../../scene/math';
+// runs along the car. Or they open the doors, the hood or the trunk, and the table turns that
+// side to the camera. One thing waits for another only where it has to.
+import { Spring, TAU, apply, clamp, mix, smooth } from '../../scene/math';
 import { pack } from '../kit/atlas';
 import { inWorker } from '../kit/inworker';
 import { Player, gesture } from '../kit/player';
@@ -10,9 +11,11 @@ import type { Sheet } from '../../scene/draft';
 import { PICTURES, ROOM, SHEET } from './hall/boards';
 import { CABINS, DRIVE, HIGH, WALL, ahead, bearing } from './hall/plan';
 import { PROPS } from './hall/props';
+import { UNDER } from './car/open';
+import type { Under } from './car/open';
 import { Leg } from './leg';
-import { CAR, LOOKS, above, berth, see } from './looks';
-import type { Stand } from './looks';
+import { CAR, LOOKS, OPENINGS, OPENS, above, berth, see } from './looks';
+import type { Opening, Stand } from './looks';
 import { build } from './model';
 import { CHUNK, START, Show, globes, parked } from './scene';
 import type { Model } from './scene';
@@ -23,6 +26,8 @@ export interface Hangar {
   paint(i: number): void;
   lamps(on: boolean): void;
   above(on: boolean): void;
+  /** Open or shut the doors, the hood or the trunk lid. Everything shuts before the car drives off. */
+  open(what: Opening, on: boolean): void;
 }
 export interface Told {
   /** A cabin was pressed in the picture. */
@@ -38,7 +43,7 @@ export async function mount(host: HTMLElement, canvas: HTMLCanvasElement, from: 
   const studio = createStudio(canvas, CHUNK);
   const [model, [clouds, ground], signs] = await Promise.all([inWorker<Model>(() => new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' }), build), globes(), pack(PICTURES, ROOM, SHEET, true)]);
   const show = new Show(studio, model, clouds, ground, signs), state = { ...parked(from.cabin), from: from.paint, to: from.paint, lit: [...parked(from.cabin).lit] };
-  const tags = [...host.querySelectorAll<HTMLElement>('[data-berth]')];
+  const tags = [...host.querySelectorAll<HTMLElement>('[data-berth]')], under = [...host.querySelectorAll<HTMLElement>('[data-under]')];
 
   // ---- the camera: where it goes, and what the reader's hand adds to it
   const first = from.cabin < 0 ? CAR : berth(from.cabin);
@@ -52,12 +57,16 @@ export async function mount(host: HTMLElement, canvas: HTMLCanvasElement, from: 
   // ---- the car and the hall
   let cabin = from.cabin, up = false, tall = false, paint = from.paint, spin = 0, idle = 0, rest = 0, held = false;
   const out = new Leg(state.out), table = new Leg(state.heading), sweep = new Leg(1);
+  // What opens: how far it is, whether the reader wants it so, and in which order they asked. The last one is shown.
+  const opens = { doors: new Leg(0), hood: new Leg(0), trunk: new Leg(0) }, wanted = { doors: false, hood: false, trunk: false }, asked: Opening[] = [], SECONDS = { doors: 1.3, hood: 1.6, trunk: 1.4 };
+  const shown = (): Opening | undefined => (cabin < 0 ? asked[asked.length - 1] : undefined);
+  const shut = (k: Opening) => opens[k].value < 1e-3 && !opens[k].moving;
   const raised = new Spring(state.raised, 0.5, 1), lamps = new Spring(from.lamps ? 1 : 0, 2.4, 1), brake = new Spring(0, 3, 1), dive = new Spring(0, 1.5, 0.42), lit = state.lit.map((v) => new Spring(v, 0.7, 1));
   if (from.cabin < 0) raised.snap(0);
   lamps.snap();
 
   const fly = () => {
-    const to = up ? above(tall) : cabin < 0 ? CAR : berth(cabin), yaw = near(eye.yaw.value + turn.value, to.yaw), span = Math.abs(yaw - eye.yaw.value - turn.value), rise = Math.abs(Math.log(to.dist) - eye.far.value);
+    const focus = shown(), to = up ? above(tall) : cabin >= 0 ? berth(cabin) : focus ? OPENS[focus].stand : CAR, yaw = near(eye.yaw.value + turn.value, to.yaw), span = Math.abs(yaw - eye.yaw.value - turn.value), rise = Math.abs(Math.log(to.dist) - eye.far.value);
     const T = clamp(1.5 + span * 0.5 + rise * 0.5, 1.4, 3.2), higher = Math.log(to.dist) > eye.far.value + 0.7, lower = Math.log(to.dist) < eye.far.value - 0.7;
     // What the hand had added becomes part of the way.
     eye.yaw.rest(eye.yaw.value + turn.value);
@@ -77,58 +86,66 @@ export async function mount(host: HTMLElement, canvas: HTMLCanvasElement, from: 
   };
   /** Set the table, the car and the arch going, as far as they may by now. */
   const work = (dt: number) => {
-    const goal = cabin < 0 ? START.heading : bearing(cabin), still = sweep.moving || sweep.value < 1;
+    const focus = shown(), goal = cabin >= 0 ? bearing(cabin) : focus ? OPENS[focus].heading : START.heading, still = sweep.moving || sweep.value < 1;
     const aside = Math.abs(table.goal - near(table.goal, goal)) > 1e-3 || table.moving;
+    // Nothing opens away from the table; the doors shut while the arch has to pass them, and open again after it.
+    for (const k of OPENINGS) {
+      const to = wanted[k] && cabin < 0 && out.value < 0.05 && !(k === 'doors' && (paint !== state.to || still)) ? 1 : 0;
+      if (opens[k].goal !== to) opens[k].go(to, SECONDS[k] * Math.max(0.4, Math.abs(to - opens[k].value)));
+    }
+    const closed = OPENINGS.every(shut);
     if (cabin < 0 || aside) {
       if (out.goal !== 0) out.go(0, 0.8 + 0.16 * Math.abs(out.value));
-    } else if (!still && out.goal !== DRIVE) out.go(DRIVE, 2.3);
+    } else if (!still && closed && out.goal !== DRIVE) out.go(DRIVE, 2.3);
     // Turning starts once the wheels are back on the table.
     if (out.value < 0.12 && !still) {
       const to = near(table.value, goal);
-      if (cabin >= 0 ? Math.abs(table.goal - to) > 1e-3 : away) {
+      if (cabin >= 0 || focus ? Math.abs(table.goal - to) > 1e-3 : away) {
         table.go(to, 0.9 + 0.5 * Math.abs(to - table.value));
         away = false;
         spin = idle = 0;
       }
     }
-    if (paint !== state.to && !still && !out.moving && !table.moving) {
+    if (paint !== state.to && !still && !out.moving && !table.moving && shut('doors')) {
       state.from = state.to;
       state.to = paint;
       sweep.rest(0);
       sweep.go(1, 2.5);
     }
     // Nobody is doing anything: the table turns slowly by itself.
-    rest = cabin < 0 && !up && !held && !away && !table.moving && !out.moving && !still ? rest + dt : 0;
+    rest = cabin < 0 && !focus && !up && !held && !away && !table.moving && !out.moving && !still ? rest + dt : 0;
     idle = mix(idle, rest > 0.6 ? 0.085 : 0, 1 - Math.exp(-dt * 1.2));
     spin *= Math.exp(-dt * 1.7);
-    if (!table.moving && cabin < 0 && !held) table.rest(table.value + (spin + idle) * dt);
+    if (!table.moving && cabin < 0 && !focus && !held) table.rest(table.value + (spin + idle) * dt);
   };
   /** The car still has to turn back to how it is shown. */
   let away = false;
 
   const player: Player = new Player({
     host, canvas, studio, looks: LOOKS, start: 8, springs: [turn, tip, raised, lamps, brake, dive, ...lit], passes: show.passes, pixels: 2.6e6,
-    busy: () => !player.quiet && (idle > 0.01 || Math.abs(spin) > 0.01 || [out, table, sweep, ...Object.values(eye)].some((l) => l.moving)),
+    busy: () => !player.quiet && (idle > 0.01 || Math.abs(spin) > 0.01 || [out, table, sweep, ...Object.values(opens), ...Object.values(eye)].some((l) => l.moving)),
     step(now) {
-      const legs = [out, table, sweep, ...Object.values(eye)];
+      const legs = [out, table, sweep, ...Object.values(opens), ...Object.values(eye)];
       work(now.quiet ? 0 : now.dt);
       for (const l of legs) l.step(now.dt);
       if (now.quiet) {
         // Nothing moves here, so everything is where it was going.
         state.from = state.to = paint;
         sweep.rest(1);
-        table.rest(cabin < 0 ? (away ? START.heading : table.value) : bearing(cabin));
+        const focus = shown();
+        table.rest(cabin >= 0 ? bearing(cabin) : focus ? OPENS[focus].heading : away ? START.heading : table.value);
         out.rest(cabin < 0 ? 0 : DRIVE);
         away = false;
-        for (const l of Object.values(eye)) l.rest();
+        for (const l of [...Object.values(opens), ...Object.values(eye)]) l.rest();
       }
-      raised.target = cabin < 0 && !up ? 0 : 1;
+      // The rings go up out of the way whenever the camera leaves its place before the car.
+      raised.target = cabin < 0 && !up && !shown() ? 0 : 1;
       lit.forEach((s, i) => (s.target = up ? 1 : cabin < 0 ? 0.5 : i === cabin ? 1 : 0.25));
       const slows = out.speed * out.push < -0.4;
       brake.target = slows || (out.moving && out.goal === 0) ? 1 : 0;
       dive.target = clamp(-out.push * 0.0032, -0.016, 0.016);
       state.rolled += out.speed * now.dt;
-      Object.assign(state, { heading: table.value, out: out.value, dive: dive.value, sweep: sweep.value, lamps: lamps.value, brake: brake.value, lit: lit.map((s) => s.value), lane: cabin, raised: raised.value });
+      Object.assign(state, { heading: table.value, out: out.value, dive: dive.value, sweep: sweep.value, lamps: lamps.value, brake: brake.value, lit: lit.map((s) => s.value), lane: cabin, raised: raised.value, doors: opens.doors.value, hood: opens.hood.value, trunk: opens.trunk.value });
     },
     shot(now) {
       const s = stand(), k = now.quiet ? 0 : 1, calm = up ? 0.3 : 1;
@@ -138,7 +155,8 @@ export async function mount(host: HTMLElement, canvas: HTMLCanvasElement, from: 
       // The roof comes off as soon as the camera is above it.
       state.roof = s.y + s.dist * Math.sin(s.pitch) < HIGH - 0.4;
       state.polish = 1 - smooth(0.45, 0.75, s.pitch);
-      return show.frame(state, now.time, now.night, see(s, now), OPEN, now.shadow || out.moving || table.moving || Math.abs(spin) > 0.02 || idle > 0.01);
+      const moving = out.moving || table.moving || OPENINGS.some((k) => opens[k].moving) || Math.abs(spin) > 0.02 || idle > 0.01;
+      return show.frame(state, now.time, now.night, see(s, now), OPEN, now.shadow || moving);
     },
     resized(now) {
       if (now.tall === tall) return;
@@ -146,7 +164,12 @@ export async function mount(host: HTMLElement, canvas: HTMLCanvasElement, from: 
       if (up) fly();
     },
     after() {
-      player.label(tags.map((el, i) => ({ el, at: ahead(bearing(i), 13.1, 3.8), hidden: !up || eye.yaw.left > 0.3 })));
+      // The names under the hood, once it is up and the camera has come to look
+      const body = Show.body(state), bay = !up && shown() === 'hood' && opens.hood.value > 0.97 && eye.at.left < 0.3;
+      player.label([
+        ...tags.map((el, i) => ({ el, at: ahead(bearing(i), 13.1, 3.8), hidden: !up || eye.yaw.left > 0.3 })),
+        ...under.map((el) => ({ el, at: apply(body, UNDER[el.dataset.under as Under]), hidden: !bay })),
+      ]);
     },
   });
 
@@ -156,13 +179,17 @@ export async function mount(host: HTMLElement, canvas: HTMLCanvasElement, from: 
     start() {
       held = true;
       spin = 0;
-      side = cabin < 0 && !up ? table.value : turn.value;
+      side = cabin < 0 && !up && !shown() ? table.value : turn.value;
       lift = tip.value;
     },
     move(dx, dy) {
       if (up) {
         turn.target = side - dx * 0.006;
         tip.target = clamp(lift + dy * 0.003, -0.3, 0.45);
+      } else if (shown()) {
+        // Something is open: the camera goes round it a little, the table stays.
+        turn.target = clamp(side - dx * 0.0032, -0.6, 0.6);
+        tip.target = clamp(lift + dy * 0.0024, -0.3, 0.35);
       } else if (cabin < 0) {
         if (out.value < 0.05 && !table.moving && !sweep.moving) table.rest(side + dx * 0.0078);
         else side = table.value - dx * 0.0078;
@@ -176,7 +203,7 @@ export async function mount(host: HTMLElement, canvas: HTMLCanvasElement, from: 
     end(vx) {
       held = false;
       if (up) turn.target -= vx * 0.0016;
-      else if (cabin < 0 && !player.quiet) spin = clamp(vx * 0.0078, -5, 5);
+      else if (cabin < 0 && !shown() && !player.quiet) spin = clamp(vx * 0.0078, -5, 5);
       player.next();
     },
     tap(e) {
@@ -230,6 +257,11 @@ export async function mount(host: HTMLElement, canvas: HTMLCanvasElement, from: 
       if (i === cabin && !up) return;
       if (i < 0 && cabin >= 0) away = true;
       cabin = i;
+      // Off to a cabin: everything shuts first, and stays shut on the way back.
+      if (i >= 0) {
+        asked.length = 0;
+        for (const k of OPENINGS) wanted[k] = false;
+      }
       look(false);
       void fetch(i);
       fly();
@@ -247,6 +279,15 @@ export async function mount(host: HTMLElement, canvas: HTMLCanvasElement, from: 
       if (up === on) return;
       look(on);
       fly();
+      player.forgive();
+    },
+    open(what, on) {
+      if (wanted[what] === on) return;
+      wanted[what] = on;
+      const was = shown(), at = asked.indexOf(what);
+      if (at >= 0) asked.splice(at, 1);
+      if (on) asked.push(what);
+      if (shown() !== was) fly();
       player.forgive();
     },
   };

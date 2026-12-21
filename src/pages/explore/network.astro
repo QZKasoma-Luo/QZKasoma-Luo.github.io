@@ -86,89 +86,93 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 </BaseLayout>
 
 <script>
+  import { onPage } from '../../lib/page';
   import { launch, slider } from '../../explore/kit/player';
   import { SECONDS, Strip } from '../../explore/network/strip';
   import type { Net, Word } from '../../explore/network/live';
   import type { Sim } from '../../explore/network/sim';
 
-  const host = document.querySelector<HTMLElement>('[data-view]')!, canvas = host.querySelector('canvas')!;
-  const one = <T extends Element>(q: string) => document.querySelector<T>(q)!;
-  const lang = document.documentElement.lang || 'en', percent = new Intl.NumberFormat(lang, { style: 'percent', maximumFractionDigits: 0 }), seconds = new Intl.NumberFormat(lang, { style: 'unit', unit: 'second', minimumFractionDigits: 1, maximumFractionDigits: 1 }), count = new Intl.NumberFormat(lang);
-  const write = (el: Element, text: string) => {
-    if (el.textContent !== text) el.textContent = text;
-  };
-  const flood = one<HTMLElement>('[data-flood]'), ship = one<HTMLButtonElement>('[data-ship]'), guard = one<HTMLElement>('[data-guard]'), strip = one<HTMLCanvasElement>('[data-strip]'), tip = one<HTMLElement>('[data-tip]');
-  const share = one<HTMLElement>('[data-share]'), part = one('[data-part]'), took = one('[data-took]'), mistakes = one('[data-mistakes]'), words = [...document.querySelectorAll<HTMLElement>('[data-word]')];
-  /** Buttons by sensor, not by the order they stand in. */
-  const keys = [...document.querySelectorAll<HTMLElement>('[data-node]')].sort((a, b) => Number(a.dataset.node) - Number(b.dataset.node));
-  let word = 'quiet';
+  // On every visit to the page (src/lib/page.ts); the live view lets go of itself when it is left.
+  onPage(() => {
+    const host = document.querySelector<HTMLElement>('[data-view]')!, canvas = host.querySelector('canvas')!;
+    const one = <T extends Element>(q: string) => document.querySelector<T>(q)!;
+    const lang = document.documentElement.lang || 'en', percent = new Intl.NumberFormat(lang, { style: 'percent', maximumFractionDigits: 0 }), seconds = new Intl.NumberFormat(lang, { style: 'unit', unit: 'second', minimumFractionDigits: 1, maximumFractionDigits: 1 }), count = new Intl.NumberFormat(lang);
+    const write = (el: Element, text: string) => {
+      if (el.textContent !== text) el.textContent = text;
+    };
+    const flood = one<HTMLElement>('[data-flood]'), ship = one<HTMLButtonElement>('[data-ship]'), guard = one<HTMLElement>('[data-guard]'), strip = one<HTMLCanvasElement>('[data-strip]'), tip = one<HTMLElement>('[data-tip]');
+    const share = one<HTMLElement>('[data-share]'), part = one('[data-part]'), took = one('[data-took]'), mistakes = one('[data-mistakes]'), words = [...document.querySelectorAll<HTMLElement>('[data-word]')];
+    /** Buttons by sensor, not by the order they stand in. */
+    const keys = [...document.querySelectorAll<HTMLElement>('[data-node]')].sort((a, b) => Number(a.dataset.node) - Number(b.dataset.node));
+    let word = 'quiet';
 
-  const drawn = new Strip(strip);
-  let sim: Sim | null = null;
-  // The strip is handed the network with every frame. Keep it, for the tip.
-  const draw = drawn.draw.bind(drawn);
-  drawn.draw = (s, hot) => draw((sim = s), hot);
-  const wake = launch<Net>(host, async () => {
-    const { mount } = await import('../../explore/network/live');
-    return mount(host, canvas, drawn, keys, {
-      figures(came, time, wrong) {
-        for (const el of [share, part]) write(el, percent.format(came));
-        share.parentElement!.classList.toggle('is-low', came < 0.9);
-        write(took, seconds.format(time));
-        write(mistakes, count.format(wrong));
-      },
-      word(next: Word, n: number) {
-        const el = words.find((w) => w.dataset.word === next)!, b = el.querySelector('[data-n]');
-        if (b) write(b, count.format(n));
-        if (next === word) return;
-        word = next;
-        words.forEach((w) => (w.hidden = w !== el));
-      },
-      nodes(bad, shut) {
-        keys.forEach((k, i) => {
-          k.setAttribute('aria-pressed', String(bad[i]));
-          k.classList.toggle('is-shut', shut[i]);
-        });
-        flood.setAttribute('aria-pressed', String(bad.some(Boolean)));
-      },
-      ship: (on) => (ship.disabled = on),
+    const drawn = new Strip(strip);
+    let sim: Sim | null = null;
+    // The strip is handed the network with every frame. Keep it, for the tip.
+    const draw = drawn.draw.bind(drawn);
+    drawn.draw = (s, hot) => draw((sim = s), hot);
+    const wake = launch<Net>(host, async () => {
+      const { mount } = await import('../../explore/network/live');
+      return mount(host, canvas, drawn, keys, {
+        figures(came, time, wrong) {
+          for (const el of [share, part]) write(el, percent.format(came));
+          share.parentElement!.classList.toggle('is-low', came < 0.9);
+          write(took, seconds.format(time));
+          write(mistakes, count.format(wrong));
+        },
+        word(next: Word, n: number) {
+          const el = words.find((w) => w.dataset.word === next)!, b = el.querySelector('[data-n]');
+          if (b) write(b, count.format(n));
+          if (next === word) return;
+          word = next;
+          words.forEach((w) => (w.hidden = w !== el));
+        },
+        nodes(bad, shut) {
+          keys.forEach((k, i) => {
+            k.setAttribute('aria-pressed', String(bad[i]));
+            k.classList.toggle('is-shut', shut[i]);
+          });
+          flood.setAttribute('aria-pressed', String(bad.some(Boolean)));
+        },
+        ship: (on) => (ship.disabled = on),
+      });
     });
-  });
-  const tell = (what: (n: Net) => void) => void wake().then((n) => n && what(n));
-  flood.addEventListener('click', () => {
-    const on = flood.getAttribute('aria-pressed') !== 'true';
-    tell((n) => n.flood(on));
-  });
-  ship.addEventListener('click', () => tell((n) => n.sail()));
-  guard.addEventListener('click', () => {
-    const on = guard.getAttribute('aria-pressed') !== 'true';
-    guard.setAttribute('aria-pressed', String(on));
-    tell((n) => n.guard(on));
-  });
-  slider(one<HTMLInputElement>('[data-limit]'), (v) => tell((n) => n.limit(v)), (v) => count.format(v));
+    const tell = (what: (n: Net) => void) => void wake().then((n) => n && what(n));
+    flood.addEventListener('click', () => {
+      const on = flood.getAttribute('aria-pressed') !== 'true';
+      tell((n) => n.flood(on));
+    });
+    ship.addEventListener('click', () => tell((n) => n.sail()));
+    guard.addEventListener('click', () => {
+      const on = guard.getAttribute('aria-pressed') !== 'true';
+      guard.setAttribute('aria-pressed', String(on));
+      tell((n) => n.guard(on));
+    });
+    slider(one<HTMLInputElement>('[data-limit]'), (v) => tell((n) => n.limit(v)), (v) => count.format(v));
 
-  // ---- one sensor, pointed at in the scene or in the strip
-  keys.forEach((k, i) => {
-    k.addEventListener('click', () => tell((n) => n.toggle(i)));
-    for (const on of ['pointerenter', 'focus']) k.addEventListener(on, () => tell((n) => n.point(i)));
-    for (const off of ['pointerleave', 'blur']) k.addEventListener(off, () => tell((n) => n.point(-1)));
-  });
-  strip.addEventListener('pointermove', (e) => {
-    const r = strip.getBoundingClientRect(), i = drawn.at(e.clientY - r.top);
-    if (!sim || i < 0) return;
-    tell((n) => n.point(i));
-    const mine = sim.log.filter((t) => t.node === i && t.start > sim!.now - SECONDS), bad = mine.filter((t) => t.bad).length;
-    write(tip.querySelector('[data-tip-n]')!, keys[i].textContent!);
-    write(tip.querySelector('[data-tip-r]')!, count.format(mine.length - bad));
-    write(tip.querySelector('[data-tip-f]')!, count.format(bad));
-    tip.hidden = false;
-    tip.style.setProperty('--x', `${Math.min(r.width - tip.offsetWidth - 8, Math.max(8, e.clientX - r.left + 14))}px`);
-    tip.style.setProperty('--y', `${strip.offsetTop + e.clientY - r.top}px`);
-  });
-  strip.addEventListener('pointerleave', () => {
-    tip.hidden = true;
-    tell((n) => n.point(-1));
-  });
+    // ---- one sensor, pointed at in the scene or in the strip
+    keys.forEach((k, i) => {
+      k.addEventListener('click', () => tell((n) => n.toggle(i)));
+      for (const on of ['pointerenter', 'focus']) k.addEventListener(on, () => tell((n) => n.point(i)));
+      for (const off of ['pointerleave', 'blur']) k.addEventListener(off, () => tell((n) => n.point(-1)));
+    });
+    strip.addEventListener('pointermove', (e) => {
+      const r = strip.getBoundingClientRect(), i = drawn.at(e.clientY - r.top);
+      if (!sim || i < 0) return;
+      tell((n) => n.point(i));
+      const mine = sim.log.filter((t) => t.node === i && t.start > sim!.now - SECONDS), bad = mine.filter((t) => t.bad).length;
+      write(tip.querySelector('[data-tip-n]')!, keys[i].textContent!);
+      write(tip.querySelector('[data-tip-r]')!, count.format(mine.length - bad));
+      write(tip.querySelector('[data-tip-f]')!, count.format(bad));
+      tip.hidden = false;
+      tip.style.setProperty('--x', `${Math.min(r.width - tip.offsetWidth - 8, Math.max(8, e.clientX - r.left + 14))}px`);
+      tip.style.setProperty('--y', `${strip.offsetTop + e.clientY - r.top}px`);
+    });
+    strip.addEventListener('pointerleave', () => {
+      tip.hidden = true;
+      tell((n) => n.point(-1));
+    });
+  }, { where: '[data-stage="network"]' });
 </script>
 
 <style is:global>

@@ -91,86 +91,90 @@ const names: [string, string, number, boolean?][] = [['library', 'Library', 44],
 </BaseLayout>
 
 <script>
+  import { onPage } from '../../lib/page';
   import { launch, slider } from '../../explore/kit/player';
   import type { Campus } from '../../explore/campus/live';
 
-  const host = document.querySelector<HTMLElement>('[data-view]')!, canvas = host.querySelector('canvas')!;
-  const all = <T extends HTMLElement>(q: string) => [...document.querySelectorAll<T>(q)];
-  const one = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
-  const stops = all<HTMLButtonElement>('[data-stop]'), year = one('[data-year]'), play = one<HTMLButtonElement>('[data-play]');
-  const at = (b: HTMLElement) => Number(b.dataset.at);
-  let now = Number(one<HTMLInputElement>('[data-month]').value);
+  // On every visit to the page (src/lib/page.ts); the live view lets go of itself when it is left.
+  onPage(() => {
+    const host = document.querySelector<HTMLElement>('[data-view]')!, canvas = host.querySelector('canvas')!;
+    const all = <T extends HTMLElement>(q: string) => [...document.querySelectorAll<T>(q)];
+    const one = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
+    const stops = all<HTMLButtonElement>('[data-stop]'), year = one('[data-year]'), play = one<HTMLButtonElement>('[data-play]');
+    const at = (b: HTMLElement) => Number(b.dataset.at);
+    let now = Number(one<HTMLInputElement>('[data-month]').value);
 
-  const lang = document.documentElement.lang || 'en';
-  const asMonth = new Intl.DateTimeFormat(lang, { year: 'numeric', month: 'long', timeZone: 'UTC' });
-  const read = (m: number) => asMonth.format(new Date(Date.UTC(2020, 8 + m, 15)));
-  const clock = (h: number) => `${Math.floor(h)}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`;
+    const lang = document.documentElement.lang || 'en';
+    const asMonth = new Intl.DateTimeFormat(lang, { year: 'numeric', month: 'long', timeZone: 'UTC' });
+    const read = (m: number) => asMonth.format(new Date(Date.UTC(2020, 8 + m, 15)));
+    const clock = (h: number) => `${Math.floor(h)}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`;
 
-  const note = (id?: string) => {
-    all('[data-note]').forEach((n) => n.classList.toggle('is-shown', n.dataset.note === id));
-    stops.forEach((b) => b.classList.toggle('is-on', b.dataset.stop === id));
-  };
-  const figure = (m: number) => {
-    const text = String(2020 + Math.floor((m + 8) / 12));
-    if (year.textContent === text) return;
-    year.textContent = text;
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) year.animate([{ transform: 'translateY(7%)', opacity: 0.1 }, { transform: 'none', opacity: 0.6 }], { duration: 320, easing: 'cubic-bezier(.2,.75,.2,1)' });
-  };
-  const near = (m: number) => [...stops].reverse().find((b) => m >= at(b));
-  const months = slider(one<HTMLInputElement>('[data-month]'), (m) => {
-    const stop = near(m);
-    now = m;
-    note(stop?.dataset.stop);
-    figure(m);
-    void wake().then((c) => c?.turn(m));
-  }, read);
-  const pressed = (on: boolean) => play.setAttribute('aria-pressed', String(on));
+    const note = (id?: string) => {
+      all('[data-note]').forEach((n) => n.classList.toggle('is-shown', n.dataset.note === id));
+      stops.forEach((b) => b.classList.toggle('is-on', b.dataset.stop === id));
+    };
+    const figure = (m: number) => {
+      const text = String(2020 + Math.floor((m + 8) / 12));
+      if (year.textContent === text) return;
+      year.textContent = text;
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) year.animate([{ transform: 'translateY(7%)', opacity: 0.1 }, { transform: 'none', opacity: 0.6 }], { duration: 320, easing: 'cubic-bezier(.2,.75,.2,1)' });
+    };
+    const near = (m: number) => [...stops].reverse().find((b) => m >= at(b));
+    const months = slider(one<HTMLInputElement>('[data-month]'), (m) => {
+      const stop = near(m);
+      now = m;
+      note(stop?.dataset.stop);
+      figure(m);
+      void wake().then((c) => c?.turn(m));
+    }, read);
+    const pressed = (on: boolean) => play.setAttribute('aria-pressed', String(on));
 
-  const wake = launch<Campus>(host, async () => {
-    const { mount } = await import('../../explore/campus/live');
-    return mount(host, canvas, { month: 60, hour: 16.5 }, {
-      month(m, moving) {
-        figure(m);
-        if (!moving) return;
-        now = m;
-        months.set(m);
-        note(near(m)?.dataset.stop);
-      },
-      landed(m) {
-        now = m;
-        months.set(m);
-        note(near(m)?.dataset.stop);
-      },
-      ended: () => pressed(false),
+    const wake = launch<Campus>(host, async () => {
+      const { mount } = await import('../../explore/campus/live');
+      return mount(host, canvas, { month: 60, hour: 16.5 }, {
+        month(m, moving) {
+          figure(m);
+          if (!moving) return;
+          now = m;
+          months.set(m);
+          note(near(m)?.dataset.stop);
+        },
+        landed(m) {
+          now = m;
+          months.set(m);
+          note(near(m)?.dataset.stop);
+        },
+        ended: () => pressed(false),
+      });
     });
-  });
 
-  const go = (b: HTMLElement) => {
-    now = at(b);
-    months.set(now);
-    note(b.dataset.stop);
-    figure(now);
-    pressed(false);
-    void wake().then((c) => c?.turn(now, b.dataset.stop));
-  };
-  stops.forEach((b) => b.addEventListener('click', () => go(b)));
-  all('[data-step]').forEach((b) => b.addEventListener('click', () => {
-    const up = b.dataset.step === '1', list = up ? stops : [...stops].reverse();
-    go(list.find((s) => (up ? at(s) > now : at(s) < now)) ?? list[0]);
-  }));
-  play.addEventListener('click', () => {
-    const on = play.getAttribute('aria-pressed') !== 'true';
-    pressed(on);
-    void wake().then((c) => c?.play(on));
-  });
-  const names = one('[data-names]');
-  names.addEventListener('click', () => {
-    const on = names.getAttribute('aria-pressed') !== 'true';
-    names.setAttribute('aria-pressed', String(on));
-    host.classList.toggle('is-bare', !on);
-    void wake();
-  });
-  slider(one<HTMLInputElement>('[data-hour]'), (h) => void wake().then((c) => c?.hour(h)), clock);
+    const go = (b: HTMLElement) => {
+      now = at(b);
+      months.set(now);
+      note(b.dataset.stop);
+      figure(now);
+      pressed(false);
+      void wake().then((c) => c?.turn(now, b.dataset.stop));
+    };
+    stops.forEach((b) => b.addEventListener('click', () => go(b)));
+    all('[data-step]').forEach((b) => b.addEventListener('click', () => {
+      const up = b.dataset.step === '1', list = up ? stops : [...stops].reverse();
+      go(list.find((s) => (up ? at(s) > now : at(s) < now)) ?? list[0]);
+    }));
+    play.addEventListener('click', () => {
+      const on = play.getAttribute('aria-pressed') !== 'true';
+      pressed(on);
+      void wake().then((c) => c?.play(on));
+    });
+    const names = one('[data-names]');
+    names.addEventListener('click', () => {
+      const on = names.getAttribute('aria-pressed') !== 'true';
+      names.setAttribute('aria-pressed', String(on));
+      host.classList.toggle('is-bare', !on);
+      void wake();
+    });
+    slider(one<HTMLInputElement>('[data-hour]'), (h) => void wake().then((c) => c?.hour(h)), clock);
+  }, { where: '[data-stage="campus"]' });
 </script>
 
 <style is:global>

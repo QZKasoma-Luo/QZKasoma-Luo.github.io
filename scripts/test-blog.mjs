@@ -24,7 +24,7 @@ const errors = [];
 page.on('console', (msg) => { if (msg.type() === 'error') errors.push(msg.text()); });
 page.on('pageerror', (err) => errors.push(String(err)));
 
-await page.goto(`${base}blog/`, { waitUntil: 'networkidle' });
+await page.goto(`${base}blog/?intro=off`, { waitUntil: 'networkidle' });
 check('all posts are listed', (await visiblePosts(page)) === 6, `${await visiblePosts(page)} visible`);
 
 await page.click('[data-blog-filter="life"]');
@@ -68,7 +68,7 @@ await page.fill('#blog-search', '');
 await page.click('[data-blog-filter="all"]');
 check('clearing restores every post', (await visiblePosts(page)) === 6);
 
-await page.goto(`${base}zh/blog/`, { waitUntil: 'networkidle' });
+await page.goto(`${base}zh/blog/?intro=off`, { waitUntil: 'networkidle' });
 check('zh labels match their categories', await page.evaluate(() =>
   [...document.querySelectorAll('#blog-posts .post')].every((el) => {
     const label = el.querySelector('.tag-accent')?.textContent.trim();
@@ -79,11 +79,11 @@ check('zh labels match their categories', await page.evaluate(() =>
 await page.fill('#blog-search', '最小生成树');
 check('zh search matches translated text', (await visiblePosts(page)) === 1, `${await visiblePosts(page)} visible`);
 
-await page.goto(`${base}ja/blog/`, { waitUntil: 'networkidle' });
+await page.goto(`${base}ja/blog/?intro=off`, { waitUntil: 'networkidle' });
 await page.fill('#blog-search', '最小全域木');
 check('ja search matches translated text', (await visiblePosts(page)) === 1, `${await visiblePosts(page)} visible`);
 
-await page.goto(`${base}ko/blog/`, { waitUntil: 'networkidle' });
+await page.goto(`${base}ko/blog/?intro=off`, { waitUntil: 'networkidle' });
 check('ko labels match their categories', await page.evaluate(() =>
   [...document.querySelectorAll('#blog-posts .post')].every((el) => {
     const label = el.querySelector('.tag-accent')?.textContent.trim();
@@ -96,7 +96,7 @@ check('ko search matches translated text', (await visiblePosts(page)) === 1, `${
 
 const mobile = await browser.newContext({ ...devices['iPhone 13'] });
 const mobilePage = await mobile.newPage();
-await mobilePage.goto(`${base}blog/`, { waitUntil: 'networkidle' });
+await mobilePage.goto(`${base}blog/?intro=off`, { waitUntil: 'networkidle' });
 const overflow = await mobilePage.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 check('mobile layout does not overflow', overflow <= 1, `${overflow}px`);
 await mobilePage.fill('#blog-search', 'minimum');

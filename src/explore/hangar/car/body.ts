@@ -8,6 +8,7 @@ import type { Field } from './form';
 import { Shell, ball, even, fold, lay, loop, onward, roll, through, upto, views, wrap } from './skin';
 import type { Chart, Point } from './skin';
 import { CAR } from './matter';
+import type { Pen } from '../../kit/pen';
 
 /** The surface moved in by d. */
 export const sunk = (d: number): Field => (x, y, z) => hull(x, y, z) + d;
@@ -81,17 +82,35 @@ const back = <T>(line: T[]) => [...line].reverse();
 /** A rounded shape on the surface, seen in one of the views. */
 export const patch = (chart: Chart, shape: Point[], step = 0.01) => lay(chart, [...shape, shape[0]], step).slice(0, -1);
 
-/** Half of everything that is painted. */
-export function skin(): Shell {
-  const s = new Shell(), paint = { color: 0xffffff, mat: CAR.paint };
-  const gutterAt = (x: number) => above.from([x, gutter.reduce((m, p) => (Math.abs(p[0] - x) < Math.abs(m[0] - x) ? p : m))[2]]);
-  const roofFront = at(screenHead, -1), roofBack = at(rearHead, -1), lidFront = at(rearFoot, -1), seam = gutterAt(2.95);
+// ---- what opens ---------------------------------------------------------------------
+const lidFront = at(rearFoot, -1), beltSplit = side.from([1.657, 0.996]);
+/** Where the lid's edge crosses the tail lamp: the lid takes the inner part of it. */
+export const LAMP_CUT = { top: rear.from([0.6108, 0.9752]), foot: rear.from([0.5693, 0.8502]) };
+/** The boot lid, seen from a line across the car: it bends from the deck down to the tail. */
+export const folded = (f: Field) => fold(f, 3.33, 0.86, 0.3);
+/** The outline of every piece that opens, on the surface. */
+export const OUTLINE = {
+  door: loop(doorFront, upto(doorFoot, at(doorMiddle, -1)), back(doorMiddle), back(upto(belt, beltSplit))),
+  back: loop(doorMiddle, onward(doorFoot, at(doorMiddle, -1)), back(doorRear), back(onward(belt, beltSplit))),
+  bonnet: loop(bonnetRear, bonnetSide, middle(at(bonnetSide, -1), at(bonnetRear), above)),
+  lid: loop(rearFoot, onward(gutter, lidFront), upto(lidSide, LAMP_CUT.top), onward(tailTop, LAMP_CUT.top), upto(tailFoot, LAMP_CUT.foot), onward(lidSide, LAMP_CUT.foot), middle(at(lidSide, -1), at(rearFoot), folded(hull))),
+};
 
-  s.panel(hull, above, loop(bonnetRear, bonnetSide, middle(at(bonnetSide, -1), at(bonnetRear), above)), { ...paint, size: 0.06 });
+/** The body, and the four pieces that open: each a mesh of its own, since each moves on its own. */
+export interface Pieces { body: Shell; door: Shell; back: Shell; bonnet: Shell; lid: Shell }
+/** All of half a car: the pieces, what the pen draws on the body, and glass for the body, each door and the lid's lamp. */
+export interface Kit extends Pieces { fill: Pen; glass: Shell; doorPane: Shell; backPane: Shell; lens: Shell }
+
+/** Half of everything that is painted. */
+export function skin(k: Pieces) {
+  const s = k.body, paint = { color: 0xffffff, mat: CAR.paint };
+  const gutterAt = (x: number) => above.from([x, gutter.reduce((m, p) => (Math.abs(p[0] - x) < Math.abs(m[0] - x) ? p : m))[2]]);
+  const roofFront = at(screenHead, -1), roofBack = at(rearHead, -1), seam = gutterAt(2.95), { top: inTop, foot: inFoot } = LAMP_CUT;
+
+  k.bonnet.panel(hull, above, OUTLINE.bonnet, { ...paint, size: 0.06 });
   s.panel(hull, above, loop(screenHead, upto(onward(gutter, roofFront), roofBack), back(rearHead), middle(at(rearHead), at(screenHead), above)), { ...paint, size: 0.07 });
   // Boot lid, around its part of the lamp
-  const inTop = rear.from([0.6108, 0.9752]), inFoot = rear.from([0.5693, 0.8502]), folded = fold(hull, 3.33, 0.86, 0.3);
-  s.panel(hull, folded, loop(rearFoot, onward(gutter, lidFront), upto(lidSide, inTop), onward(tailTop, inTop), upto(tailFoot, inFoot), onward(lidSide, inFoot), middle(at(lidSide, -1), at(rearFoot), folded)), { ...paint, size: 0.05, fine: 0.007, bend: 0.07 });
+  k.lid.panel(hull, folded(hull), OUTLINE.lid, { ...paint, size: 0.05, fine: 0.007, bend: 0.07 });
 
   const ahead = roll(hull, 0.45, 0.35, 0.5), lampOut = side.from([-0.5, 0.737]), bonnetOut = above.from([-0.515, 0.748]);
   const brow = ball(hull, [-0.42, 0.38, 0.12], [-0.62, 0.7, 0.2], 0.5), nose = wrap(hull, 0, -1, 0.95);
@@ -101,8 +120,8 @@ export function skin(): Shell {
   s.panel(hull, ahead, loop(upto(bonnetSide, bonnetOut), notch, back(upto(headTop, lampOut)), back(onward(headFoot, lampLow)), wingGap, back(archFront), back(wingFoot), back(doorFront), join(at(doorFront), at(bonnetSide), above)), { ...paint, size: 0.05, hem: 0.014 });
   s.panel(hull, nose, loop(wingGap, archFrontBumper, back(lipFoot), middle(at(lipFoot), at(ventFoot, -1), nose), back(ventFoot), back(ventTop), back(upto(wingOut, at(ventTop)))), { ...paint, size: 0.045, hem: 0.016 });
 
-  s.panel(hull, side, loop(doorFront, upto(doorFoot, at(doorMiddle, -1)), back(doorMiddle), back(upto(belt, side.from([1.657, 0.996])))), { ...paint, size: 0.05 });
-  s.panel(hull, side, loop(doorMiddle, onward(doorFoot, at(doorMiddle, -1)), back(doorRear), back(onward(belt, side.from([1.657, 0.996])))), { ...paint, size: 0.05 });
+  k.door.panel(hull, side, OUTLINE.door, { ...paint, size: 0.05 });
+  k.back.panel(hull, side, OUTLINE.back, { ...paint, size: 0.05 });
 
   // Side frame: front pillar, roof rail, rear pillar and quarter in one piece, joined behind the wheel without a gap
   const blind = (a: Vec3, b: Vec3) => Math.abs(a[0] - 2.95) < 2e-4 && Math.abs(b[0] - 2.95) < 2e-4;
@@ -114,11 +133,12 @@ export function skin(): Shell {
   const tail = wrap(hull, BASE, 1, 1);
   s.panel(hull, tail, loop(onward(lidSide, inFoot), middle(at(lidSide, -1), at(tailFootLine, -1), tail), back(tailFootLine), back(archBumper), back(bumperGap), back(upto(onward(tailFoot, inFoot), gapTop))), { ...paint, size: 0.045, fine: 0.008, hem: 0.016, bend: 0.07 });
 
-  // Every seam as one thin line, so it holds when the car is small
+  // Every seam as one thin line, so it holds when the car is small. The body keeps the lines round
+  // what opens; the one between the doors goes with the front door, as nothing is left there.
   const ink = (line: Vec3[], alpha = 0.62) => s.line(line, alpha);
-  [bonnetSide, bonnetRear, doorFront, doorMiddle, doorRear, doorFoot, bumperGap, wingGap, lidSide, notch, rearFoot].forEach((l) => ink(l));
+  [bonnetSide, bonnetRear, doorFront, doorRear, doorFoot, bumperGap, wingGap, lidSide, notch, rearFoot].forEach((l) => ink(l));
+  k.door.line(doorMiddle, 0.62);
   ink(gutter, 0.5);
-  return s;
 }
 export { at, back, join, middle };
 export const normal = (p: Vec3) => slope(hull, p);

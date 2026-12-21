@@ -2,8 +2,7 @@
 /**
  * Cuts the heavy CJK heading faces down to the characters the headings use.
  *
- *   npm run fonts          rebuild public/fonts/hei-{sc,jp,kr}{,-explore}.woff2 and src/explore/hei.css,
- *                          and the letters of the opening, src/opening/{zhuhai,victoria}.woff2
+ *   npm run fonts          rebuild public/fonts/hei-{sc,jp,kr}{,-explore}.woff2 and src/explore/hei.css
  *   npm run fonts:check    report characters the committed files lack
  *
  * The Explore pages use many characters no other page has. Those stand in files of their own,
@@ -30,24 +29,16 @@ const FACES = {
   ko: { out: 'hei-kr', family: 'QZ Hei KR', lang: 'ko', file: 'NotoSansKR.ttf', url: `${SOURCE}/notosanskr/NotoSansKR%5Bwght%5D.ttf` },
 };
 
-/** The two places of the opening, cut from Anybody at widths that make them equally long, and the
-    digits of its counter. Vite writes files this small into the stylesheet, so they need no request
-    of their own. */
-const OPENING = {
-  zhuhai: { letters: 'ZHUAI', wdth: 150, where: '.intro-word span:first-child' },
-  victoria: { letters: 'VICTORA0123456789,km', wdth: 120, where: '.intro-word span + span, .intro-plate' },
-};
-
 /** Everything set in --font-display. Keep in step with the stylesheets. */
 const DISPLAY = [
   'h1', 'h2', 'h3', 'h4', '.kind', '.key', '.btn', '.skip-link', '.back-link', '.sec-link', '.eyebrow',
-  '.nav-links', '.menu-panel > a', '.footer-links', '.stop', '.note a', '.exp-go', '.contact-lead', '.filter-btn', '.dial', '.intro-corner:not(.intro-foot)',
+  '.nav-links', '.menu-panel > a', '.footer-links', '.stop', '.note a', '.exp-go', '.contact-lead', '.filter-btn', '.dial', '.intro-corner', '.intro-start',
   // The Explore pages and their section on the front page
   '.stage-up', '.stage-key', '.mark', '.range', '.more', '.rail-name b', '.hub-row b', '.live-page b', '.campus-note a', '.coasts-caption b',
   '.net-share-text', '.net-say', '.net-strip b', '.line-plan legend b', '.pad-hint', '.pad-clear', '.digits-say', '.digits-cap b',
   '.finder-names', '.shutter', '.finder-last', '.finder-films p', '.finder-strip', '.tele-form label', '.tele-code figcaption b',
   // The names of the paints come on when they are chosen. Until then they are on the keys.
-  '.hangar-paints span', '.hangar-paints input',
+  '.hangar-paints span', '.hangar-paints input', '.hangar-open > span',
 ].join(',');
 
 /** CJK letters and punctuation, plus the dashes and quotes Chinese shares with Latin. */
@@ -77,17 +68,6 @@ function ranges(list) {
 }
 
 let missing = 0;
-for (const [name, { letters, wdth, where }] of Object.entries(OPENING)) {
-  if (CHECK) {
-    const $ = load(await readFile(join(DIST, 'index.html'), 'utf8')), used = new Set($(where).toArray().map((el) => ($(el).is('.intro-word *') ? $(el).text().toUpperCase() : $(el).text())).join('').replace(/\s/g, '')), lost = [...used].filter((c) => !letters.includes(c));
-    missing += lost.length;
-    console.log(`${`${name}.woff2`.padEnd(21)} ${used.size} characters in use, ${lost.length} missing${lost.length ? ` — ${lost.join('')}` : ''}`);
-    continue;
-  }
-  const font = await subsetFont(await readFile(join(OUT, 'anybody.woff2')), letters, { targetFormat: 'woff2', variationAxes: { wght: 900, wdth }, keepFeatures: ['kern'], noHinting: true });
-  await writeFile(`src/opening/${name}.woff2`, font);
-  console.log(`${`${name}.woff2`.padEnd(21)} ${letters.length} characters, ${(font.length / 1024).toFixed(1)} KB`);
-}
 const css = ['/* Written by scripts/subset-fonts.mjs (npm run fonts): heading characters that only the Explore\n   pages use. Their files come first in the stack and say which characters they hold. */'];
 for (const [lang, face] of Object.entries(FACES)) {
   const main = new Set(), explore = new Set();

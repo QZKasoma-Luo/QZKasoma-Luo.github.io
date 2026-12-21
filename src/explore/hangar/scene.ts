@@ -9,6 +9,7 @@ import { Glows, OPEN, camera } from '../kit/studio';
 import type { Chunk, Fade, Item, Part, Pass, Shot, Studio, View } from '../kit/studio';
 import { COAT, COAT_DECLARE, glassShader } from './car/coat';
 import type { CarPart } from './car';
+import { BACK, DOOR, HOOD, LID, swing } from './car/open';
 import { DECK_FS, VIEW_FS, VIEW_VS } from './hall/deck';
 import { HALL, LIGHT_DECLARE, SPACE, globe } from './hall/light';
 import { CUT, MATTER, MATTER_DECLARE } from './hall/matter';
@@ -41,8 +42,12 @@ export interface State {
   roof: boolean;
   /** How much the floor mirrors, 0–1. From above nobody would see it. */
   polish: number;
+  /** How far the doors, the hood and the trunk lid are open, 0–1. The rear doors follow the front ones. */
+  doors: number;
+  hood: number;
+  trunk: number;
 }
-export const START: State = { heading: -0.82, out: 0, rolled: 0.2, dive: 0, from: 0, to: 0, sweep: 1, lamps: 1, brake: 0, lit: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5], lane: -1, raised: 0, roof: true, polish: 1 };
+export const START: State = { heading: -0.82, out: 0, rolled: 0.2, dive: 0, from: 0, to: 0, sweep: 1, lamps: 1, brake: 0, lit: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5], lane: -1, raised: 0, roof: true, polish: 1, doors: 0, hood: 0, trunk: 0 };
 /** The car has arrived at a cabin. */
 export const parked = (i: number): State => (i < 0 ? START : { ...START, heading: bearing(i), out: DRIVE, rolled: START.rolled + DRIVE, raised: 1, lane: i, lit: CABINS.map((_, k) => (k === i ? 1 : 0.25)) });
 
@@ -110,9 +115,13 @@ export class Show {
   static car(s: State): Mat4 {
     return multiply(pose(Math.sin(s.heading) * s.out, 0, Math.cos(s.heading) * s.out, steer(s.heading)), pose(-MIDDLE, 0, 0));
   }
+  /** The frame of the body, which dips a little at the front as the car brakes. */
+  static body(s: State): Mat4 {
+    return multiply(multiply(Show.car(s), pose(MIDDLE, 0, 0, 0, 0, s.dive)), pose(-MIDDLE, 0, 0));
+  }
 
   frame(s: State, time: number, night: number, view: View, fade: Fade, shadow: boolean, shift = 0): Shot {
-    const P = this.parts, car = Show.car(s), body = multiply(car, pose(MIDDLE, 0, 0, 0, 0, s.dive)), low = multiply(body, pose(-MIDDLE, 0, 0));
+    const P = this.parts, car = Show.car(s), low = Show.body(s);
     const items: Item[] = [{ part: P.shell, at: STILL, ink: 0.5, shade: false }, { part: P.cabins, at: STILL, ink: 0.45 }, { part: P.lids, at: STILL, ink: 0, shade: false, hidden: !s.roof }, { part: P.ceiling, at: STILL, ink: 0, shade: false, hidden: !s.roof }, { part: P.hull, at: STILL, ink: 0.5, shade: false, hidden: s.roof }];
     // The two rings tilt a little, each in its own time.
     const t = time * 0.35, float = 3.36 + 1.7 * s.raised + 0.03 * Math.sin(t * 1.3);
@@ -136,10 +145,16 @@ export class Show {
       }
       for (const [p, size, color, gain] of prop.glow?.(time, on) ?? []) g.add(apply(base, p), size, color, gain);
     });
+    // Each half of the car with what opens on it, turned about its hinge; the glass goes with it.
+    const front = clamp(s.doors / 0.85), rear = clamp((s.doors - 0.15) / 0.85);
     for (const m of [low, multiply(low, FLIP)]) {
-      items.push({ part: P.half, at: m, ink: 0.7 }, { part: P.fill, at: m, ink: 0.5 });
-      this.see.push({ part: P.glass, at: m });
+      const door = multiply(m, swing(DOOR, front)), back = multiply(m, swing(BACK, rear)), bonnet = multiply(m, swing(HOOD, s.hood)), lid = multiply(m, swing(LID, s.trunk));
+      items.push({ part: P.half, at: m, ink: 0.7 }, { part: P.fill, at: m, ink: 0.5 }, { part: P.door, at: door, ink: 0.7 }, { part: P.back, at: back, ink: 0.7 }, { part: P.bonnet, at: bonnet, ink: 0.7 }, { part: P.lid, at: lid, ink: 0.7 });
+      items.push({ part: P.boot, at: m, ink: 0.5, hidden: s.trunk < 1e-3 });
+      // In the order the panes were laid: one layer of glass seen through another must blend the same.
+      this.see.push({ part: P.doorPane, at: door }, { part: P.backPane, at: back }, { part: P.glass, at: m }, { part: P.lens, at: lid });
     }
+    items.push({ part: P.bay, at: low, ink: 0.5, hidden: s.hood < 1e-3 });
     const spin = s.rolled / 0.325;
     for (const m of [car, multiply(car, FLIP)]) for (const [x, z, brake] of [[0, 0.7835, 'discs'], [2.725, 0.79, 'drums']] as const) {
       items.push({ part: P.wheel, at: multiply(m, pose(x, 0.325, z, 0, 0, spin)), ink: 0.4 }, { part: P[brake], at: multiply(m, pose(x, 0.325, z)), ink: 0 });
@@ -150,6 +165,8 @@ export class Show {
     spot([-0.6, 0.655, 0.6], 0.34, [0.95, 0.97, 1], 0.34 * s.lamps);
     spot([3.6, 0.8, 0.62], 0.36, [1, 0.1, 0.06], 0.22 * s.lamps + 0.5 * s.brake);
     const away = smooth(1, 5, s.out), a = PAINTS[s.from], b = PAINTS[s.to], at: Vec3 = [Math.sin(s.heading) * s.out, 0, Math.cos(s.heading) * s.out];
+    // How far along the car a point in the hall is: the arch paints by this, so what is open takes the paint where it stands.
+    const inv = invert(low), ruler = [inv[0], inv[4], inv[8], inv[12]];
     return {
       view, fade, time, night, items, shadow, shift, mirror: s.polish > 0.01,
       // Shadows of the car; once it has driven out, of the cabin in front of it as well
@@ -157,7 +174,7 @@ export class Show {
       glows: this.glows, ao: 0.85, reach: 0.7, line: 0, edge: 0.7,
       uniforms: {
         ...EARTH, u_dawn: DAWN, u_far: 1.1, u_stars: 1, u_shine: 0.82, u_lit: s.lit, u_rings: 1, u_hoop: [0, float, 0, 1], u_arch: [stand, axis[0], axis[1], busy],
-        u_paint: a.lively, u_deep: a.deep, u_metal: a.metal, u_paint2: b.lively, u_deep2: b.deep, u_metal2: b.metal, u_coat: [MIDDLE + along, busy], u_lamps: s.lamps, u_brake: s.brake, u_at: this.at, u_log: THROUGH, u_cut: LOG.cut,
+        u_paint: a.lively, u_deep: a.deep, u_metal: a.metal, u_paint2: b.lively, u_deep2: b.deep, u_metal2: b.metal, u_coat: [MIDDLE + along, busy], u_ruler: ruler, u_lamps: s.lamps, u_brake: s.brake, u_at: this.at, u_log: THROUGH, u_cut: LOG.cut,
         u_car: [at[0], at[2], Math.sin(s.heading), Math.cos(s.heading)], u_spin: -s.heading, u_lane: s.lane, u_polish: s.polish, u_beam: s.lamps * smooth(0.2, 1.4, s.out),
       },
     };

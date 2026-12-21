@@ -120,91 +120,95 @@ const chart = order.map((code, i) => ({
 </BaseLayout>
 
 <script>
+  import { onPage } from '../../lib/page';
   import { launch } from '../../explore/kit/player';
   import { ABROAD } from '../../explore/teleprinter/code';
   import type { Desk, Spot } from '../../explore/teleprinter/live';
 
-  const host = document.querySelector<HTMLElement>('[data-view]')!, canvas = host.querySelector('canvas')!;
-  const one = <T extends Element = HTMLElement>(q: string) => document.querySelector<T>(q)!, all = <T extends Element = HTMLElement>(q: string) => [...document.querySelectorAll<T>(q)];
-  const rows = all('[data-post]'), figure = one('[data-figure]');
-  let now: HTMLElement | null = null;
+  // On every visit to the page (src/lib/page.ts); the live view lets go of itself when it is left.
+  onPage(() => {
+    const host = document.querySelector<HTMLElement>('[data-view]')!, canvas = host.querySelector('canvas')!;
+    const one = <T extends Element = HTMLElement>(q: string) => document.querySelector<T>(q)!, all = <T extends Element = HTMLElement>(q: string) => [...document.querySelectorAll<T>(q)];
+    const rows = all('[data-post]'), figure = one('[data-figure]');
+    let now: HTMLElement | null = null;
 
-  const say = (what: string) => all('[data-say]').forEach((el) => (el.hidden = el.dataset.say !== what));
-  /** Header, title and address of a post. A title in kana or hangul goes out in English: the code has no signs for it. */
-  function message(row: HTMLElement) {
-    if (row.dataset.lines) return JSON.parse(row.dataset.lines) as string[];
-    const link = row.querySelector('a')!, title = link.textContent!.trim();
-    return [`NR ${row.dataset.post} ${row.dataset.date}`, ABROAD.test(title) ? row.dataset.latin! : title, new URL(link.href).pathname];
-  }
-  const wake = launch<Desk>(host, async () => {
-    const { mount } = await import('../../explore/teleprinter/live'), desk = await mount(host, canvas, {
-      done(part) {
-        if (!now) return;
-        now.style.setProperty('--done', part.toFixed(3));
-        if (part < 1) return;
-        now.classList.remove('is-on');
-        now = null;
-        say('done');
-      },
+    const say = (what: string) => all('[data-say]').forEach((el) => (el.hidden = el.dataset.say !== what));
+    /** Header, title and address of a post. A title in kana or hangul goes out in English: the code has no signs for it. */
+    function message(row: HTMLElement) {
+      if (row.dataset.lines) return JSON.parse(row.dataset.lines) as string[];
+      const link = row.querySelector('a')!, title = link.textContent!.trim();
+      return [`NR ${row.dataset.post} ${row.dataset.date}`, ABROAD.test(title) ? row.dataset.latin! : title, new URL(link.href).pathname];
+    }
+    const wake = launch<Desk>(host, async () => {
+      const { mount } = await import('../../explore/teleprinter/live'), desk = await mount(host, canvas, {
+        done(part) {
+          if (!now) return;
+          now.style.setProperty('--done', part.toFixed(3));
+          if (part < 1) return;
+          now.classList.remove('is-on');
+          now = null;
+          say('done');
+        },
+      });
+      // The newest post comes in by itself, unless the reader was faster.
+      if (!now && !field.value && rows[0]) print(rows[0], desk);
+      return desk;
     });
-    // The newest post comes in by itself, unless the reader was faster.
-    if (!now && !field.value && rows[0]) print(rows[0], desk);
-    return desk;
-  });
-  function print(row: HTMLElement, desk: Desk) {
-    now?.classList.remove('is-on');
-    now = row;
-    row.style.setProperty('--done', '0');
-    row.classList.add('is-on');
-    figure.textContent = row.dataset.post!;
-    desk.send(message(row));
-  }
-  rows.forEach((row) => row.querySelector('[data-print]')!.addEventListener('click', () => {
-    say('busy');
-    now?.classList.remove('is-on');
-    now = row;
-    void wake().then((desk) => desk && now === row && print(row, desk));
-  }));
+    function print(row: HTMLElement, desk: Desk) {
+      now?.classList.remove('is-on');
+      now = row;
+      row.style.setProperty('--done', '0');
+      row.classList.add('is-on');
+      figure.textContent = row.dataset.post!;
+      desk.send(message(row));
+    }
+    rows.forEach((row) => row.querySelector('[data-print]')!.addEventListener('click', () => {
+      say('busy');
+      now?.classList.remove('is-on');
+      now = row;
+      void wake().then((desk) => desk && now === row && print(row, desk));
+    }));
 
-  // What was added to the field since the last look goes to the machine. Paper does not forget, so nothing is taken back.
-  const field = one<HTMLInputElement>('[data-text]');
-  let had = field.value;
-  const feed = () => {
-    const is = field.value, most = Math.min(had.length, is.length);
-    let a = 0, b = 0;
-    while (a < most && had[a] === is[a]) a += 1;
-    while (b < most - a && had[had.length - 1 - b] === is[is.length - 1 - b]) b += 1;
-    const added = is.slice(a, is.length - b).slice(0, 240);
-    had = is;
-    if (added) void wake().then((desk) => desk?.type(added));
-  };
-  field.addEventListener('input', (e) => {
-    if (!(e as InputEvent).isComposing) feed();
-  });
-  field.addEventListener('compositionend', feed);
-  one('[data-form]').addEventListener('submit', (e) => {
-    e.preventDefault();
-    feed();
-    field.value = had = '';
-    void wake().then((desk) => desk?.type('\n'));
-  });
+    // What was added to the field since the last look goes to the machine. Paper does not forget, so nothing is taken back.
+    const field = one<HTMLInputElement>('[data-text]');
+    let had = field.value;
+    const feed = () => {
+      const is = field.value, most = Math.min(had.length, is.length);
+      let a = 0, b = 0;
+      while (a < most && had[a] === is[a]) a += 1;
+      while (b < most - a && had[had.length - 1 - b] === is[is.length - 1 - b]) b += 1;
+      const added = is.slice(a, is.length - b).slice(0, 240);
+      had = is;
+      if (added) void wake().then((desk) => desk?.type(added));
+    };
+    field.addEventListener('input', (e) => {
+      if (!(e as InputEvent).isComposing) feed();
+    });
+    field.addEventListener('compositionend', feed);
+    one('[data-form]').addEventListener('submit', (e) => {
+      e.preventDefault();
+      feed();
+      field.value = had = '';
+      void wake().then((desk) => desk?.type('\n'));
+    });
 
-  const looks = all('[data-look]');
-  const look = (at: string) => {
-    looks.forEach((k) => k.setAttribute('aria-pressed', String(k.dataset.look === at)));
-    void wake().then((desk) => desk?.look(at as Spot));
-  };
-  looks.forEach((key) => key.addEventListener('click', () => look(key.dataset.look!)));
-  // On a phone the keyboard covers half the page. What is left should show the line that is being typed.
-  field.addEventListener('focus', () => {
-    if (window.matchMedia('(max-width: 900px) and (pointer: coarse)').matches) look('sheet');
-  });
-  const sound = one('[data-sound]');
-  sound.addEventListener('click', () => {
-    const on = sound.getAttribute('aria-pressed') !== 'true';
-    sound.setAttribute('aria-pressed', String(on));
-    void wake().then((desk) => desk?.sound(on));
-  });
+    const looks = all('[data-look]');
+    const look = (at: string) => {
+      looks.forEach((k) => k.setAttribute('aria-pressed', String(k.dataset.look === at)));
+      void wake().then((desk) => desk?.look(at as Spot));
+    };
+    looks.forEach((key) => key.addEventListener('click', () => look(key.dataset.look!)));
+    // On a phone the keyboard covers half the page. What is left should show the line that is being typed.
+    field.addEventListener('focus', () => {
+      if (window.matchMedia('(max-width: 900px) and (pointer: coarse)').matches) look('sheet');
+    });
+    const sound = one('[data-sound]');
+    sound.addEventListener('click', () => {
+      const on = sound.getAttribute('aria-pressed') !== 'true';
+      sound.setAttribute('aria-pressed', String(on));
+      void wake().then((desk) => desk?.sound(on));
+    });
+  }, { where: '[data-stage="teleprinter"]' });
 </script>
 
 <style is:global>

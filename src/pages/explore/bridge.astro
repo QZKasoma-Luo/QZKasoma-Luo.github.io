@@ -116,68 +116,72 @@ const dashes = Array.from({ length: 13 }, () => ((under.to - under.from) / 13).t
 </BaseLayout>
 
 <script>
+  import { onPage } from '../../lib/page';
   import { launch } from '../../explore/kit/player';
   import type { Crossing } from '../../explore/bridge/live';
 
-  const host = document.querySelector<HTMLElement>('[data-view]')!, canvas = host.querySelector('canvas')!;
-  const all = <T extends Element>(q: string) => [...document.querySelectorAll<T>(q)];
-  const one = <T extends Element>(q: string) => document.querySelector<T>(q)!;
-  const TOTAL = 44.5;
-  const input = one<HTMLInputElement>('[data-km]'), mark = one<HTMLElement>('[data-mark]'), figure = one<HTMLElement>('[data-km-figure]'), ride = one<HTMLElement>('[data-ride]');
-  const stops = all<HTMLElement>('[data-stop]'), at = (b: HTMLElement) => Number(b.dataset.at);
-  const lang = document.documentElement.lang || 'en', unit = new Intl.NumberFormat(lang, { style: 'unit', unit: 'kilometer', minimumFractionDigits: 1, maximumFractionDigits: 1 });
-  let now = input.valueAsNumber;
-  // Where the coach is being sent. Its note stays up on the way, and the next key counts from there.
-  let goal: { km: number; name?: string } | null = null;
+  // On every visit to the page (src/lib/page.ts); the live view lets go of itself when it is left.
+  onPage(() => {
+    const host = document.querySelector<HTMLElement>('[data-view]')!, canvas = host.querySelector('canvas')!;
+    const all = <T extends Element>(q: string) => [...document.querySelectorAll<T>(q)];
+    const one = <T extends Element>(q: string) => document.querySelector<T>(q)!;
+    const TOTAL = 44.5;
+    const input = one<HTMLInputElement>('[data-km]'), mark = one<HTMLElement>('[data-mark]'), figure = one<HTMLElement>('[data-km-figure]'), ride = one<HTMLElement>('[data-ride]');
+    const stops = all<HTMLElement>('[data-stop]'), at = (b: HTMLElement) => Number(b.dataset.at);
+    const lang = document.documentElement.lang || 'en', unit = new Intl.NumberFormat(lang, { style: 'unit', unit: 'kilometer', minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    let now = input.valueAsNumber;
+    // Where the coach is being sent. Its note stays up on the way, and the next key counts from there.
+    let goal: { km: number; name?: string } | null = null;
 
-  /** Everything on the page that shows where the coach is. */
-  const show = (km: number, name?: string) => {
-    now = km;
-    input.value = String(km);
-    input.setAttribute('aria-valuetext', unit.format(km));
-    mark.style.setProperty('--at', (km / TOTAL).toFixed(4));
-    const text = `KM ${Math.floor(km)}`;
-    if (figure.textContent !== text) figure.textContent = text;
-    // A landmark keeps the word until the next one is closer.
-    const near = name ?? stops.reduce((a, b) => (Math.abs(at(b) - km) < Math.abs(at(a) - km) ? b : a)).dataset.stop;
-    all<HTMLElement>('[data-note]').forEach((n) => n.classList.toggle('is-shown', n.dataset.note === near));
-    stops.forEach((b) => b.classList.toggle('is-on', b.dataset.stop === near));
-  };
-  const pressed = (on: boolean) => ride.setAttribute('aria-pressed', String(on));
+    /** Everything on the page that shows where the coach is. */
+    const show = (km: number, name?: string) => {
+      now = km;
+      input.value = String(km);
+      input.setAttribute('aria-valuetext', unit.format(km));
+      mark.style.setProperty('--at', (km / TOTAL).toFixed(4));
+      const text = `KM ${Math.floor(km)}`;
+      if (figure.textContent !== text) figure.textContent = text;
+      // A landmark keeps the word until the next one is closer.
+      const near = name ?? stops.reduce((a, b) => (Math.abs(at(b) - km) < Math.abs(at(a) - km) ? b : a)).dataset.stop;
+      all<HTMLElement>('[data-note]').forEach((n) => n.classList.toggle('is-shown', n.dataset.note === near));
+      stops.forEach((b) => b.classList.toggle('is-on', b.dataset.stop === near));
+    };
+    const pressed = (on: boolean) => ride.setAttribute('aria-pressed', String(on));
 
-  const wake = launch<Crossing>(host, async () => {
-    const { mount } = await import('../../explore/bridge/live');
-    return mount(host, canvas, { at: (km, moving) => moving && show(km, goal?.name), ended: () => pressed(false) });
-  });
-  const go = (km: number, name?: string) => {
-    pressed(false);
-    goal = { km, name };
-    show(km, name);
-    void wake().then((c) => c?.go(km));
-  };
-  host.addEventListener('pointerdown', () => (goal = null));
-  input.addEventListener('input', () => go(input.valueAsNumber));
-  stops.forEach((b) => b.addEventListener('click', () => go(at(b), b.dataset.stop)));
-  all<HTMLElement>('[data-step]').forEach((b) => b.addEventListener('click', () => {
-    const up = b.dataset.step === '1', list = up ? stops : [...stops].reverse(), from = goal?.km ?? now;
-    const to = list.find((s) => (up ? at(s) > from + 0.05 : at(s) < from - 0.05)) ?? list[0];
-    go(at(to), to.dataset.stop);
-  }));
-  ride.addEventListener('click', () => {
-    const on = ride.getAttribute('aria-pressed') !== 'true';
-    goal = null;
-    pressed(on);
-    void wake().then((c) => c?.ride(on));
-  });
-  one('[data-again]').addEventListener('click', () => {
-    go(at(stops[0]), stops[0].dataset.stop);
-    setTimeout(() => {
+    const wake = launch<Crossing>(host, async () => {
+      const { mount } = await import('../../explore/bridge/live');
+      return mount(host, canvas, { at: (km, moving) => moving && show(km, goal?.name), ended: () => pressed(false) });
+    });
+    const go = (km: number, name?: string) => {
+      pressed(false);
+      goal = { km, name };
+      show(km, name);
+      void wake().then((c) => c?.go(km));
+    };
+    host.addEventListener('pointerdown', () => (goal = null));
+    input.addEventListener('input', () => go(input.valueAsNumber));
+    stops.forEach((b) => b.addEventListener('click', () => go(at(b), b.dataset.stop)));
+    all<HTMLElement>('[data-step]').forEach((b) => b.addEventListener('click', () => {
+      const up = b.dataset.step === '1', list = up ? stops : [...stops].reverse(), from = goal?.km ?? now;
+      const to = list.find((s) => (up ? at(s) > from + 0.05 : at(s) < from - 0.05)) ?? list[0];
+      go(at(to), to.dataset.stop);
+    }));
+    ride.addEventListener('click', () => {
+      const on = ride.getAttribute('aria-pressed') !== 'true';
       goal = null;
-      pressed(true);
-      void wake().then((c) => c?.ride(true));
-    }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1900);
-  });
-  show(now);
+      pressed(on);
+      void wake().then((c) => c?.ride(on));
+    });
+    one('[data-again]').addEventListener('click', () => {
+      go(at(stops[0]), stops[0].dataset.stop);
+      setTimeout(() => {
+        goal = null;
+        pressed(true);
+        void wake().then((c) => c?.ride(true));
+      }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1900);
+    });
+    show(now);
+  }, { where: '[data-stage="bridge"]' });
 </script>
 
 <style is:global>

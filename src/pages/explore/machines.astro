@@ -118,8 +118,9 @@ const ticks = Array.from({ length: 72 }, (_, i) => { const a = (i / 72) * Math.P
       ))}
     </div>
   </Stage>
-  <script is:inline>
+  <script is:inline data-astro-rerun>
     // An address such as /explore/machines/#card opens on that machine.
+    // On every visit, before the module of the page reads the keys (src/lib/page.ts).
     (() => {
       const id = location.hash.slice(1), key = /^[a-z]+$/.test(id) && document.querySelector(`.pick [value="${id}"]`);
       if (key) key.checked = true;
@@ -147,56 +148,60 @@ const ticks = Array.from({ length: 72 }, (_, i) => { const a = (i / 72) * Math.P
 </BaseLayout>
 
 <script>
+  import { onPage } from '../../lib/page';
   import { launch, slider } from '../../explore/kit/player';
   import type { Room } from '../../explore/machines/live';
 
-  const host = document.querySelector<HTMLElement>('[data-view]')!, canvas = host.querySelector('canvas')!;
-  const one = <T extends Element>(q: string) => document.querySelector<T>(q)!;
-  const picks = [...document.querySelectorAll<HTMLInputElement>('.pick input')], tunes = [...document.querySelectorAll<HTMLInputElement>('[data-tune]')];
-  const apart = one<HTMLElement>('[data-apart]'), hand = one<SVGElement>('[data-hand]');
-  const lang = document.documentElement.lang || 'en', plain = new Intl.NumberFormat(lang, { maximumFractionDigits: 0 });
-  const unit = (u: string) => new Intl.NumberFormat(lang, { style: 'unit', unit: u, maximumFractionDigits: 0 }), percent = new Intl.NumberFormat(lang, { style: 'percent' });
-  const seconds = unit('second'), width = unit('centimeter');
-  // What a slider says, and the number 0–1 the model wants
-  const says: Record<string, (v: number) => string> = {
-    rov: (v) => percent.format(v / 100),
-    debarker: (v) => width.format(26 + v * 0.28),
-    card: (v) => percent.format(v / 100),
-    phone: (v) => seconds.format(v),
-    node: (v) => plain.format(0.2 * 30 ** (v / 100) * 60),
-    index: (v) => plain.format(1 + Math.round((v / 100) * 8)),
-  };
-  const share = (t: HTMLInputElement) => t.valueAsNumber / Number(t.max);
-  const chosen = () => picks.find((p) => p.checked)!.value;
+  // On every visit to the page (src/lib/page.ts); the live view lets go of itself when it is left.
+  onPage((signal) => {
+    const host = document.querySelector<HTMLElement>('[data-view]')!, canvas = host.querySelector('canvas')!;
+    const one = <T extends Element>(q: string) => document.querySelector<T>(q)!;
+    const picks = [...document.querySelectorAll<HTMLInputElement>('.pick input')], tunes = [...document.querySelectorAll<HTMLInputElement>('[data-tune]')];
+    const apart = one<HTMLElement>('[data-apart]'), hand = one<SVGElement>('[data-hand]');
+    const lang = document.documentElement.lang || 'en', plain = new Intl.NumberFormat(lang, { maximumFractionDigits: 0 });
+    const unit = (u: string) => new Intl.NumberFormat(lang, { style: 'unit', unit: u, maximumFractionDigits: 0 }), percent = new Intl.NumberFormat(lang, { style: 'percent' });
+    const seconds = unit('second'), width = unit('centimeter');
+    // What a slider says, and the number 0–1 the model wants
+    const says: Record<string, (v: number) => string> = {
+      rov: (v) => percent.format(v / 100),
+      debarker: (v) => width.format(26 + v * 0.28),
+      card: (v) => percent.format(v / 100),
+      phone: (v) => seconds.format(v),
+      node: (v) => plain.format(0.2 * 30 ** (v / 100) * 60),
+      index: (v) => plain.format(1 + Math.round((v / 100) * 8)),
+    };
+    const share = (t: HTMLInputElement) => t.valueAsNumber / Number(t.max);
+    const chosen = () => picks.find((p) => p.checked)!.value;
 
-  const wake = launch<Room>(host, async () => {
-    const { mount } = await import('../../explore/machines/live');
-    // From here on the canvas shows the machine; the picture underneath may stay what it is.
-    host.style.setProperty('--still', getComputedStyle(host).getPropertyValue('--still'));
-    return mount(host, canvas, { id: chosen(), values: Object.fromEntries(tunes.map((t) => [t.dataset.tune!, share(t)])) }, {
-      turned: (a) => hand.style.setProperty('rotate', `${(-a * 57.2958).toFixed(1)}deg`),
+    const wake = launch<Room>(host, async () => {
+      const { mount } = await import('../../explore/machines/live');
+      // From here on the canvas shows the machine; the picture underneath may stay what it is.
+      host.style.setProperty('--still', getComputedStyle(host).getPropertyValue('--still'));
+      return mount(host, canvas, { id: chosen(), values: Object.fromEntries(tunes.map((t) => [t.dataset.tune!, share(t)])) }, {
+        turned: (a) => hand.style.setProperty('rotate', `${(-a * 57.2958).toFixed(1)}deg`),
+      });
     });
-  });
-  const take = (on: boolean) => {
-    apart.setAttribute('aria-pressed', String(on));
-    void wake().then((r) => r?.apart(on));
-  };
-  tunes.forEach((t) => slider(t, () => void wake().then((r) => r?.value(t.dataset.tune!, share(t))), says[t.dataset.tune!]));
-  const choose = () => {
-    const id = chosen();
-    apart.setAttribute('aria-pressed', 'false');
-    history.replaceState(history.state, '', `#${id}`);
-    void wake().then((r) => r?.choose(id));
-  };
-  picks.forEach((p) => p.addEventListener('change', choose));
-  window.addEventListener('hashchange', () => {
-    const p = picks.find((k) => k.value === location.hash.slice(1));
-    if (!p || p.checked) return;
-    p.checked = true;
-    choose();
-  });
-  apart.addEventListener('click', () => take(apart.getAttribute('aria-pressed') !== 'true'));
-  one('[data-home]').addEventListener('click', () => void wake().then((r) => r?.home()));
+    const take = (on: boolean) => {
+      apart.setAttribute('aria-pressed', String(on));
+      void wake().then((r) => r?.apart(on));
+    };
+    tunes.forEach((t) => slider(t, () => void wake().then((r) => r?.value(t.dataset.tune!, share(t))), says[t.dataset.tune!]));
+    const choose = () => {
+      const id = chosen();
+      apart.setAttribute('aria-pressed', 'false');
+      history.replaceState(history.state, '', `#${id}`);
+      void wake().then((r) => r?.choose(id));
+    };
+    picks.forEach((p) => p.addEventListener('change', choose));
+    window.addEventListener('hashchange', () => {
+      const p = picks.find((k) => k.value === location.hash.slice(1));
+      if (!p || p.checked) return;
+      p.checked = true;
+      choose();
+    }, { signal });
+    apart.addEventListener('click', () => take(apart.getAttribute('aria-pressed') !== 'true'));
+    one('[data-home]').addEventListener('click', () => void wake().then((r) => r?.home()));
+  }, { where: '[data-stage="machines"]' });
 </script>
 
 <style is:global>

@@ -148,6 +148,15 @@ const use = {
     await page.focus('.hangar-keys [value="lab"]');
     await page.keyboard.press('ArrowLeft');
     check('hangar: so do the arrow keys', await note('class'));
+    // Back on the table the car opens: the hood on the names of what is under it, and on the engine's figures
+    await page.click('.hangar-keys label:has([value="car"])');
+    await page.click('[data-open="hood"]');
+    check('hangar: the hood opens on the names under it', await until(page, () => document.querySelectorAll('[data-under]:not(.is-off)').length >= 5));
+    check('hangar: and on the engine figures', await page.locator('.hangar-figures.is-engine').isVisible());
+    await page.click('[data-open="doors"]');
+    check('hangar: the doors take the camera from them', await until(page, () => !document.querySelector('[data-under]:not(.is-off)')));
+    await page.click('.hangar-keys label:has([value="mill"])');
+    check('hangar: a cabin shuts everything', await until(page, () => [...document.querySelectorAll('[data-open]')].every((o) => o.getAttribute('aria-pressed') === 'false') && getComputedStyle(document.querySelector('.hangar-open')).visibility === 'hidden'));
   },
   async campus(page) {
     await page.click('[data-stop="zhuhai"]');

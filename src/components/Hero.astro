@@ -100,32 +100,21 @@ const stops = [
 </section>
 
 <script>
+  import { onPage } from '../lib/page';
+  import { accelerated, settled } from '../scene/support';
   import type { Live } from '../scene/mount';
   import type { Station } from '../scene/stage';
 
-  const host = document.querySelector<HTMLElement>('[data-scene]');
-  const canvas = host?.querySelector('canvas');
-  const track = document.querySelector<HTMLElement>('[data-track]');
+  // On every visit to the home page. The live drawing lets go of all it holds when the page is left.
+  onPage((signal) => {
+    const host = document.querySelector<HTMLElement>('[data-scene]')!;
+    const canvas = host.querySelector('canvas');
+    const track = document.querySelector<HTMLElement>('[data-track]');
+    if (!canvas || !track || !('WebGL2RenderingContext' in window)) return;
 
-  // Without a graphics chip the browser draws WebGL on the processor, which would
-  // keep a laptop busy for a moving picture. Such machines keep the still.
-  const accelerated = () => {
-    try {
-      const gl = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true });
-      if (!gl) return false;
-      const info = gl.getExtension('WEBGL_debug_renderer_info');
-      const name = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
-      gl.getExtension('WEBGL_lose_context')?.loseContext();
-      return !/swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
-    } catch {
-      return false;
-    }
-  };
-
-  if (host && canvas && track && 'WebGL2RenderingContext' in window) {
     let live: Promise<Live | null> | null = null;
     const wake = () => {
-      live ??= import('../scene/mount').then((m) => m.mount(host, canvas)).catch(() => null);
+      live ??= import('../scene/mount').then((m) => m.mount(host, canvas, signal)).catch(() => null);
       return live;
     };
 
@@ -151,34 +140,18 @@ const stops = [
         host.scrollIntoView({ block: 'center' });
         track.querySelector<HTMLElement>(`[data-go="${button.dataset.go}"]`)?.focus({ preventScroll: true });
       }
-    });
+    }, { signal });
     track.classList.add('is-ready');
 
-    // Wide screens go live once the page is idle. Small screens, data savers and
-    // readers who prefer less motion keep the still until they pick a station.
+    // Wide screens go live once the page is idle, and never while the opening plays. Small screens,
+    // data savers and readers who prefer less motion keep the still until they pick a station.
     const saver = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
     const wide = window.matchMedia('(min-width: 901px)').matches;
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (wide && !calm && !saver) {
-      const root = document.documentElement;
-      const start = () => {
-        if (accelerated()) void wake();
-      };
-      const settle = () => ('requestIdleCallback' in window ? requestIdleCallback(start, { timeout: 1500 }) : setTimeout(start, 300));
-      // Building the model takes a moment of main-thread time: never spend it while the opening plays.
-      const later = () => {
-        if (!root.classList.contains('intro-active')) return void setTimeout(settle, 200);
-        const watch = new MutationObserver(() => {
-          if (root.classList.contains('intro-active')) return;
-          watch.disconnect();
-          setTimeout(settle, 260);
-        });
-        watch.observe(root, { attributes: true, attributeFilter: ['class'] });
-      };
-      if (document.readyState === 'complete') later();
-      else window.addEventListener('load', later, { once: true });
-    }
-  }
+    if (wide && !calm && !saver) settled(() => {
+      if (!signal.aborted && accelerated()) void wake();
+    });
+  }, { where: '[data-scene]' });
 </script>
 
 <style>

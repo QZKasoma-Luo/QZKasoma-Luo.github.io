@@ -103,8 +103,9 @@ const shown = (tail: string) => places.map((p) => `.finder:has([value="${p.id}"]
       ))}
     </fieldset>
   </Stage>
-  <script is:inline>
+  <script is:inline data-astro-rerun>
     // An address such as /explore/scenes/#bridge opens on that place.
+    // On every visit, before the module of the page reads the keys (src/lib/page.ts).
     (() => {
       const id = location.hash.slice(1), key = /^[a-z]+$/.test(id) && document.querySelector(`.finder-strip [value="${id}"]`);
       if (key) key.checked = true;
@@ -164,136 +165,140 @@ const shown = (tail: string) => places.map((p) => `.finder:has([value="${p.id}"]
 </BaseLayout>
 
 <script>
+  import { onPage } from '../../lib/page';
   import { launch, slider } from '../../explore/kit/player';
   import type { Film } from '../../explore/scenes/lens';
   import type { Camera, Dial, Picture } from '../../explore/scenes/live';
 
-  const stage = document.querySelector<HTMLElement>('.finder')!, host = stage.querySelector<HTMLElement>('[data-view]')!, canvas = host.querySelector<HTMLCanvasElement>('.stage-canvas')!;
-  const one = <T extends Element = HTMLElement>(q: string, from: ParentNode = stage) => from.querySelector<T>(q)!;
-  const strip = [...stage.querySelectorAll<HTMLInputElement>('.finder-strip input')], films = [...stage.querySelectorAll<HTMLInputElement>('.finder-films input')];
-  const lang = document.documentElement.lang || 'en', unit = (u: string, digits = 0, display: 'short' | 'narrow' = 'short') => new Intl.NumberFormat(lang, { style: 'unit', unit: u, unitDisplay: display, maximumFractionDigits: digits });
-  const mm = unit('millimeter'), cm = unit('centimeter'), m = unit('meter', 1), sec = unit('second', 1, 'narrow'), clock = new Intl.DateTimeFormat(lang, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'UTC' });
+  // On every visit to the page (src/lib/page.ts); the live view lets go of itself when it is left.
+  onPage((signal) => {
+    const stage = document.querySelector<HTMLElement>('.finder')!, host = stage.querySelector<HTMLElement>('[data-view]')!, canvas = host.querySelector<HTMLCanvasElement>('.stage-canvas')!;
+    const one = <T extends Element = HTMLElement>(q: string, from: ParentNode = stage) => from.querySelector<T>(q)!;
+    const strip = [...stage.querySelectorAll<HTMLInputElement>('.finder-strip input')], films = [...stage.querySelectorAll<HTMLInputElement>('.finder-films input')];
+    const lang = document.documentElement.lang || 'en', unit = (u: string, digits = 0, display: 'short' | 'narrow' = 'short') => new Intl.NumberFormat(lang, { style: 'unit', unit: u, unitDisplay: display, maximumFractionDigits: digits });
+    const mm = unit('millimeter'), cm = unit('centimeter'), m = unit('meter', 1), sec = unit('second', 1, 'narrow'), clock = new Intl.DateTimeFormat(lang, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'UTC' });
 
-  // ---- dials: what the sliders say and what they mean
-  const STOPS = [1.4, 2, 2.8, 4, 5.6, 8, 11, 16], TIMES = [1 / 250, 1 / 60, 1 / 8, 1, 4, 10], near = (list: number[], v: number) => list.reduce((best, x, i) => (Math.abs(Math.log(x / v)) < Math.abs(Math.log(list[best] / v)) ? i : best), 0);
-  const size = () => Number(strip.find((s) => s.checked)!.dataset.size), chosen = () => strip.find((s) => s.checked)!.value;
-  const say = {
-    mm: (v: number) => mm.format(v), stop: (v: number) => `f/${v}`, time: (s: number) => (s < 0.3 ? `1/${Math.round(1 / s)}` : sec.format(s)), hour: (h: number) => clock.format(h * 3.6e6),
-    focus: (d: number) => { const w = (d * size()) / 10; return d >= 90 ? '∞' : w < 100 ? cm.format(w) : m.format(w / 100); },
-  };
-  const codes: Record<Dial, { out(v: number): number; in(v: number): number; say(v: number): string }> = {
-    mm: { out: (v) => 20 * 5.25 ** (v / 100), in: (v) => (100 * Math.log(v / 20)) / Math.log(5.25), say: say.mm },
-    stop: { out: (v) => STOPS[v], in: (v) => near(STOPS, v), say: say.stop },
-    focus: { out: (v) => (v >= 100 ? 400 : 1.2 * 62 ** (v / 100)), in: (v) => (v >= 90 ? 100 : Math.max(0, Math.min(99, (100 * Math.log(v / 1.2)) / Math.log(62)))), say: say.focus },
-    hour: { out: (v) => v / 60, in: (v) => Math.round((v * 60) / 15) * 15, say: say.hour },
-  };
-  const keys = {} as Record<Dial, { set(v: number): void }>, far = one('[data-far]'), hole = one<SVGPolygonElement>('[data-hole]');
-  const look = (d: Dial, v: number) => {
-    if (d === 'focus') far.textContent = say.focus(v);
-    // The blades on the key stand like the ones in the lens.
-    if (d === 'stop') hole.style.transform = `rotate(${(Math.log2(v) * 9).toFixed(1)}deg) scale(${(1.4 / v * 0.86 + 0.14).toFixed(3)})`;
-  };
-  const release = one<HTMLButtonElement>('[data-release]'), run = one<SVGCircleElement>('.shutter-run');
+    // ---- dials: what the sliders say and what they mean
+    const STOPS = [1.4, 2, 2.8, 4, 5.6, 8, 11, 16], TIMES = [1 / 250, 1 / 60, 1 / 8, 1, 4, 10], near = (list: number[], v: number) => list.reduce((best, x, i) => (Math.abs(Math.log(x / v)) < Math.abs(Math.log(list[best] / v)) ? i : best), 0);
+    const size = () => Number(strip.find((s) => s.checked)!.dataset.size), chosen = () => strip.find((s) => s.checked)!.value;
+    const say = {
+      mm: (v: number) => mm.format(v), stop: (v: number) => `f/${v}`, time: (s: number) => (s < 0.3 ? `1/${Math.round(1 / s)}` : sec.format(s)), hour: (h: number) => clock.format(h * 3.6e6),
+      focus: (d: number) => { const w = (d * size()) / 10; return d >= 90 ? '∞' : w < 100 ? cm.format(w) : m.format(w / 100); },
+    };
+    const codes: Record<Dial, { out(v: number): number; in(v: number): number; say(v: number): string }> = {
+      mm: { out: (v) => 20 * 5.25 ** (v / 100), in: (v) => (100 * Math.log(v / 20)) / Math.log(5.25), say: say.mm },
+      stop: { out: (v) => STOPS[v], in: (v) => near(STOPS, v), say: say.stop },
+      focus: { out: (v) => (v >= 100 ? 400 : 1.2 * 62 ** (v / 100)), in: (v) => (v >= 90 ? 100 : Math.max(0, Math.min(99, (100 * Math.log(v / 1.2)) / Math.log(62)))), say: say.focus },
+      hour: { out: (v) => v / 60, in: (v) => Math.round((v * 60) / 15) * 15, say: say.hour },
+    };
+    const keys = {} as Record<Dial, { set(v: number): void }>, far = one('[data-far]'), hole = one<SVGPolygonElement>('[data-hole]');
+    const look = (d: Dial, v: number) => {
+      if (d === 'focus') far.textContent = say.focus(v);
+      // The blades on the key stand like the ones in the lens.
+      if (d === 'stop') hole.style.transform = `rotate(${(Math.log2(v) * 9).toFixed(1)}deg) scale(${(1.4 / v * 0.86 + 0.14).toFixed(3)})`;
+    };
+    const release = one<HTMLButtonElement>('[data-release]'), run = one<SVGCircleElement>('.shutter-run');
 
-  const wake = launch<Camera>(host, async () => {
-    const { mount } = await import('../../explore/scenes/live');
-    const camera = await mount(host, canvas, chosen(), {
-      dial(d, v) {
-        keys[d].set(codes[d].in(v));
-        look(d, v);
-      },
-      open(part) {
-        release.setAttribute('aria-pressed', String(part !== null));
-        run.style.strokeDashoffset = String(100 - 100 * (part ?? 0));
-      },
-      picture: develop,
+    const wake = launch<Camera>(host, async () => {
+      const { mount } = await import('../../explore/scenes/live');
+      const camera = await mount(host, canvas, chosen(), {
+        dial(d, v) {
+          keys[d].set(codes[d].in(v));
+          look(d, v);
+        },
+        open(part) {
+          release.setAttribute('aria-pressed', String(part !== null));
+          run.style.strokeDashoffset = String(100 - 100 * (part ?? 0));
+        },
+        picture: develop,
+      });
+      camera.shutter(TIMES[time.valueAsNumber]);
+      camera.film(films.find((f) => f.checked)!.value as Film);
+      return camera;
     });
-    camera.shutter(TIMES[time.valueAsNumber]);
-    camera.film(films.find((f) => f.checked)!.value as Film);
-    return camera;
-  });
-  const tell = (run: (c: Camera) => void) => void wake().then((c) => c && run(c));
+    const tell = (run: (c: Camera) => void) => void wake().then((c) => c && run(c));
 
-  for (const input of stage.querySelectorAll<HTMLInputElement>('[data-dial]')) {
-    const d = input.dataset.dial as Dial, code = codes[d];
-    keys[d] = slider(input, (v) => {
-      look(d, code.out(v));
-      tell((c) => c.set(d, code.out(v)));
-    }, (v) => code.say(code.out(v)));
-  }
-  const time = one<HTMLInputElement>('[data-shutter]');
-  slider(time, (v) => tell((c) => c.shutter(TIMES[v])), (v) => say.time(TIMES[v]));
-  films.forEach((f) => f.addEventListener('change', () => tell((c) => c.film(f.value as Film))));
-  release.addEventListener('click', () => tell((c) => c.release()));
-  one('[data-back]').addEventListener('click', () => tell((c) => c.reset()));
-  const choose = () => {
-    history.replaceState(history.state, '', `#${chosen()}`);
-    tell((c) => c.go(chosen()));
-  };
-  strip.forEach((s) => s.addEventListener('change', choose));
-  window.addEventListener('hashchange', () => {
-    const s = strip.find((k) => k.value === location.hash.slice(1));
-    if (!s || s.checked) return;
-    s.checked = true;
-    choose();
-  });
+    for (const input of stage.querySelectorAll<HTMLInputElement>('[data-dial]')) {
+      const d = input.dataset.dial as Dial, code = codes[d];
+      keys[d] = slider(input, (v) => {
+        look(d, code.out(v));
+        tell((c) => c.set(d, code.out(v)));
+      }, (v) => code.say(code.out(v)));
+    }
+    const time = one<HTMLInputElement>('[data-shutter]');
+    slider(time, (v) => tell((c) => c.shutter(TIMES[v])), (v) => say.time(TIMES[v]));
+    films.forEach((f) => f.addEventListener('change', () => tell((c) => c.film(f.value as Film))));
+    release.addEventListener('click', () => tell((c) => c.release()));
+    one('[data-back]').addEventListener('click', () => tell((c) => c.reset()));
+    const choose = () => {
+      history.replaceState(history.state, '', `#${chosen()}`);
+      tell((c) => c.go(chosen()));
+    };
+    strip.forEach((s) => s.addEventListener('change', choose));
+    window.addEventListener('hashchange', () => {
+      const s = strip.find((k) => k.value === location.hash.slice(1));
+      if (!s || s.checked) return;
+      s.checked = true;
+      choose();
+    }, { signal });
 
-  // ---- the roll
-  const roll = document.querySelector<HTMLElement>('[data-roll]')!, prints = one('[data-prints]', roll), form = one('[data-print]', roll), last = one('[data-last]'), count = one('[data-count]');
-  const held: { li: HTMLElement; url: string }[] = [], whole = new Intl.NumberFormat(lang);
-  const tally = () => {
-    count.textContent = whole.format(held.length);
-    last.hidden = roll.hidden = !held.length;
-    if (held.length) one<HTMLImageElement>('[data-last-print]').src = held[0].url;
-  };
-  const drop = (li: HTMLElement) => {
-    const i = held.findIndex((h) => h.li === li);
-    if (i < 0) return;
-    URL.revokeObjectURL(held[i].url);
-    held.splice(i, 1);
-    li.remove();
-    tally();
-  };
-  async function develop(p: Picture) {
-    const blob = await new Promise<Blob | null>((done) => p.canvas.toBlob(done, 'image/jpeg', 0.93));
-    if (!blob) return;
-    const li = form.cloneNode(true) as HTMLElement, url = URL.createObjectURL(blob), img = one<HTMLImageElement>('img', li);
-    const name = strip.find((s) => s.value === p.place)!.closest('label')!.querySelector('span')!.textContent!, film = films.find((f) => f.value === p.film)!.closest('label')!.querySelector('span')!.textContent!;
-    const set = [say.mm(p.mm), say.stop(STOPS[near(STOPS, p.stop)]), say.time(p.seconds), say.hour(p.hour)].join('  '), upright = p.canvas.height > p.canvas.width;
-    Object.assign(img, { src: url, width: p.canvas.width, height: p.canvas.height, alt: `${name}, ${film}` });
-    one('figcaption b', li).textContent = name;
-    one('figcaption span', li).textContent = set;
-    li.removeAttribute('data-print');
-    li.classList.toggle('is-upright', upright);
-    li.hidden = false;
-    one('[data-drop]', li).addEventListener('click', () => drop(li));
-    one('[data-save]', li).addEventListener('click', async () => {
-      // A print for keeping: white border, name and settings below the picture.
-      const { width: w, height: h } = p.canvas, b = Math.round(Math.max(w, h) * 0.036), foot = Math.round(b * 2.5), out = Object.assign(document.createElement('canvas'), { width: w + 2 * b, height: h + b + foot }), pen = out.getContext('2d')!;
-      await Promise.all([document.fonts.load('800 30px Anybody'), document.fonts.load('500 20px "Martian Mono"')]);
-      pen.fillStyle = '#fbfbf9';
-      pen.fillRect(0, 0, out.width, out.height);
-      pen.drawImage(p.canvas, b, b);
-      pen.fillStyle = '#171819';
-      pen.textBaseline = 'middle';
-      const faces = getComputedStyle(document.documentElement), y = h + b + foot / 2;
-      pen.font = `800 ${Math.round(b * 0.62)}px ${faces.getPropertyValue('--font-display')}`;
-      pen.fillText(name, b, y);
-      const long = pen.measureText(name).width;
-      pen.font = `500 ${Math.round(b * 0.36)}px ${faces.getPropertyValue('--font-mono')}`;
-      pen.textAlign = 'right';
-      pen.fillText(set, b + w, upright ? y - b * 0.32 : y, w - long - b);
-      const sheet = await new Promise<Blob | null>((done) => out.toBlob(done, 'image/jpeg', 0.94));
-      if (!sheet) return;
-      const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(sheet), download: `viewfinder-${p.place}-${say.hour(p.hour).replace(/\D/g, '')}.jpg` });
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(link.href), 4000);
-    });
-    prints.prepend(li);
-    held.unshift({ li, url });
-    if (held.length > 24) drop(held[24].li);
-    tally();
-  }
+    // ---- the roll
+    const roll = document.querySelector<HTMLElement>('[data-roll]')!, prints = one('[data-prints]', roll), form = one('[data-print]', roll), last = one('[data-last]'), count = one('[data-count]');
+    const held: { li: HTMLElement; url: string }[] = [], whole = new Intl.NumberFormat(lang);
+    const tally = () => {
+      count.textContent = whole.format(held.length);
+      last.hidden = roll.hidden = !held.length;
+      if (held.length) one<HTMLImageElement>('[data-last-print]').src = held[0].url;
+    };
+    const drop = (li: HTMLElement) => {
+      const i = held.findIndex((h) => h.li === li);
+      if (i < 0) return;
+      URL.revokeObjectURL(held[i].url);
+      held.splice(i, 1);
+      li.remove();
+      tally();
+    };
+    async function develop(p: Picture) {
+      const blob = await new Promise<Blob | null>((done) => p.canvas.toBlob(done, 'image/jpeg', 0.93));
+      if (!blob) return;
+      const li = form.cloneNode(true) as HTMLElement, url = URL.createObjectURL(blob), img = one<HTMLImageElement>('img', li);
+      const name = strip.find((s) => s.value === p.place)!.closest('label')!.querySelector('span')!.textContent!, film = films.find((f) => f.value === p.film)!.closest('label')!.querySelector('span')!.textContent!;
+      const set = [say.mm(p.mm), say.stop(STOPS[near(STOPS, p.stop)]), say.time(p.seconds), say.hour(p.hour)].join('  '), upright = p.canvas.height > p.canvas.width;
+      Object.assign(img, { src: url, width: p.canvas.width, height: p.canvas.height, alt: `${name}, ${film}` });
+      one('figcaption b', li).textContent = name;
+      one('figcaption span', li).textContent = set;
+      li.removeAttribute('data-print');
+      li.classList.toggle('is-upright', upright);
+      li.hidden = false;
+      one('[data-drop]', li).addEventListener('click', () => drop(li));
+      one('[data-save]', li).addEventListener('click', async () => {
+        // A print for keeping: white border, name and settings below the picture.
+        const { width: w, height: h } = p.canvas, b = Math.round(Math.max(w, h) * 0.036), foot = Math.round(b * 2.5), out = Object.assign(document.createElement('canvas'), { width: w + 2 * b, height: h + b + foot }), pen = out.getContext('2d')!;
+        await Promise.all([document.fonts.load('800 30px Anybody'), document.fonts.load('500 20px "Martian Mono"')]);
+        pen.fillStyle = '#fbfbf9';
+        pen.fillRect(0, 0, out.width, out.height);
+        pen.drawImage(p.canvas, b, b);
+        pen.fillStyle = '#171819';
+        pen.textBaseline = 'middle';
+        const faces = getComputedStyle(document.documentElement), y = h + b + foot / 2;
+        pen.font = `800 ${Math.round(b * 0.62)}px ${faces.getPropertyValue('--font-display')}`;
+        pen.fillText(name, b, y);
+        const long = pen.measureText(name).width;
+        pen.font = `500 ${Math.round(b * 0.36)}px ${faces.getPropertyValue('--font-mono')}`;
+        pen.textAlign = 'right';
+        pen.fillText(set, b + w, upright ? y - b * 0.32 : y, w - long - b);
+        const sheet = await new Promise<Blob | null>((done) => out.toBlob(done, 'image/jpeg', 0.94));
+        if (!sheet) return;
+        const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(sheet), download: `viewfinder-${p.place}-${say.hour(p.hour).replace(/\D/g, '')}.jpg` });
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 4000);
+      });
+      prints.prepend(li);
+      held.unshift({ li, url });
+      if (held.length > 24) drop(held[24].li);
+      tally();
+    }
+  }, { where: '[data-stage="scenes"]' });
 </script>
 
 <style is:global>

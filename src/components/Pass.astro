@@ -56,9 +56,11 @@ const strap = 'QINGZE LUO';
 </aside>
 
 <script>
-  const hang = document.querySelector<HTMLElement>('[data-pass]');
-  const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (hang && !calm) {
+  import { onPage } from '../lib/page';
+
+  onPage(() => {
+    const hang = document.querySelector<HTMLElement>('[data-pass]')!;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     let angle = 0, speed = 0, target = 0, held = false, request = 0, last = 0, startX = 0;
     const step = (now: number) => {
       const dt = Math.min((now - last) / 1000 || 0.016, 0.04);
@@ -94,13 +96,18 @@ const strap = 'QINGZE LUO';
     card.addEventListener('pointercancel', drop);
     card.addEventListener('dragstart', (e) => e.preventDefault());
     // It arrives with a nudge, once.
-    new IntersectionObserver(([entry], seen) => {
+    const seen = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting) return;
       seen.disconnect();
       speed = 34;
       run();
-    }, { threshold: 0.35 }).observe(card);
-  }
+    }, { threshold: 0.35 });
+    seen.observe(card);
+    return () => {
+      seen.disconnect();
+      cancelAnimationFrame(request);
+    };
+  }, { where: '[data-pass]' });
 </script>
 
 <style>

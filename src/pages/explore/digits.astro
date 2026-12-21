@@ -84,6 +84,7 @@ const stairs = PLAN.map(({ step }, i) => `M${i + 0.12} 12V${(11 - step * 0.98).t
 </BaseLayout>
 
 <script>
+  import { onPage } from '../../lib/page';
   import { launch, slider } from '../../explore/kit/player';
   import { FIRST } from '../../explore/digits/near';
   import { Pad, onPaper } from '../../explore/digits/pad';
@@ -92,73 +93,76 @@ const stairs = PLAN.map(({ step }, i) => `M${i + 0.12} 12V${(11 - step * 0.98).t
   import type { Desk, Step } from '../../explore/digits/live';
   import { random } from '../../scene/math';
 
-  const host = document.querySelector<HTMLElement>('[data-view]')!, stage = host.closest<HTMLElement>('.stage')!, canvas = host.querySelector('canvas')!;
-  const one = <T extends Element = HTMLElement>(q: string) => document.querySelector<T>(q)!, all = <T extends Element = HTMLElement>(q: string) => [...document.querySelectorAll<T>(q)];
-  const count = new Intl.NumberFormat(document.documentElement.lang || 'en');
-  const put = (el: Element, text: string) => {
-    if (el.textContent !== text) el.textContent = text;
-  };
-  const seek = one<HTMLInputElement>('[data-seek]'), run = one('[data-run]'), out = one('[data-pass-out]'), play = one('[data-play]'), passes = Number(seek.max);
+  // On every visit to the page (src/lib/page.ts); the live view lets go of itself when it is left.
+  onPage(() => {
+    const host = document.querySelector<HTMLElement>('[data-view]')!, stage = host.closest<HTMLElement>('.stage')!, canvas = host.querySelector('canvas')!;
+    const one = <T extends Element = HTMLElement>(q: string) => document.querySelector<T>(q)!, all = <T extends Element = HTMLElement>(q: string) => [...document.querySelectorAll<T>(q)];
+    const count = new Intl.NumberFormat(document.documentElement.lang || 'en');
+    const put = (el: Element, text: string) => {
+      if (el.textContent !== text) el.textContent = text;
+    };
+    const seek = one<HTMLInputElement>('[data-seek]'), run = one('[data-run]'), out = one('[data-pass-out]'), play = one('[data-play]'), passes = Number(seek.max);
 
-  const tell = {
-    step(s: Step) {
-      all('[data-say]').forEach((el) => (el.hidden = el.dataset.say !== s));
-      stage.classList.toggle('is-told', s === 'done');
-      one('[data-hint]').hidden = s !== 'empty';
-    },
-    clock(pass: number, playing: boolean) {
-      run.style.setProperty('--p', (pass / passes).toFixed(4));
-      const n = String(Math.floor(pass));
-      if (document.activeElement !== seek || playing) seek.value = n;
-      put(out, `${n} / ${passes}`);
-      seek.setAttribute('aria-valuetext', `${n} / ${passes}`);
-      play.setAttribute('aria-pressed', String(playing));
-    },
-    votes(votes: number[], best: number, k: number) {
-      all('[data-vote]').forEach((li, v) => {
-        li.style.setProperty('--v', (votes[v] / k).toFixed(3));
-        li.classList.toggle('is-best', v === best);
-        put(li.lastElementChild!, count.format(votes[v]));
-      });
-      if (best < 0) return;
-      put(one('[data-figure]'), String(best));
-      put(one('[data-best]'), String(best));
-      put(one('[data-most]'), count.format(votes[best]));
-      put(one('[data-of]'), count.format(k));
-    },
-  };
-  const load = () => import('../../explore/digits/live');
-  // Without WebGL the pins stay away, but the arithmetic works.
-  const plain = async () => {
-    stage.classList.add('has-script', 'is-plain');
-    return (await load()).plain(tell);
-  };
-  const wake = launch<Desk>(host, async () => {
-    try {
-      return await (await load()).mount(host, canvas, tell);
-    } catch (e) {
-      console.warn('The live view could not start.', e);
-      return plain();
-    }
-  });
-  let without: Promise<Desk> | null = null;
-  const desk = async () => (await wake()) ?? (without ??= plain());
-  if (!stage.classList.contains('has-script')) void desk();
+    const tell = {
+      step(s: Step) {
+        all('[data-say]').forEach((el) => (el.hidden = el.dataset.say !== s));
+        stage.classList.toggle('is-told', s === 'done');
+        one('[data-hint]').hidden = s !== 'empty';
+      },
+      clock(pass: number, playing: boolean) {
+        run.style.setProperty('--p', (pass / passes).toFixed(4));
+        const n = String(Math.floor(pass));
+        if (document.activeElement !== seek || playing) seek.value = n;
+        put(out, `${n} / ${passes}`);
+        seek.setAttribute('aria-valuetext', `${n} / ${passes}`);
+        play.setAttribute('aria-pressed', String(playing));
+      },
+      votes(votes: number[], best: number, k: number) {
+        all('[data-vote]').forEach((li, v) => {
+          li.style.setProperty('--v', (votes[v] / k).toFixed(3));
+          li.classList.toggle('is-best', v === best);
+          put(li.lastElementChild!, count.format(votes[v]));
+        });
+        if (best < 0) return;
+        put(one('[data-figure]'), String(best));
+        put(one('[data-best]'), String(best));
+        put(one('[data-most]'), count.format(votes[best]));
+        put(one('[data-of]'), count.format(k));
+      },
+    };
+    const load = () => import('../../explore/digits/live');
+    // Without WebGL the pins stay away, but the arithmetic works.
+    const plain = async () => {
+      stage.classList.add('has-script', 'is-plain');
+      return (await load()).plain(tell);
+    };
+    const wake = launch<Desk>(host, async () => {
+      try {
+        return await (await load()).mount(host, canvas, tell);
+      } catch (e) {
+        console.warn('The live view could not start.', e);
+        return plain();
+      }
+    });
+    let without: Promise<Desk> | null = null;
+    const desk = async () => (await wake()) ?? (without ??= plain());
+    if (!stage.classList.contains('has-script')) void desk();
 
-  one('[data-sample]').remove();
-  const pad = new Pad(one<HTMLCanvasElement>('[data-pad]'), (strokes, down) => {
-    const copy = strokes.map((s) => [...s]);
-    stage.classList.add('is-own');
-    void desk().then((d) => d.draw(copy, down));
-  });
-  pad.strokes = onPaper(write(FIRST.digit, random(FIRST.seed)));
-  pad.draw();
-  one('[data-clear]').addEventListener('click', () => pad.clear());
-  const chance = random(Date.now());
-  all('[data-write]').forEach((b) => b.addEventListener('click', () => pad.write(onPaper(write(Number(b.dataset.write), chance, 0.4)), calm() ? 0 : 0.7)));
-  seek.addEventListener('input', () => void desk().then((d) => d.seek(seek.valueAsNumber)));
-  play.addEventListener('click', () => void desk().then((d) => d.play(play.getAttribute('aria-pressed') !== 'true')));
-  slider(one<HTMLInputElement>('[data-k]'), (k) => void desk().then((d) => d.nearest(k)), (k) => count.format(k));
+    one('[data-sample]').remove();
+    const pad = new Pad(one<HTMLCanvasElement>('[data-pad]'), (strokes, down) => {
+      const copy = strokes.map((s) => [...s]);
+      stage.classList.add('is-own');
+      void desk().then((d) => d.draw(copy, down));
+    });
+    pad.strokes = onPaper(write(FIRST.digit, random(FIRST.seed)));
+    pad.draw();
+    one('[data-clear]').addEventListener('click', () => pad.clear());
+    const chance = random(Date.now());
+    all('[data-write]').forEach((b) => b.addEventListener('click', () => pad.write(onPaper(write(Number(b.dataset.write), chance, 0.4)), calm() ? 0 : 0.7)));
+    seek.addEventListener('input', () => void desk().then((d) => d.seek(seek.valueAsNumber)));
+    play.addEventListener('click', () => void desk().then((d) => d.play(play.getAttribute('aria-pressed') !== 'true')));
+    slider(one<HTMLInputElement>('[data-k]'), (k) => void desk().then((d) => d.nearest(k)), (k) => count.format(k));
+  }, { where: '[data-stage="digits"]' });
 </script>
 
 <style is:global>

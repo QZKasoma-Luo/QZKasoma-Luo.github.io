@@ -3,7 +3,8 @@
 import { TAU, add, cross, lerp3, normalize, scale, sub } from '../../../scene/math';
 import type { Vec3 } from '../../../scene/math';
 import { M, Pen } from '../../kit/pen';
-import { HEAD, LINES, TAIL, V, at, back, middle, normal, noseCorner, off, patch, sunk, tailCorner } from './body';
+import { HEAD, LAMP_CUT, LINES, TAIL, V, at, back, middle, normal, noseCorner, off, patch, sunk, tailCorner } from './body';
+import type { Kit } from './body';
 import { BASE, hull } from './form';
 import { CAR } from './matter';
 import { Shell, even, lay, loop, onward, upto, views, wrap } from './skin';
@@ -53,14 +54,22 @@ export function tube(s: Shell, line: Vec3[], r: number | ((t: number) => number)
 }
 
 // ---- windows ------------------------------------------------------------------------
-export function windows(s: Shell, g: Shell) {
+/** Where the doors part above the belt: the line between the black pillars of the two doors. */
+export const parting = (y: number) => 1.6555 + 0.235 * (y - 1);
+
+export function windows(k: Kit) {
+  const s = k.body, g = k.glass;
   const glass = { color: 0x10181c, mat: M.glass, gap: 0, round: 0, hem: 0, size: 0.08, bend: 0.11 }, black = { color: BLACK, mat: CAR.gloss, gap: 0.002, round: 0.002, hem: 0.004, size: 0.07 };
   const under = views(sunk(0.005));
   const roofFront = at(L.screenHead, -1), roofBack = at(L.rearHead, -1), lidFront = at(L.rearFoot, -1);
   const down = (line: Vec3[], chart: Chart) => line.map((p) => chart.from(chart.to(p)));
+  /** A point on the parting line, `d` behind it. */
+  const part = (y: number, d = 0) => side.from([parting(y) + d, y]);
 
-  // Side windows: one sheet behind black pillars
-  g.panel(sunk(0.005), under.side, down(loop(L.pane, L.paneTip, back(L.paneFoot)), under.side), glass);
+  // Side windows: one pane in each door, behind black pillars. They part between the pillars.
+  const top = part(1.333), foot = part(1.012);
+  k.doorPane.panel(sunk(0.005), under.side, down(loop(upto(L.pane, top), back(upto(L.paneFoot, foot))), under.side), glass);
+  k.backPane.panel(sunk(0.005), under.side, down(loop(onward(L.pane, top), L.paneTip, back(onward(L.paneFoot, foot))), under.side), glass);
   // Both screens, with their black printed border
   const screens: [Vec3[], (p: Point) => number][] = [
     [loop(L.screenFoot, upto(L.gutter, roofFront), back(L.screenHead), middle(at(L.screenHead), at(L.screenFoot), above)), ([x]) => (x > 1.05 ? 0.06 : 0.034)],
@@ -74,21 +83,33 @@ export function windows(s: Shell, g: Shell) {
     const deep = views(sunk(0.009)).above, inner = even(edge.map((p) => deep.from(p)), 0.02), a = inner[0], b = inner[inner.length - 1];
     s.panel(sunk(0.009), deep, loop([[first[0], first[1], 0]], rim, [[last[0], last[1], 0]], [deep.from([b[0], 0])], back(inner), [deep.from([a[0], 0])]).map((p) => (Math.abs(p[2]) < 1e-5 ? deep.from([p[0], 0]) : p)), { ...black, gap: 0, round: 0, hem: 0 });
   }
-  // Pillars, divider and the black corner that carries the mirror
-  const post = (a: Point[], b: Point[]) => s.panel(hull, side, loop(lay(side, a), back(lay(side, b))), black);
-  post([[1.55, 1.006], [1.647, 1.327]], [[1.653, 1.011], [1.732, 1.3335]]);
-  post([[1.658, 1.011], [1.737, 1.334]], [[1.757, 1.016], [1.817, 1.337]]);
-  post([[2.312, 1.056], [2.345, 1.29]], [[2.337, 1.0595], [2.367, 1.284]]);
-  s.panel(hull, side, loop(lay(side, [[0.622, 0.9585], [0.7, 1], [0.815, 1.062]]), lay(side, [[0.815, 1.062], [0.8, 0.972]]), lay(side, [[0.8, 0.972], [0.7, 0.9645], [0.622, 0.9585]])), black);
+  // Pillars, divider and the black corner that carries the mirror: all of them on the doors
+  const post = (d: Shell, a: Point[], b: Point[]) => d.panel(hull, side, loop(lay(side, a), back(lay(side, b))), black);
+  post(k.door, [[1.55, 1.006], [1.647, 1.327]], [[1.653, 1.011], [1.732, 1.3335]]);
+  post(k.back, [[1.658, 1.011], [1.737, 1.334]], [[1.757, 1.016], [1.817, 1.337]]);
+  post(k.back, [[2.312, 1.056], [2.345, 1.29]], [[2.337, 1.0595], [2.367, 1.284]]);
+  k.door.panel(hull, side, loop(lay(side, [[0.622, 0.9585], [0.7, 1], [0.815, 1.062]]), lay(side, [[0.815, 1.062], [0.8, 0.972]]), lay(side, [[0.8, 0.972], [0.7, 0.9645], [0.622, 0.9585]])), black);
 
-  // Frame: a black joint, the bright strip, rubber
-  const [A, B] = pair([...L.frame, ...L.frameTip.slice(1)], [...L.pane, ...L.paneTip.slice(1)]);
-  bead(s, A, B, 0.02, 0.16, 0, 0x050607, CAR.dark, -0.004);
-  bead(s, A, B, 0.16, 0.62, 0.0022, BRIGHT, CAR.trim);
-  bead(s, A, B, 0.62, 1.04, 0.0005, RUBBER, M.rubber, -0.001);
-  const [C, D] = pair(L.belt, L.paneFoot);
-  bead(s, C, D, 0.1, 0.6, 0.003, BRIGHT, CAR.trim);
-  bead(s, C, D, 0.6, 1.05, 0.002, RUBBER, M.rubber, -0.001);
+  // Frame: a black joint, the bright strip, rubber. Each door has its own, ending at the parting.
+  const frames: [Shell, Vec3[], Vec3[]][] = [
+    [k.door, upto(L.frame, part(1.362, -0.002)), upto(L.pane, part(1.333, -0.002))],
+    [k.back, [...onward(L.frame, part(1.362, 0.002)), ...L.frameTip.slice(1)], [...onward(L.pane, part(1.333, 0.002)), ...L.paneTip.slice(1)]],
+  ];
+  for (const [d, outer, inner] of frames) {
+    const [A, B] = pair(outer, inner);
+    bead(d, A, B, 0.02, 0.16, 0, 0x050607, CAR.dark, -0.004);
+    bead(d, A, B, 0.16, 0.62, 0.0022, BRIGHT, CAR.trim);
+    bead(d, A, B, 0.62, 1.04, 0.0005, RUBBER, M.rubber, -0.001);
+  }
+  const belts: [Shell, Vec3[], Vec3[]][] = [
+    [k.door, upto(L.belt, side.from([1.655, 0.996])), upto(L.paneFoot, part(1.012, -0.002))],
+    [k.back, onward(L.belt, side.from([1.659, 0.996])), onward(L.paneFoot, part(1.012, 0.002))],
+  ];
+  for (const [d, outer, inner] of belts) {
+    const [C, D] = pair(outer, inner);
+    bead(d, C, D, 0.1, 0.6, 0.003, BRIGHT, CAR.trim);
+    bead(d, C, D, 0.6, 1.05, 0.002, RUBBER, M.rubber, -0.001);
+  }
   // Gutter along the roof
   s.strip(L.gutter.map((p) => off([p[0], p[1], p[2] - 0.004], -0.0015)), L.gutter.map((p) => off([p[0], p[1], p[2] + 0.004], -0.0015)), normal, BLACK, M.rubber);
 
@@ -104,7 +125,8 @@ export function windows(s: Shell, g: Shell) {
 }
 
 // ---- lamps --------------------------------------------------------------------------
-export function lamps(s: Shell, g: Shell) {
+export function lamps(k: Kit) {
+  const s = k.body, g = k.glass;
   const lens = { gap: 0.001, round: 0.005, hem: 0, size: 0.035, mat: M.glass };
   const deep = (d: number) => views(sunk(d));
   // Head lamp: black bucket, a lit ring that is open at the top, two projectors
@@ -123,23 +145,32 @@ export function lamps(s: Shell, g: Shell) {
   }
 
   // Tail lamp: two rings open at the top under a dark red lens; light lines run to the tip.
-  const corner = tailCorner(hull), pit = tailCorner(sunk(0.04)), drop = loop(TAIL.top, TAIL.foot);
-  well(s, drop, 0.04, 0x19090a, CAR.gloss);
-  s.panel(sunk(0.04), pit, drop.map((p) => pit.from(pit.to(p))), { color: 0x1d0a0b, mat: CAR.gloss, gap: 0, round: 0, hem: 0, size: 0.05 });
-  g.panel(hull, corner, drop, { ...lens, color: 0x9c0a10 });
+  // The lid's edge cuts across it: the inner ring, its part of the lens and of the housing open with the lid.
+  const corner = tailCorner(hull), pit = tailCorner(sunk(0.04)), cut = upto(onward(L.lidSide, LAMP_CUT.top), LAMP_CUT.foot);
+  const halves: [Shell, Shell, Vec3[]][] = [
+    [s, g, loop(upto(TAIL.top, LAMP_CUT.top), cut, onward(TAIL.foot, LAMP_CUT.foot))],
+    [k.lid, k.lens, loop(onward(TAIL.top, LAMP_CUT.top), upto(TAIL.foot, LAMP_CUT.foot), back(cut))],
+  ];
+  for (const [d, glass, drop] of halves) {
+    well(d, drop, 0.04, 0x19090a, CAR.gloss);
+    d.panel(sunk(0.04), pit, drop.map((p) => pit.from(pit.to(p))), { color: 0x1d0a0b, mat: CAR.gloss, gap: 0, round: 0, hem: 0, size: 0.05 });
+    glass.panel(hull, corner, drop, { ...lens, color: 0x9c0a10 });
+  }
   const in1 = deep(0.013).rear, in2 = deep(0.03).rear;
   for (const [z, y, r] of [[0.511, 0.921, 0.0475], [0.676, 0.919, 0.052]]) {
     const arc = (chart: Chart, q: number, open: number) => Array.from({ length: 33 }, (_, i) => { const a = Math.PI / 2 + open + ((TAU - 2 * open) * i) / 32; return chart.from([z + Math.cos(a) * q, y + Math.sin(a) * q]); });
-    tube(s, arc(in1, r, 0.55), 0.0056, 0xff2a1c, CAR.tail);
+    const d = z < 0.6 ? k.lid : s;
+    tube(d, arc(in1, r, 0.55), 0.0056, 0xff2a1c, CAR.tail);
     const a = arc(in1, r * 0.8, 0), b = arc(in2, r * 0.62, 0);
-    s.sheet([a, b], 0x2a2d31, M.chrome);
+    d.sheet([a, b], 0x2a2d31, M.chrome);
   }
   for (const [y, from] of [[0.94, 3.22], [0.922, 3.25], [0.904, 3.29]] as const) tube(s, lay(deep(0.016).side, [[3.34, y - 0.004], [(3.34 + from) / 2, y], [from, y + 0.004]], 0.012), 0.0024, 0xd8241a, CAR.tail, 6);
   s.line(upto(onward(L.lidSide, rear.from([0.6108, 0.9752])), rear.from([0.5693, 0.8502])).map((p) => off(p, 0.001)), 0.7);
 }
 
 // ---- face and tail --------------------------------------------------------------------
-export function face(s: Shell, d: Pen) {
+export function face(k: Kit) {
+  const s = k.body, d = k.fill, lid = new Pen();
   const nose = noseCorner(hull);
   // The bright wing: from the middle up the side of the grille, then out under the lamp
   const tip = at(L.wingIn), lampLow = at(L.wingOut), foot = upto(onward(HEAD.foot, tip), lampLow);
@@ -172,17 +203,30 @@ export function face(s: Shell, d: Pen) {
   tube(s, lay(bay, [[0, 0.3], [0.3, 0.302], [0.52, 0.308], [0.62, 0.312]], 0.03), 0.0055, 0x1b1e22, CAR.gloss, 8);
   tube(s, lay(views(sunk(0.012)).front, [[0.545, 0.352], [0.575, 0.322], [0.605, 0.303], [0.65, 0.2935], [0.74, 0.291], [0.815, 0.29]], 0.012), (t) => 0.0035 + 0.0035 * Math.sin(Math.PI * Math.min(1, t * 1.4)), BRIGHT, CAR.trim, 8);
 
-  // Badge: a plain disc in a bright ring, on no maker's mark
-  const badge = (x: number, y: number, way: number, r: number, tilt: number) => d.at(x, y, 0, { ry: way * (Math.PI / 2), rx: 0 }, () => {
+  // Badge: a dark disc in a bright ring with three stars on it, one large between two small: no maker's
+  // mark, and not a cluster of six either, which is another maker's. The one at the back is on the lid.
+  const star = (x: number, y: number, size: number): Point[] =>
+    Array.from({ length: 4 }, (_, k) => {
+      // From one point of the star to the next, on a curve drawn in towards the middle.
+      const a = (TAU * k) / 4 + Math.PI / 2, b = a + TAU / 4, tip = [Math.cos(a) * size, Math.sin(a) * size], next = [Math.cos(b) * size, Math.sin(b) * size], pull = 0.14;
+      return Array.from({ length: 6 }, (_, i): Point => {
+        const t = i / 6, u = 1 - t, mid = [(tip[0] + next[0]) * pull, (tip[1] + next[1]) * pull];
+        return [x + u * u * tip[0] + 2 * u * t * mid[0] + t * t * next[0], y + u * u * tip[1] + 2 * u * t * mid[1] + t * t * next[1]];
+      });
+    }).flat();
+  const badge = (d: Pen, x: number, y: number, way: number, r: number, tilt: number) => d.at(x, y, 0, { ry: way * (Math.PI / 2), rx: 0 }, () => {
     d.at(0, 0, 0, { rx: tilt }, () => {
       d.at(0, 0, 0, { rx: Math.PI / 2 }, () => d.turn([[0, 0.006], [r * 0.82, 0.006]], 0x16191d, { mat: CAR.gloss, n: 48, edge: false }));
       d.pipe(Array.from({ length: 48 }, (_, i): Vec3 => { const a = (TAU * i) / 48; return [Math.cos(a) * r, Math.sin(a) * r * 0.82, 0.004]; }), 0.0062, BRIGHT, { mat: M.chrome, closed: true, n: 8 });
+      // The car is drawn as two mirrored halves: the large star stands on the middle, the small one comes twice.
+      for (const [sx, sy, size] of [[0, -0.06, 0.52], [0.47, 0.3, 0.19]]) d.cut(star(sx * r, sy * r, size * r), [], 0.0055, 0.0088, BRIGHT, { mat: CAR.alloy, bevel: 0.0009, edge: false });
     });
   });
   const b0 = grid.from([0, 0.597]);
-  badge(b0[0] - 0.012, 0.597, -1, 0.066, 0.06);
+  badge(d, b0[0] - 0.012, 0.597, -1, 0.066, 0.06);
   const b1 = rear.from([0, 0.918]);
-  badge(b1[0] + 0.004, 0.918, 1, 0.054, 0.03);
+  badge(lid, b1[0] + 0.004, 0.918, 1, 0.054, 0.03);
+  k.lid.take(lid.finish());
 
   // Tail: reflectors, a thin bright line, the plate, the black apron and two pipes
   const red = views(sunk(-0.0012)).rear;
@@ -198,7 +242,8 @@ export function face(s: Shell, d: Pen) {
 }
 
 // ---- below and beside -------------------------------------------------------------------
-export function rest(s: Shell, d: Pen) {
+export function rest(k: Kit) {
+  const s = k.body, d = k.fill;
   // Black sill
   const sill = loop(lay(side, [[0.3691, 0.2786], [0.562, 0.284], [1.57, 0.296], [2.225, 0.304], [2.3437, 0.2982]]), lay(side, [[2.3437, 0.2982], [2.352, 0.232]]), lay(side, [[2.352, 0.232], [1.5, 0.218], [0.386, 0.204]]), lay(side, [[0.386, 0.204], [0.3691, 0.2786]]));
   s.panel(sunk(0.006), views(sunk(0.006)).side, sill.map((p) => views(sunk(0.006)).side.from([p[0], p[1]])), { color: RUBBER, mat: M.rubber, gap: 0.001, round: 0.004, hem: 0.01, size: 0.09 });
@@ -211,7 +256,8 @@ export function rest(s: Shell, d: Pen) {
   d.quad([-0.72, 0.2, 0], [3.5, 0.24, 0], [3.5, 0.24, 0.5], [-0.72, 0.2, 0.5], 0x0a0b0c, CAR.dark);
   d.quad([0.36, 0.21, 0.45], [2.36, 0.22, 0.45], [2.36, 0.235, 0.86], [0.36, 0.21, 0.86], 0x0a0b0c, CAR.dark);
 
-  // Mirror: a shell in the car's colour, swept back, on a black foot
+  // Mirror: a shell in the car's colour, swept back, on a black foot. It stands on the front door.
+  const m = k.door;
   const shell = (k: number, t0: number, t1: number, n: number) => Array.from({ length: n + 1 }, (_, i) => {
     const t = t0 + ((t1 - t0) * i) / n, q = Math.sqrt(Math.max(1e-6, 1 - (1 - t) ** 2.3)) * k * (1 - 0.06 * t * t);
     return Array.from({ length: 36 }, (_, j): Vec3 => {
@@ -220,15 +266,15 @@ export function rest(s: Shell, d: Pen) {
       return [0.846 + 0.185 * t + 0.34 * Math.max(0, Z + 0.06) ** 1.35 * 1.6 * (1 - 0.3 * t), 1.036 + Y + 0.06 * Z, 0.916 + Z];
     });
   });
-  s.sheet(shell(1, 0, 1, 14), 0xffffff, CAR.paint, true, true);
+  m.sheet(shell(1, 0, 1, 14), 0xffffff, CAR.paint, true, true);
   const rim = shell(1, 1, 1, 1)[0], inside = rim.map((p): Vec3 => [p[0] - 0.012, 1.036 + (p[1] - 1.036) * 0.9, 0.916 + (p[2] - 0.916) * 0.93]);
-  s.sheet([rim, inside], BLACK, CAR.gloss, true);
-  for (let j = 0; j < 36; j += 1) s.quad([[0.985, 1.036, 0.916], inside[j], inside[(j + 1) % 36], [0.985, 1.036, 0.916]], Array(4).fill(normalize([1, 0.02, -0.12] as Vec3)), 0x6a747c, M.chrome);
-  s.sheet(Array.from({ length: 5 }, (_, i) => { const t = i / 4, c: Vec3 = [0.872 + 0.05 * t, 0.937 + 0.052 * t, 0.806 + 0.082 * t]; return Array.from({ length: 16 }, (_, j): Vec3 => { const a = (TAU * j) / 16; return [c[0] + Math.cos(a) * (0.052 + 0.012 * t), c[1] + Math.sin(a) * 0.02, c[2] + Math.sin(a) * 0.016]; }); }), BLACK, CAR.gloss, true);
+  m.sheet([rim, inside], BLACK, CAR.gloss, true);
+  for (let j = 0; j < 36; j += 1) m.quad([[0.985, 1.036, 0.916], inside[j], inside[(j + 1) % 36], [0.985, 1.036, 0.916]], Array(4).fill(normalize([1, 0.02, -0.12] as Vec3)), 0x6a747c, M.chrome);
+  m.sheet(Array.from({ length: 5 }, (_, i) => { const t = i / 4, c: Vec3 = [0.872 + 0.05 * t, 0.937 + 0.052 * t, 0.806 + 0.082 * t]; return Array.from({ length: 16 }, (_, j): Vec3 => { const a = (TAU * j) / 16; return [c[0] + Math.cos(a) * (0.052 + 0.012 * t), c[1] + Math.sin(a) * 0.02, c[2] + Math.sin(a) * 0.016]; }); }), BLACK, CAR.gloss, true);
 
   // Door handles: slim grips over hollows in the doors
-  for (const [a, b] of [[[1.315, 0.8325], [1.56, 0.8505]], [[2.252, 0.866], [2.497, 0.8835]]] as [Point, Point][]) {
-    s.sheet(Array.from({ length: 19 }, (_, i) => {
+  for (const [h, a, b] of [[k.door, [1.315, 0.8325], [1.56, 0.8505]], [k.back, [2.252, 0.866], [2.497, 0.8835]]] as [Shell, Point, Point][]) {
+    h.sheet(Array.from({ length: 19 }, (_, i) => {
       const t = i / 18, x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t, p = side.from([x, y]), w = Math.sin(Math.PI * Math.min(1, Math.max(0, 0.04 + t * 0.92))) ** 0.55, lift = 0.026 * w;
       return Array.from({ length: 14 }, (_, j): Vec3 => { const q = (TAU * j) / 14; return [x, y + Math.sin(q) * 0.0135 * w, Math.max(p[2], flush(x, y)) + lift * 0.62 + Math.cos(q) * 0.0085 * w - 0.004]; });
     }), 0xffffff, CAR.paint, true, true);

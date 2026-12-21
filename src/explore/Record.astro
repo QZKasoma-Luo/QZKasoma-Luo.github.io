@@ -52,20 +52,22 @@ const entries = await record(), chosen = show.map((id) => entries.find((e) => e.
 </section>
 
 <script>
+  import { onPage } from '../lib/page';
   import { calm } from '../scene/support';
 
   // The cabins are shut until the reader gets to them.
-  const doors = [...document.querySelectorAll<HTMLElement>('[data-door]')];
-  if (doors.length && !calm()) {
+  onPage(() => {
+    if (calm()) return;
     const seen = new IntersectionObserver((all) => all.forEach(({ target, isIntersecting }) => {
       if (!isIntersecting) return;
       target.classList.remove('is-shut');
       seen.unobserve(target);
     }), { threshold: 0.45 });
-    for (const d of doors) {
+    for (const d of document.querySelectorAll<HTMLElement>('[data-door]')) {
       if (d.getBoundingClientRect().top < window.innerHeight) continue;
       d.classList.add('is-shut');
       seen.observe(d);
     }
-  }
+    return () => seen.disconnect();
+  }, { where: '[data-door]' });
 </script>

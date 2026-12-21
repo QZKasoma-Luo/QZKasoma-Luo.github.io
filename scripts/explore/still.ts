@@ -3,7 +3,7 @@ import type { Look, Looks } from '../../src/explore/kit/player';
 import { INK, Pen } from '../../src/explore/kit/pen';
 import { HEAD, QUAD_VS } from '../../src/explore/kit/shaders';
 import { OPEN, createStudio } from '../../src/explore/kit/studio';
-import type { Camera, Fade, Studio, View } from '../../src/explore/kit/studio';
+import type { Camera, Fade, Shot, Studio, View } from '../../src/explore/kit/studio';
 import { pose } from '../../src/scene/math';
 
 export interface Order {
@@ -167,14 +167,17 @@ const scenes: Record<string, () => Promise<Stand>> = {
     return {
       studio, looks: l.LOOKS, start: 8,
       shoot(state, time, night, view, fade) {
-        // `bare`: no ship, only the car on its table, for explore-dots.mjs. `close`: into a cabin, with the car out of the way
-        const { place = 'car', bare = false, close = false, ...rest } = state as { place?: (typeof l.PLACES)[number]; bare?: boolean; close?: boolean }, i = l.PLACES.indexOf(place) - 1;
+        // `bare`: no ship, only the car on its table, for explore-dots.mjs; 'car': not even the table, for the opening. `close`: into a cabin, with the car out of the way.
+        // `stand`: the camera elsewhere than the place puts it, to look at something closely.
+        // `sun`, `uniforms`: other light than the hangar's, for the opening.
+        const { place = 'car', bare = false, close = false, stand, sun, uniforms, ...rest } = state as { place?: (typeof l.PLACES)[number]; bare?: boolean | 'car'; close?: boolean; stand?: Partial<ReturnType<typeof l.stand>>; sun?: Partial<Shot['sun']>; uniforms?: Shot['uniforms'] }, i = l.PLACES.indexOf(place) - 1;
         if (!bare) for (const [name, prop] of Object.entries(p.PROPS)) if (!show.has(name as keyof typeof p.PROPS)) show.load(name as keyof typeof p.PROPS, prop.build());
-        const now = close ? { ...s.START, heading: 3.1, raised: 1, lit: s.parked(i).lit } : s.parked(i), at = close ? { ...l.berth(i), yaw: h.bearing(i) + Math.PI + 0.2, pitch: 0.05, dist: 9.5, k: 1, at: 11.4, off: 0.2, y: 2, side: 0 } : l.stand(place);
+        const now = close ? { ...s.START, heading: 3.1, raised: 1, lit: s.parked(i).lit } : s.parked(i), at = close ? { ...l.berth(i), yaw: h.bearing(i) + Math.PI + 0.2, pitch: 0.05, dist: 9.5, k: 1, at: 11.4, off: 0.2, y: 2, side: 0 } : { ...l.stand(place), ...stand };
         const shot = show.frame({ ...now, ...rest }, time, night, l.see(at, view), fade, true);
         if (!bare) return studio.render(shot, show.passes);
-        const P = show['parts'], car = [P.half, P.fill, P.one, P.solo, P.wheel, P.discs, P.drums];
-        return studio.render({ ...shot, mirror: false, items: [...shot.items.filter((i) => car.includes(i.part)), { part: table, at: pose(0, 0, 0) }] }, { over: show.passes.over });
+        const P = show['parts'], car = [P.half, P.fill, P.door, P.back, P.bonnet, P.lid, P.one, P.solo, P.wheel, P.discs, P.drums];
+        // For the opening the lamps light nothing round them: the opening draws that light itself.
+        return studio.render({ ...shot, mirror: false, sun: { ...shot.sun, ...sun }, uniforms: { ...shot.uniforms, ...uniforms }, glows: bare === 'car' ? undefined : shot.glows, items: [...shot.items.filter((i) => car.includes(i.part)), ...(bare === 'car' ? [] : [{ part: table, at: pose(0, 0, 0) }])] }, { over: show.passes.over });
       },
     };
   },
@@ -208,6 +211,14 @@ const scenes: Record<string, () => Promise<Stand>> = {
     return {
       studio, looks: m.LOOKS, start: 0,
       shoot: (_state, time, night, view, fade) => studio.render({ view, fade, time, night, items: [{ part, at: pose(0, 0, 0) }], sun: { dir: [-0.55, 0.8, 0.75], light: [0.84, 0.8, 0.74], at: [0, 0, 0], reach: 4.6, deep: 12, soft: 3 }, shadow: true, shift: 0 }),
+    };
+  },
+  // Not a page: the ship of the opening, for render-opening.mjs only
+  ship: async () => {
+    const m = await import('./ship'), studio = createStudio(canvas, m.CHUNK, true), part = studio.part(m.build());
+    return {
+      studio, looks: m.LOOKS, start: 0,
+      shoot: (_state, time, night, view, fade) => studio.render({ view, fade, time, night, items: [{ part, at: pose(0, 0, 0), ink: 0 }], sun: m.SUN, shadow: true, shift: 0, line: 0.25, ao: 1.3 }),
     };
   },
   scenes: async () => {

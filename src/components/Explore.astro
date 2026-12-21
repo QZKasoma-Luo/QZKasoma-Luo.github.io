@@ -43,24 +43,25 @@ const { w, h, x, y } = LOOKS.wide;
 </section>
 
 <script>
+  import { onPage } from '../lib/page';
   import { rows } from '../explore/hub/rows';
   import { accelerated, calm, saver } from '../scene/support';
 
-  const host = document.querySelector<HTMLElement>('#explore [data-view]'), strip = document.querySelector<HTMLElement>('#explore .live-list');
-  if (host && strip) {
+  // The live view lets go of itself when the page is left (src/explore/kit/player.ts).
+  onPage(() => {
+    const host = document.querySelector<HTMLElement>('#explore [data-view]')!, strip = document.querySelector<HTMLElement>('#explore .live-list');
+    if (!strip) return;
     const narrow = window.matchMedia('(max-width: 900px)'), list = rows(strip, narrow);
     // The dots start when the reader gets near, so they cost the first view nothing.
-    if (!calm() && !saver()) {
-      const near = new IntersectionObserver(([entry]) => {
-        if (!entry.isIntersecting) return;
-        near.disconnect();
-        if (!accelerated()) return;
-        void import('../explore/hub/live')
-          .then(({ mount }) => mount(host, host.querySelector<HTMLCanvasElement>('canvas')!, list.pages, { shown: list.mark, opened: list.open }, { night: true, later: true, roof: 4 }))
-          .then(list.ready, (e) => console.warn('The dots could not start.', e));
-      }, { rootMargin: '240px' });
-      near.observe(host);
-    }
+    const near = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      near.disconnect();
+      if (!accelerated()) return;
+      void import('../explore/hub/live')
+        .then(({ mount }) => mount(host, host.querySelector<HTMLCanvasElement>('canvas')!, list.pages, { shown: list.mark, opened: list.open }, { night: true, later: true, roof: 4 }))
+        .then(list.ready, (e) => console.warn('The dots could not start.', e));
+    }, { rootMargin: '240px' });
+    if (!calm() && !saver()) near.observe(host);
     // On a phone the prints are a strip. The one at its front decides what the dots show.
     let busy = 0;
     strip.addEventListener('scroll', () => {
@@ -71,7 +72,11 @@ const { w, h, x, y } = LOOKS.wide;
         if (id && id !== list.now) list.point(id, 90);
       });
     }, { passive: true });
-  }
+    return () => {
+      near.disconnect();
+      cancelAnimationFrame(busy);
+    };
+  }, { where: '#explore [data-view]' });
 </script>
 
 <style>

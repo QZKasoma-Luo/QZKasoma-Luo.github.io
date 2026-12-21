@@ -504,7 +504,7 @@ export function createRenderer(canvas: HTMLCanvasElement, model: Model, capture 
     get depth() { return targets!.depth; },
     dispose() {
       targets?.free();
-      gl.getExtension('WEBGL_lose_context')?.loseContext();
+      if (!gl.isContextLost()) gl.getExtension('WEBGL_lose_context')?.loseContext();
     },
   };
 }

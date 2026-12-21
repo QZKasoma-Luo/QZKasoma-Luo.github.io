@@ -3,10 +3,12 @@
 import { HEAD } from '../../kit/shaders';
 
 export const COAT_DECLARE = `
-// The paint as it is, and the one that replaces it; u_coat: from where on it has, and how bright that edge is
+// The paint as it is, and the one that replaces it; u_coat: from where on it has, and how bright that edge is;
+// u_ruler: how far along the car a point in the hall lies
 uniform vec3 u_paint,u_deep,u_paint2,u_deep2;
 uniform float u_metal,u_metal2,u_lamps,u_brake;
-uniform vec2 u_coat;`;
+uniform vec2 u_coat;
+uniform vec4 u_ruler;`;
 
 export const COAT = `
 void coat(inout Surf s,inout vec3 n,vec3 view){
@@ -15,7 +17,7 @@ void coat(inout Surf s,inout vec3 n,vec3 view){
     // From inside, the panels are trim.
     if(dot(v_n,view)<0.){s=Surf(vec3(.011),.9,0.,0.,vec3(0.),1.);return;}
     // Clear coat over a layer that glows when faced and sinks into the dark at the edges
-    float edge=v_o.x-u_coat.x+(h21(floor(v_o.yz*46.)+floor(v_o.x*46.)*3.)-.5)*.16*u_coat.y,new=step(0.,edge);
+    float edge=dot(u_ruler,vec4(v_w,1.))-u_coat.x+(h21(floor(v_o.yz*46.)+floor(v_o.x*46.)*3.)-.5)*.16*u_coat.y,new=step(0.,edge);
     s.tint=mix(mix(u_deep,u_paint,pow(nv,1.25)),mix(u_deep2,u_paint2,pow(nv,1.25)),new);s.metal=mix(u_metal,u_metal2,new);s.rough=.36;s.coat=1.;
     // In the dark hall a pale paint would turn grey, so it gets more of the light there is.
     s.tint*=1.+u_night*smoothstep(.45,.72,dot(s.tint,vec3(.3,.59,.11)));

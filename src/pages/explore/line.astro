@@ -94,86 +94,90 @@ const notes = [
 </BaseLayout>
 
 <script>
+  import { onPage } from '../../lib/page';
   import { launch } from '../../explore/kit/player';
   import { JOBS, plan } from '../../explore/line/plan';
   import type { Floor } from '../../explore/line/live';
 
-  const host = document.querySelector<HTMLElement>('[data-view]')!, canvas = host.querySelector('canvas')!;
-  const one = <T extends Element = HTMLElement>(q: string) => document.querySelector<T>(q)!, all = <T extends Element = HTMLElement>(q: string) => [...document.querySelectorAll<T>(q)];
-  const count = new Intl.NumberFormat(document.documentElement.lang || 'en');
-  const write = (el: Element, text: string) => {
-    if (el.textContent !== text) el.textContent = text;
-  };
-  const change = one<HTMLButtonElement>('[data-change]'), sheet = one('[data-plan]'), jobs = one('[data-jobs]'), boxes = all<HTMLInputElement>('[data-early]'), rows = JOBS.map((j) => one(`[data-job="${j.id}"]`));
-  const from = -JOBS.filter((j) => j.ahead).reduce((s, j) => s + j.mins, 0), long = plan(() => false).stop - from, at = (m: number) => (m - from) / long;
-  const early = () => boxes.filter((b) => b.checked).map((b) => b.value);
-
-  function draw() {
-    const p = plan((id) => early().includes(id));
-    p.bars.forEach((b, i) => {
-      rows[i].style.setProperty('--from', at(b.from).toFixed(4));
-      rows[i].style.setProperty('--to', at(b.to).toFixed(4));
-      rows[i].classList.toggle('is-early', b.to <= 0);
-    });
-    sheet.style.setProperty('--stop', at(p.stop).toFixed(4));
-    for (const el of all('[data-stop], [data-total]')) write(el, count.format(p.stop));
-  }
-  boxes.forEach((b) => b.addEventListener('change', draw));
-  // A browser may keep the ticks when the page is loaded again.
-  draw();
-
-  const wake = launch<Floor>(host, async () => {
-    const { mount } = await import('../../explore/line/live');
-    return mount(host, canvas, {
-      phase(p, kind, took) {
-        all('[data-say]').forEach((el) => (el.hidden = el.dataset.say !== p));
-        write(one('[data-now]'), 'AB'[kind]);
-        write(one('[data-took]'), count.format(took));
-        const busy = p !== 'run' && p !== 'done';
-        change.disabled = busy;
-        boxes.forEach((b) => (b.disabled = busy));
-        if (!busy) write(one('[data-next]'), 'BA'[kind]);
-      },
-      clock(minute, done) {
-        sheet.classList.toggle('is-on', minute !== null);
-        if (minute !== null) jobs.style.setProperty('--at', at(minute).toFixed(4));
-        rows.forEach((r, i) => r.style.setProperty('--done', done[i].toFixed(3)));
-      },
-      runs(list) {
-        const box = one('[data-runs]');
-        box.hidden = false;
-        box.querySelector('ol')!.replaceChildren(...list.map((m, i) => {
-          const li = document.createElement('li');
-          li.style.setProperty('--m', String(m / 40));
-          li.classList.toggle('is-last', i === list.length - 1);
-          li.textContent = count.format(m);
-          return li;
-        }));
-      },
-    });
-  });
-  change.addEventListener('click', () => void wake().then((f) => f?.change(early())));
-
-  const marks = all('[data-look]'), open = () => marks.findIndex((m) => m.getAttribute('aria-pressed') === 'true');
-  function look(id: string | null) {
-    marks.forEach((m) => m.setAttribute('aria-pressed', String(m.dataset.look === id)));
-    all('[data-note]').forEach((n) => (n.hidden = n.dataset.note !== (id ?? '')));
-    one('[data-keys]').hidden = !id;
-    host.closest('.stage')!.classList.toggle('is-close', !!id);
-    void wake().then((f) => f?.look(id));
-  }
-  marks.forEach((m) => m.addEventListener('click', () => look(m.getAttribute('aria-pressed') === 'true' ? null : m.dataset.look!)));
-  one('[data-on]').addEventListener('click', () => look(marks[(open() + 1) % marks.length].dataset.look!));
-  one('[data-whole]').addEventListener('click', () => {
-    const was = marks[open()];
-    look(null);
-    // The label may still be on its way back into the picture.
-    const back = (left: number) => {
-      was?.focus();
-      if (left && document.activeElement === document.body) requestAnimationFrame(() => back(left - 1));
+  // On every visit to the page (src/lib/page.ts); the live view lets go of itself when it is left.
+  onPage(() => {
+    const host = document.querySelector<HTMLElement>('[data-view]')!, canvas = host.querySelector('canvas')!;
+    const one = <T extends Element = HTMLElement>(q: string) => document.querySelector<T>(q)!, all = <T extends Element = HTMLElement>(q: string) => [...document.querySelectorAll<T>(q)];
+    const count = new Intl.NumberFormat(document.documentElement.lang || 'en');
+    const write = (el: Element, text: string) => {
+      if (el.textContent !== text) el.textContent = text;
     };
-    back(90);
-  });
+    const change = one<HTMLButtonElement>('[data-change]'), sheet = one('[data-plan]'), jobs = one('[data-jobs]'), boxes = all<HTMLInputElement>('[data-early]'), rows = JOBS.map((j) => one(`[data-job="${j.id}"]`));
+    const from = -JOBS.filter((j) => j.ahead).reduce((s, j) => s + j.mins, 0), long = plan(() => false).stop - from, at = (m: number) => (m - from) / long;
+    const early = () => boxes.filter((b) => b.checked).map((b) => b.value);
+
+    function draw() {
+      const p = plan((id) => early().includes(id));
+      p.bars.forEach((b, i) => {
+        rows[i].style.setProperty('--from', at(b.from).toFixed(4));
+        rows[i].style.setProperty('--to', at(b.to).toFixed(4));
+        rows[i].classList.toggle('is-early', b.to <= 0);
+      });
+      sheet.style.setProperty('--stop', at(p.stop).toFixed(4));
+      for (const el of all('[data-stop], [data-total]')) write(el, count.format(p.stop));
+    }
+    boxes.forEach((b) => b.addEventListener('change', draw));
+    // A browser may keep the ticks when the page is loaded again.
+    draw();
+
+    const wake = launch<Floor>(host, async () => {
+      const { mount } = await import('../../explore/line/live');
+      return mount(host, canvas, {
+        phase(p, kind, took) {
+          all('[data-say]').forEach((el) => (el.hidden = el.dataset.say !== p));
+          write(one('[data-now]'), 'AB'[kind]);
+          write(one('[data-took]'), count.format(took));
+          const busy = p !== 'run' && p !== 'done';
+          change.disabled = busy;
+          boxes.forEach((b) => (b.disabled = busy));
+          if (!busy) write(one('[data-next]'), 'BA'[kind]);
+        },
+        clock(minute, done) {
+          sheet.classList.toggle('is-on', minute !== null);
+          if (minute !== null) jobs.style.setProperty('--at', at(minute).toFixed(4));
+          rows.forEach((r, i) => r.style.setProperty('--done', done[i].toFixed(3)));
+        },
+        runs(list) {
+          const box = one('[data-runs]');
+          box.hidden = false;
+          box.querySelector('ol')!.replaceChildren(...list.map((m, i) => {
+            const li = document.createElement('li');
+            li.style.setProperty('--m', String(m / 40));
+            li.classList.toggle('is-last', i === list.length - 1);
+            li.textContent = count.format(m);
+            return li;
+          }));
+        },
+      });
+    });
+    change.addEventListener('click', () => void wake().then((f) => f?.change(early())));
+
+    const marks = all('[data-look]'), open = () => marks.findIndex((m) => m.getAttribute('aria-pressed') === 'true');
+    function look(id: string | null) {
+      marks.forEach((m) => m.setAttribute('aria-pressed', String(m.dataset.look === id)));
+      all('[data-note]').forEach((n) => (n.hidden = n.dataset.note !== (id ?? '')));
+      one('[data-keys]').hidden = !id;
+      host.closest('.stage')!.classList.toggle('is-close', !!id);
+      void wake().then((f) => f?.look(id));
+    }
+    marks.forEach((m) => m.addEventListener('click', () => look(m.getAttribute('aria-pressed') === 'true' ? null : m.dataset.look!)));
+    one('[data-on]').addEventListener('click', () => look(marks[(open() + 1) % marks.length].dataset.look!));
+    one('[data-whole]').addEventListener('click', () => {
+      const was = marks[open()];
+      look(null);
+      // The label may still be on its way back into the picture.
+      const back = (left: number) => {
+        was?.focus();
+        if (left && document.activeElement === document.body) requestAnimationFrame(() => back(left - 1));
+      };
+      back(90);
+    });
+  }, { where: '[data-stage="line"]' });
 </script>
 
 <style is:global>

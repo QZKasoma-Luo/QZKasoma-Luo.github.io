@@ -21,5 +21,6 @@ site:
     linkedin: https://www.linkedin.com/in/qingze/
   resume: /Qingze_Luo_Resume.pdf
   # key: music plays after its key in the header was pressed.
-  # click: the first click on a page starts it, unless the visitor has turned it off.
-  music: key
+  # click: the first click on a page starts it, unless the visitor has turned it off. On a first
+  # visit that click is the one that starts the opening.
+  music: click

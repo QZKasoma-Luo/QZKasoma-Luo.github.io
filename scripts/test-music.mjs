@@ -1,6 +1,8 @@
-// `npm run test:music`: the music key, in three browsers. It checks that nothing is loaded before
-// the key is pressed, that the music is where the clock is, that the loop has no seam, that the
-// choice is kept, and that a page nobody sees is quiet. The tests themselves make no sound.
+// `npm run test:music`: the music, in three browsers. It checks that nothing is loaded before the
+// first click (site.yaml, music: click), which on a first visit is the one that starts the opening;
+// that the music is where the clock is, that the loop has no seam, that it goes on over a link to the
+// next page, that the choice is kept, and that a page nobody sees is quiet. The other setting, key,
+// is tried too. The tests themselves make no sound.
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -55,9 +57,16 @@ const run = async ([name, engine]) => {
     lines.push(`${ok ? 'PASS' : 'FAIL'}  ${name}: ${what}${extra !== '' ? ` — ${extra}` : ''}`);
     if (!ok) failures += 1;
   };
-  const visit = async (options = {}) => {
+  /** `start` stands for the setting in site.yaml, written into every page that comes. */
+  const visit = async ({ start, ...options } = {}) => {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, ...options }), page = await context.newPage(), loads = [], errors = [];
     await context.addInitScript(watch);
+    if (start)
+      await page.route('**/*', async (route) => {
+        if (route.request().resourceType() !== 'document') return route.fallback();
+        const answer = await route.fetch(), body = await answer.text();
+        return route.fulfill({ response: answer, body: body.replace(/data-music-key="\w+"/, `data-music-key="${start}"`) });
+      });
     page.on('request', (r) => r.url().endsWith('.mp3') && loads.push(r.url()));
     page.on('pageerror', (e) => errors.push(String(e)));
     return { context, page, loads, errors, go: (path = '') => page.goto(`${base}${path}?intro=off`, { waitUntil: 'load' }) };
@@ -67,11 +76,12 @@ const run = async ([name, engine]) => {
     const { context, page, loads, errors, go } = await visit();
     await go();
     check('the key is there and off', (await page.isVisible(KEY)) && (await page.getAttribute(KEY, 'aria-pressed')) === 'false');
-    await page.mouse.click(700, 500);
+    // Who has not asked for music may be listening to a screen reader: the keyboard does not start it.
+    await page.keyboard.press('Tab');
     await page.waitForTimeout(400);
-    check('a click on the page starts nothing and loads nothing', loads.length === 0 && (await now(page)) === 'off');
-    await page.click(KEY);
-    check('the key starts the music', await state(page, 'on'));
+    check('nothing is loaded before a click, and a key starts nothing', loads.length === 0 && (await now(page)) === 'off');
+    await page.mouse.click(700, 500);
+    check('the first click starts the music', await state(page, 'on'));
     check('it is pressed', (await page.getAttribute(KEY, 'aria-pressed')) === 'true' && (await page.evaluate(() => document.documentElement.hasAttribute('data-music'))));
     const late = await off(page);
     check('the music is at the second of the clock', late < 0.1, `${(late * 1000).toFixed(0)} ms off`);
@@ -102,13 +112,11 @@ const run = async ([name, engine]) => {
     await hide(page, false);
     check('in view again it plays, at the right second', (await speaker(page, 'running')) && (await state(page, 'on')) && (await off(page)) < 0.1 && (await page.evaluate(() => window.heard.starts.length)) === 2);
 
+    // Pages change in place (src/lib/page.ts): the music does not stop for the next one.
+    const started = await page.evaluate(() => window.heard.starts.length);
     await page.click('.nav-links a[href="/blog/"]');
-    await page.waitForURL(/\/blog\/$/);
-    if (!(await state(page, 'on', 2500))) {
-      check('the next page waits for a click', (await now(page)) === 'waiting');
-      await page.mouse.click(700, 500);
-    }
-    check('the next page goes on', (await state(page, 'on')) && (await off(page)) < 0.1);
+    await page.waitForFunction(() => location.pathname === '/blog/' && document.getElementById('blog-empty'));
+    check('the next page goes on without a break', (await state(page, 'on', 1000)) && (await speaker(page, 'running')) && (await page.evaluate(() => window.heard.starts.length)) === started && (await off(page)) < 0.1);
     await page.click(KEY);
     check('the key stops it', (await state(page, 'off')) && (await speaker(page, 'suspended')) && (await page.getAttribute(KEY, 'aria-pressed')) === 'false');
     const before = loads.length;
@@ -138,25 +146,35 @@ const run = async ([name, engine]) => {
     await context.close();
   }
   {
-    // The other setting in site.yaml: the first click anywhere starts it.
-    const { context, page, go } = await visit();
-    await page.route('**/*', async (route) => {
-      if (route.request().resourceType() !== 'document') return route.fallback();
-      const answer = await route.fetch(), body = await answer.text();
-      return route.fulfill({ response: answer, body: body.replace(/data-music-key="\w+"/, 'data-music-key="click"') });
-    });
-    await go('blog/');
-    await page.keyboard.press('Tab');
-    await page.waitForTimeout(300);
-    check('start: click — the keyboard does not start it', (await now(page)) === 'off');
-    await page.mouse.click(700, 500);
-    check('start: click — the first click does', await state(page, 'on'));
+    // On a first visit the click that sends the ship of the opening off starts the music too.
+    const { context, page, loads } = await visit();
+    const opening = async () => {
+      await page.goto(base, { waitUntil: 'load' });
+      await page.waitForFunction(() => document.getElementById('qz-intro')?.dataset.state === 'waiting', null, { timeout: 10000 });
+      await page.mouse.click(700, 450);
+      await page.waitForFunction(() => !document.getElementById('qz-intro'), null, { timeout: 6000 });
+    };
+    await opening();
+    check('the click that starts the opening starts the music', await state(page, 'on'));
     await page.click(KEY);
     await state(page, 'off');
-    await page.reload();
+    // A new visit, by somebody who turned it off before.
+    await page.evaluate(() => sessionStorage.clear());
+    const before = loads.length;
+    await opening();
+    await page.waitForTimeout(400);
+    check('who turned it off is not played to the next time', loads.length === before && (await now(page)) === 'off');
+    await context.close();
+  }
+  {
+    // The other setting in site.yaml: only the key starts it.
+    const { context, page, loads, go } = await visit({ start: 'key' });
+    await go();
     await page.mouse.click(700, 500);
     await page.waitForTimeout(400);
-    check('start: click — once turned off it stays off', (await now(page)) === 'off');
+    check('start: key — a click on the page starts nothing and loads nothing', loads.length === 0 && (await now(page)) === 'off');
+    await page.click(KEY);
+    check('start: key — the key does', await state(page, 'on'));
     await context.close();
   }
   {

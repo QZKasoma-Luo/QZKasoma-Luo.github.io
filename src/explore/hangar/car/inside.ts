@@ -31,9 +31,7 @@ export function inside(d: Pen) {
   // Dashboard: one long shelf that runs on into the doors
   d.block(0.88, 0.865, 0.36, 0.56, 0.13, 0.76, 0.055, SOFT, hide).block(0.97, 0.75, 0.36, 0.4, 0.16, 0.74, 0.05, DARK, hide);
   d.block(1.16, 0.812, 0.36, 0.012, 0.012, 0.7, 0.005, 0xb9c0c5, { mat: M.chrome });
-  // Doors, floor, tunnel
-  d.block(1.25, 0.66, 0.765, 1.0, 0.56, 0.05, 0.02, DARK, hide).block(2.2, 0.68, 0.765, 0.85, 0.56, 0.05, 0.02, DARK, hide);
-  d.block(1.35, 0.72, 0.725, 0.42, 0.04, 0.06, 0.018, SOFT, hide);
+  // Floor and tunnel. The doors have linings of their own (inner.ts).
   d.quad([0.5, 0.3, 0], [2.6, 0.3, 0], [2.6, 0.3, 0.78], [0.5, 0.3, 0.78], 0x0c0d0f, CAR.dark);
   d.quad([0.5, 0.3, 0], [0.5, 0.3, 0.78], [0.62, 0.92, 0.78], [0.62, 0.92, 0], 0x0c0d0f, CAR.dark);
   d.block(1.45, 0.5, 0.05, 0.9, 0.2, 0.2, 0.04, DARK, hide);
