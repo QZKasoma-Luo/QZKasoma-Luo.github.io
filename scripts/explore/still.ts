@@ -58,6 +58,11 @@ const scenes: Record<string, () => Promise<Stand>> = {
     const studio = createStudio(canvas, s.CHUNK, true), show = new s.Show(studio, m.build(), await Promise.all([r.read('estuary'), r.read('salish')]));
     return { studio, looks: l.LOOKS, start: 8, shoot: (state, time, night, view, fade) => studio.render(show.frame({ ...s.START, ...state }, time, night, view, fade, true), show.slab) };
   },
+  earth: async () => {
+    const [m, s, l] = await Promise.all([import('../../src/explore/earth/model'), import('../../src/explore/earth/scene'), import('../../src/explore/earth/looks')]);
+    const studio = createStudio(canvas, s.CHUNK, true), show = new s.Show(studio, m.build(), await s.shore());
+    return { studio, looks: l.LOOKS, start: 8, shoot: (state, time, night, view, fade) => studio.render(show.frame({ ...s.START, ...state }, time, night, view, fade, true)) };
+  },
   machines: async () => {
     const [x, s, l] = await Promise.all([import('../../src/explore/machines/exhibits'), import('../../src/explore/machines/scene'), import('../../src/explore/machines/looks')]);
     const studio = createStudio(canvas, s.CHUNK, true), show = new s.Show(studio), held = new Set<string>();

@@ -26,11 +26,12 @@ await mkdir(OUT, { recursive: true });
 
 /** `print` is the part of the wide still shown on prints and sheets, as fractions: x, y, width. */
 const SCENES = {
-  // The first print on the front page is two wide.
-  hangar: { stops: ['car', 'campus', 'mill', 'line', 'bench', 'class', 'lab'], print: [0.3, 0.2, 0.68], sheet: 1.5 },
+  hangar: { stops: ['car', 'campus', 'mill', 'line', 'bench', 'class', 'lab'], print: [0.3, 0.2, 0.68] },
   campus: { print: [0.2, 0.14, 0.6] },
   bridge: { print: [0.22, 0.02, 0.62] },
   coasts: { print: [0.2, 0.06, 0.62] },
+  // The still is square: the print is the upper part of the globe, with every route on it.
+  earth: { print: [0.02, 0.06, 0.96] },
   // Always dark, so the stills exist for the night only. The print shows it busy.
   network: { print: [0.16, 0.0417, 0.7], dark: '#0a141b', busy: { flood: 14, guard: 5 } },
   line: { print: [0.06, 0.1, 0.62] },
@@ -85,12 +86,12 @@ async function set(name, { each, print }) {
   await page.context().close();
 }
 /** The prints of a page: `print` of its wide still, small for the rail and larger for the front page. */
-async function prints(name, { print: [x, y, w], dark, sheet = 1 }, png, tone) {
+async function prints(name, { print: [x, y, w], dark }, png, tone) {
   const { width: W, height: H } = await sharp(png).metadata(), cut = { left: Math.round(x * W), top: Math.round(y * H), width: Math.round(w * W), height: Math.round((w * W) / 1.6) };
   cut.height = Math.min(cut.height, H - cut.top);
   const on = async (background) => sharp(await sharp(png).flatten({ background }).extract(cut).toBuffer());
   for (const as of dark ? ['day', 'night'] : [tone]) await file(`print-${name}-${as}`, (await on(dark ?? paper[tone])).resize(small), 50);
-  if (tone === 'night') await file(`sheet-${name}`, (await on(dark ?? paper.sheet)).resize({ ...large, width: large.width * sheet, height: large.height * sheet }), 46);
+  if (tone === 'night') await file(`sheet-${name}`, (await on(dark ?? paper.sheet)).resize(large), 46);
 }
 /** One still of every stop of a page that looks at one hall from several sides, by day and by night. */
 async function stops(name, scene) {

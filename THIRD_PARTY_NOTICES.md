@@ -51,7 +51,7 @@ The Explore pages are drawn from public data, cut down by `scripts/explore-data.
 | --- | --- | --- |
 | `src/explore/campus/campus.json`, `src/explore/bridge/route.json`, coastlines in `public/explore/coast-*.webp` | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) | [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). These derived files stay under it |
 | Heights in `public/explore/coast-*.webp` | [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/), the Mapzen and Tilezen collection | See the notices below |
-| `src/explore/globe/land.json` | [Natural Earth](https://www.naturalearthdata.com/) | Public domain |
+| `src/explore/globe/land.json`, `public/explore/globe-shore.webp` | [Natural Earth](https://www.naturalearthdata.com/) | Public domain |
 | `public/explore/earth-clouds.avif`, `public/explore/earth-ground.avif` | [Blue Marble](https://science.nasa.gov/earth/earth-observatory/collections/blue-marble/) by NASA, from the files [Land ocean ice cloud hires](https://commons.wikimedia.org/wiki/File:Land_ocean_ice_cloud_hires.jpg) and [Nasa land ocean ice 8192](https://commons.wikimedia.org/wiki/File:Nasa_land_ocean_ice_8192.jpg) on Wikimedia Commons | Public domain |
 
 Notices for the heights, as the [collection asks for them](https://github.com/tilezen/joerd/blob/master/docs/attribution.md):

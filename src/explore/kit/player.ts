@@ -253,19 +253,20 @@ export class Player<S = Shot> {
   /**
    * Put labels on points of the model. One behind the lens or off the stage is hidden;
    * one that would cover another stands on a longer leader, nearest to the reader first.
+   * One that may `give` way is placed after all the others, and left out where it finds no room.
    */
-  label(marks: { el: HTMLElement; at: [number, number, number]; hidden?: boolean }[]) {
+  label(marks: { el: HTMLElement; at: [number, number, number]; hidden?: boolean; give?: boolean }[]) {
     if (!this.camera) return;
     const { vp, near } = this.camera, roof = this.act.roof ?? (this.place.tall ? 4 : 70), taken: [number, number, number, number][] = [];
     marks
-      .map(({ el, at, hidden }) => {
+      .map(({ el, at, hidden, give = false }) => {
         const [x, y, w] = locate(vp, at), off = hidden || (this.place.tall && el.classList.contains('is-minor')) || w < near || x < 0.005 || x > 0.995 || y < 0.04 || y > 0.985;
         el.classList.toggle('is-off', Boolean(off));
-        return { el, x: x * this.width, y: y * this.height, off };
+        return { el, x: x * this.width, y: y * this.height, off, give };
       })
       .filter((m) => !m.off)
-      .sort((a, b) => b.y - a.y)
-      .forEach(({ el, x, y }, i) => {
+      .sort((a, b) => Number(a.give) - Number(b.give) || b.y - a.y)
+      .forEach(({ el, x, y, give }, i) => {
         const tag = el.firstElementChild as HTMLElement, w = (this.sizes.get(tag) ?? this.size(tag))[0] / 2 + 4, h = this.sizes.get(tag)![1] + 4;
         // Near an edge the tag slides along its leader's head instead of leaving the stage.
         const slide = clamp(x, w + 8, this.width - w - 8) - x;
@@ -276,10 +277,15 @@ export class Player<S = Shot> {
           return;
         }
         let rise = Math.min(Number(el.dataset.rise ?? 30), most);
+        const covers = (top: number) => taken.some((t) => Math.abs(t[0] - x - slide) < t[2] + w && top < t[1] + t[3] && t[1] < top + h);
         for (let k = 0; k < 7; k += 1) {
           const top = y - rise - h;
-          if (top < roof || !taken.some((t) => Math.abs(t[0] - x - slide) < t[2] + w && top < t[1] + t[3] && t[1] < top + h)) break;
+          if (top < roof || !covers(top)) break;
           rise += 12;
+        }
+        if (give && (y - rise - h < roof || covers(y - rise - h))) {
+          el.classList.add('is-off');
+          return;
         }
         taken.push([x + slide, y - rise - h, w, h]);
         el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;

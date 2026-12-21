@@ -6,13 +6,14 @@
  *   src/explore/bridge/route.json    line of the Hong Kong–Zhuhai–Macao Bridge with its sections
  *   public/explore/coast-*.webp      heights of the two coasts (grey = height or depth)
  *   src/explore/globe/land.json      which points of a dotted globe are land
+ *   public/explore/globe-shore.webp  how far every point of the earth is from the shore
  *   public/explore/telegraph.txt     Chinese characters in the order of their telegraph numbers
  *   public/explore/earth-*.avif      clouds and ground of the half of the earth round the Pacific
  *
  * The raw files are large and stay in the git-ignored .cache/explore/. Fetch them with
  *   node scripts/explore-data.mjs --fetch
  * and rebuild with
- *   node scripts/explore-data.mjs [campus] [route] [coasts] [globe] [telegraph] [earth]
+ *   node scripts/explore-data.mjs [campus] [route] [coasts] [globe] [shore] [telegraph] [earth]
  *
  * Sources and licences are listed in THIRD_PARTY_NOTICES.md. Outlines come from
  * OpenStreetMap (ODbL), heights from the Mapzen terrain tiles (SRTM, CDEM, 3DEP,
@@ -422,6 +423,82 @@ async function globe() {
   await save('src/explore/globe/land.json', { n: N, bits: bits.toString('base64') });
 }
 
+// ---- the shore of the whole earth --------------------------------------------
+/**
+ * For the globe of the page Earth Online: the whole earth from 180° W to 180° E and pole to pole,
+ * every cell holding how far it is from the shore, positive on land, 8 steps a cell and the shore at
+ * 128. Bilinear filtering of a distance keeps the shore crisp and smooth between the cells.
+ */
+async function shore() {
+  const { default: sharp } = await import('sharp');
+  const raw = await load('ne_50m_land.geojson');
+  // Filled at twice the size; the distances are then averaged over every four.
+  const W = 2048, H = 1024, w = W * 2, h = H * 2, rows = Array.from({ length: h }, () => []);
+  for (const f of raw.features) {
+    const polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates;
+    for (const rings of polys) for (const ring of rings) for (let i = 0, j = ring.length - 1; i < ring.length; j = i, i += 1) {
+      const [x0, y0] = ring[j], [x1, y1] = ring[i], a = ((90 - y0) / 180) * h, b = ((90 - y1) / 180) * h;
+      // Every row whose middle lies in [a, b): a corner shared by two sides counts once.
+      for (let r = Math.max(0, Math.ceil(Math.min(a, b) - 0.5)); r < h && r + 0.5 < Math.max(a, b); r += 1) {
+        const t = (r + 0.5 - a) / (b - a);
+        rows[r].push((((x0 + (x1 - x0) * t) + 180) / 360) * w);
+      }
+    }
+  }
+  const land = new Uint8Array(w * h);
+  rows.forEach((xs, r) => {
+    xs.sort((p, q) => p - q);
+    for (let k = 0; k + 1 < xs.length; k += 2) for (let c = Math.max(0, Math.ceil(xs[k] - 0.5)); c < w && c + 0.5 < xs[k + 1]; c += 1) land[r * w + c] = 1;
+  });
+  // Exact distances, after Felzenszwalb and Huttenlocher; the rows run on round the date line.
+  const far = 1e20, pad = 96;
+  const line = (f, n) => {
+    const d = new Float64Array(n), v = new Int32Array(n), z = new Float64Array(n + 1);
+    let k = 0;
+    v[0] = 0; z[0] = -Infinity; z[1] = Infinity;
+    for (let q = 1; q < n; q += 1) {
+      let s = (f[q] + q * q - (f[v[k]] + v[k] * v[k])) / (2 * q - 2 * v[k]);
+      while (s <= z[k]) { k -= 1; s = (f[q] + q * q - (f[v[k]] + v[k] * v[k])) / (2 * q - 2 * v[k]); }
+      k += 1; v[k] = q; z[k] = s; z[k + 1] = Infinity;
+    }
+    k = 0;
+    for (let q = 0; q < n; q += 1) { while (z[k + 1] < q) k += 1; d[q] = (q - v[k]) ** 2 + f[v[k]]; }
+    return d;
+  };
+  const reach = (to) => {
+    const g = new Float64Array(w * h);
+    for (let k = 0; k < w * h; k += 1) g[k] = land[k] === to ? 0 : far;
+    const col = new Float64Array(h);
+    for (let c = 0; c < w; c += 1) {
+      for (let r = 0; r < h; r += 1) col[r] = g[r * w + c];
+      const d = line(col, h);
+      for (let r = 0; r < h; r += 1) g[r * w + c] = d[r];
+    }
+    const row = new Float64Array(w + 2 * pad);
+    for (let r = 0; r < h; r += 1) {
+      for (let c = 0; c < w + 2 * pad; c += 1) row[c] = g[r * w + ((c - pad + w) % w)];
+      const d = line(row, w + 2 * pad);
+      for (let c = 0; c < w; c += 1) g[r * w + c] = Math.sqrt(d[c + pad]);
+    }
+    return g;
+  };
+  const toSea = reach(0), toLand = reach(1), out = Buffer.alloc(W * H);
+  for (let r = 0; r < H; r += 1) for (let c = 0; c < W; c += 1) {
+    let sum = 0;
+    for (const [a, b] of [[0, 0], [0, 1], [1, 0], [1, 1]]) {
+      const k = (r * 2 + a) * w + c * 2 + b;
+      sum += land[k] ? toSea[k] - 0.5 : -(toLand[k] - 0.5);
+    }
+    // Four fine cells make one: halve the distance into cells of the picture.
+    out[r * W + c] = Math.max(0, Math.min(255, Math.round(128 + (sum / 4 / 2) * 8)));
+  }
+  console.log(`shore: ${((land.reduce((a, b) => a + b, 0) / land.length) * 100).toFixed(1)}% of the cells on land`);
+  // Near-lossless moves no cell by more than two steps, a quarter of a cell; lossy moved the shore by a whole one.
+  const data = await sharp(out, { raw: { width: W, height: H, channels: 1 } }).webp({ nearLossless: true, quality: 60, effort: 6 }).toBuffer();
+  await writeFile(new URL('public/explore/globe-shore.webp', OUT), data);
+  console.log(`public/explore/globe-shore.webp ${(data.length / 1024).toFixed(0)} KB`);
+}
+
 // ---- telegraph numbers ------------------------------------------------------
 async function telegraph() {
   const table = execFileSync('unzip', ['-p', fileURLToPath(new URL('Unihan.zip', RAW)), 'Unihan_OtherMappings.txt'], { encoding: 'utf8', maxBuffer: 1 << 26 });
@@ -465,5 +542,6 @@ if (on('campus')) await campus();
 if (on('route')) await route();
 if (on('coasts')) await coasts();
 if (on('globe')) await globe();
+if (on('shore')) await shore();
 if (on('telegraph')) await telegraph();
 if (on('earth')) await earth();

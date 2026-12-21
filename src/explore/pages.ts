@@ -2,7 +2,7 @@
 export interface Page {
   id: string;
   name: string;
-  icon: 'ring' | 'bridge' | 'coast' | 'machine' | 'network' | 'line' | 'digits' | 'poster' | 'camera' | 'tape' | 'car';
+  icon: 'ring' | 'bridge' | 'coast' | 'machine' | 'network' | 'line' | 'digits' | 'poster' | 'camera' | 'tape' | 'car' | 'map';
   /** One line for the hub and the home page. */
   text: string;
 }
@@ -18,5 +18,6 @@ export const PAGES: Page[] = [
   { id: 'posters', name: 'Posters', icon: 'poster', text: 'Eight sheets in two inks each, hanging on a line. Every one has a part that moves.' },
   { id: 'scenes', name: 'Viewfinder', icon: 'camera', text: 'All of it through one camera: six places, seven blades, four kinds of film, and pictures to keep.' },
   { id: 'teleprinter', name: 'Teleprinter', icon: 'tape', text: 'It types my latest posts at telex speed, with a row of holes in the tape for every letter.' },
+  { id: 'earth', name: 'Earth Online', icon: 'map', text: 'The places I have explored so far in Earth Online, on a globe you can turn, with the routes between them.' },
 ];
 export const href = (id: string) => `/explore/${id}/`;

@@ -2,19 +2,24 @@
 import Icon from '../../components/Icon.astro';
 import Rail from '../../explore/Rail.astro';
 import Stage from '../../explore/Stage.astro';
+import { CITIES } from '../../explore/globe/routes';
 import { LOOKS } from '../../explore/hub/looks';
 import { PAGES, href } from '../../explore/pages';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+
+/** The cities without a clock: their names only, and not on a phone. */
+const others = Object.entries(CITIES).flatMap(([id, city]) => ('zone' in city ? [] : [[id, city.name] as const]));
 ---
 
-<BaseLayout title="Explore — Qingze Luo" description="Eleven live pages about my work and the places I know: my car in a spaceship, a campus on a turntable, a bridge to ride across, and eight more.">
+<BaseLayout title="Explore — Qingze Luo" description="Twelve live pages about my work and the places I know: my car in a spaceship, a campus on a turntable, a bridge to ride across, and nine more.">
   <Stage id="hub" title="Explore" up={{ href: '/', name: 'Home' }} looks={LOOKS} class="hub">
     <div slot="over" class="marks" aria-hidden="true" data-i18n-parts>
       <div class="mark is-off" data-tag="zhuhai" data-rise="30"><span>Zhuhai <b class="mono" data-clock="Asia/Shanghai" data-i18n-skip></b></span></div>
       <div class="mark is-off" data-tag="victoria" data-rise="30"><span>Victoria <b class="mono" data-clock="America/Vancouver" data-i18n-skip></b></span></div>
+      {others.map(([id, name]) => <div class="mark is-off is-minor" data-tag={id} data-rise="18"><span>{name}</span></div>)}
     </div>
 
-    <p class="stage-lead hub-lead">Eleven live pages about my work and the places I know. Pick one, and the dots take its shape.</p>
+    <p class="stage-lead hub-lead">Twelve live pages about my work and the places I know. Pick one, and the dots take its shape.</p>
 
     <ol class="hub-list">
       {PAGES.map((page, i) => (
@@ -29,7 +34,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
       ))}
     </ol>
 
-    <p class="hub-text hub-globe">This is the earth right now, and the darker half has night. Zhuhai and Victoria are 10,336&nbsp;km apart.</p>
+    <p class="hub-text hub-globe">This is the earth right now, and the darker half has night. The yellow lines are my routes between the places I have explored so far.</p>
 
     <div class="hub-keys keys">
       <button class="btn btn-solid" type="button" data-start hidden><span>Start the live view</span><Icon name="play" /></button>
@@ -42,11 +47,11 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
   <section class="wrap facts">
     <div>
       <h2>One crowd of dots</h2>
-      <p>The globe and all eleven models are one crowd of 26,130 dots. Each model was drawn once by the code of its own page and then turned into 9,000 dots with their depth, so it can still be turned a little. The dots it has no use for shrink away. Drag it, or brush over it with the mouse.</p>
+      <p>The globe and the eleven other models are one crowd of 26,581 dots. Each model was drawn once by the code of its own page and then turned into 9,000 dots with their depth, so it can still be turned a little. The dots it has no use for shrink away. Drag it, or brush over it with the mouse.</p>
     </div>
     <div>
       <h2>The globe</h2>
-      <p>The dots sit on one long spiral from pole to pole, and each knows whether it is land or sea. The line between day and night follows the clock. The yellow line is the shortest way between Zhuhai and the campus in Victoria.</p>
+      <p>The dots sit on one long spiral from pole to pole, and each knows whether it is land or sea. The line between day and night follows the clock. The yellow lines are the shortest ways between the places on the page <a href="/explore/earth/">Earth Online</a>, and the two clocks tell the time in Zhuhai and in Victoria.</p>
     </div>
     <div>
       <h2>What to expect</h2>
@@ -107,7 +112,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
       read();
     }, { signal });
 
-    // The time at both ends of the yellow line
+    // The time in Zhuhai and in Victoria
     const clocks = [...stage.querySelectorAll<HTMLElement>('[data-clock]')].map((el) => ({ el, read: new Intl.DateTimeFormat(document.documentElement.lang || 'en', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: el.dataset.clock }) }));
     let clock = 0;
     const tick = () => {

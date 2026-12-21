@@ -42,7 +42,7 @@ src/
   opening/arrival.*  机库抵达动画：arrival.ts（画面）、landing.ts（站内换页时接上）、arrival.json（npm run arrival 写出）
   scene/             首屏 3D 模型：terrain + parts（建模）、shaders + renderer（WebGL2，无第三方库）、
                      stage（镜头与动画）、layout（构图）、mount（交互）、worker
-  explore/           十一个动态页面：pages.ts（清单）、kit/（共用画笔、渲染器、播放器）、每页一个文件夹、
+  explore/           十二个动态页面：pages.ts（清单）、kit/（共用画笔、渲染器、播放器）、每页一个文件夹、
                      Stage.astro / Rail.astro（舞台和缩略图栏）、explore.css / view.css、
                      record.ts / Entry.astro / Record.astro（简历六条，机库和其他各页共用）、
                      hei.css（npm run fonts 生成的，别手改）
@@ -69,7 +69,7 @@ scripts/
   test-intro.mjs     开场动画：等点击、倒计时跟着音乐的拍子、起飞到页面出现的时长、Esc 跳过、不滚动不误点、每次访问只播一次、点击同时开音乐、三种语言；机库抵达动画也在里面（npm run test:intro，三个浏览器）
   test-locale-scroll.mjs  语言切换保留位置
   test-blog.mjs      博客筛选 / 搜索
-  test-explore.mjs   十一个探索页面：动起来、手机、减弱动效、关掉脚本、主要操作（npm run test:explore）
+  test-explore.mjs   十二个探索页面：动起来、手机、减弱动效、关掉脚本、主要操作（npm run test:explore）
   test-music.mjs     倒计时音乐：没有开场时第一下点击才下载、开场等待时先下载、开场那一下点击马上开音乐（关过的不开也不下载）、对准时钟、接缝、换页不断、记住选择、后台安静（npm run test:music，测试时不出声）
   test-navigation.mjs  站内换页：全站走两圈，同一个文档、音乐和主题跟着走、动画都重新动起来、离开的页面不留 WebGL / 循环 / 监听，后退、换语言、开场只播一次（npm run test:nav，三个浏览器）
   check-links.mjs    死链
@@ -146,11 +146,11 @@ blog 的 `category` 三选一：`life`（个人生活分享）、`course`（课�
 - 首页样式在 `src/pages/index.astro` 和各组件的 scoped `<style>`；通用样式在 `global.css`。
 - 猪猪头像：`public/avatar-pig.jpg`；Header 和工牌（`Pass.astro`）共用；favicon 是同一张图生成的 `.ico/.png` 与 `apple-touch-icon.png`。
 
-### 4.1 探索页面（`/explore/` 和下面十一页）
+### 4.1 探索页面（`/explore/` 和下面十二页）
 
 | 地址 | 内容 | 对应哥哥的什么 |
 | --- | --- | --- |
-| `/explore/` | 9,000 个点拼成地球，指到哪一页就变成哪一页的模型 | 入口 |
+| `/explore/` | 26,581 个点拼成地球，带着地球 Online 的航线；指到哪一页就变成哪一页的模型（每个 9,000 点） | 入口 |
 | `hangar` 轨道机库 | 飞船大厅的转台上停着 2024 款 Mazda3 GT 三厢；四周六间舱室，选一间车就开过去 | 车，和整份简历 |
 | `campus` 环形路 | UVic 校园放在转盘上，一圈等于七年 | 本科、硕士、两份工作的时间线 |
 | `coasts` 两处海岸 | 珠江口和维多利亚的海，同一比例，推龙门架切换 | 两地都工作过 |
@@ -162,6 +162,7 @@ blog 的 `category` 三选一：`life`（个人生活分享）、`course`（课�
 | `posters` 海报 | 八张双色海报挂在绳子上，每张有一处能动，可存 PNG | 各个项目和地方 |
 | `scenes` 取景器 | 一台相机看遍前面所有模型：镜头、光圈、对焦、快门、时刻、胶片 | 把模型汇到一处 |
 | `teleprinter` 电传机 | 打什么它就印什么，纸带上同步打孔；汉字先发四位电码，再把字印在码下面；三篇最新文章和一份简历可以点“打印” | 博客、简历 |
+| `earth` 地球 Online | 能转的三维地球，十个地方、十一条航线；选一条，地球就把它转到眼前 | 哥哥目前在地球 Online 探索过的地方 |
 
 - **内容规矩**：每页舞台下面都写明哪些是真的、哪些是简化或虚构、事实的出处。海底网络的数字只属于那个玩具，
   生产线是虚构的，不代表 Flextronics 的产线；CUDA 是小组项目；数字笔画是程序写的；电传机不是仿制某个真实型号。
@@ -173,10 +174,16 @@ blog 的 `category` 三选一：`life`（个人生活分享）、`course`（课�
   哥哥说他的车有涡轮（2026-12-20），所以引擎舱画的是 Skyactiv-G 2.5 T，零件位置和名字照车主手册 2.5 T 那张图，形状简化；
   涡轮不在那张图里，是按它在发动机后侧画的。发动机数据用规格表 93 号油（北美标号）的值，87 号的写在页面下方。
   规格表写着 2.5 T 必须配 i-Activ AWD，但驱动形式哥哥没说过，所以页面上不写四驱。
-- **简历内容**：`record.ts` 把 `data/resume.yaml`、经历、项目、论文拼成六条，机库的舱室、其他十页下面的“来自我的简历”
+- **简历内容**：`record.ts` 把 `data/resume.yaml`、经历、项目、论文拼成六条，机库的舱室、其他十一页下面的“来自我的简历”
   （`Record.astro`）和电传机打印的简历都从这里来；首页黄色简历条读同一个 `resume.yaml`。改简历只改数据文件，不要在页面里写第二份。
   哪页配哪几条，写在各页的 `<Record show={[…]} />`。舱室只有六间，再加经历要先改 `record.ts`；
   门牌上的名字和年份在 `hangar/hall/boards.ts`，它们是画进模型里的，改了要重新导出静帧。
+- **地球 Online**：哥哥 2026-12-21 要的：“地球模型除了珠海到维多利亚，再加上珠海到卡尔加里，卡尔加里到纽约，维多利亚到冰岛，维多利亚到东京，珠海到名古屋，珠海到首尔，首尔到东京，首尔到维多利亚，大阪到珠海的线路”“另外地球在explor怎么没有单独的页面？也加上，然后说这是我目前地球online探索过的地方介绍”“不要棋盘，就是地球三D模型，把珠海到曼谷也加上”。
+  地方和航线只写在 `src/explore/globe/routes.ts`（`CITIES`、`ROUTES`），入口页的点阵地球和 `/explore/earth/` 共用。加一条航线：在 `ROUTES` 加一行，城市没有就先在 `CITIES` 加上经纬度；
+  译文里加城市名和“A to B, 距离”那句读屏文字（`missing` 会列出来），跑 `npm run fonts`，再导出 `npm run explore -- earth hub`。
+  `MIDDLE` 是一开始正对读者的那一点，按“每个城市都看得见”算的；加了很远的城市要重算，城市离它别超过 70° 左右，不然会挤到地球边上。
+  海岸线、经纬线和水里的两道线都是着色器照 `public/explore/globe-shore.webp`（到海岸的距离图，`npm run explore:data -- shore` 从 Natural Earth 1:50m 生成）画的。
+  入口页上地球那一行叫出来的就是点阵地球本身，所以这一页没有点阵文件，自动巡回也跳过它。
 - **电传机**：最新三篇文章和简历构建时自动带上，不用手改。日文、韩文标题会打成英文，因为电码里没有假名和谚文。
   输入框里的内容只在读者自己的浏览器里，不发出去。声音默认关，点“声音”才响。
 - **静帧就是尺子**：`looks.ts` 写静帧怎么取景，页面 CSS 用 `--u`（一个单位多少像素）、`--cx`、`--cy` 摆它，
@@ -429,8 +436,8 @@ CI 不传 `DEEPSEEK_API_KEY`。如果新增英文内容没跑过本地 `npm run 
 2. 照着现有文件夹写 `looks.ts`、`model.ts`、`worker.ts`、`scene.ts`、`live.ts`，页面用 `Stage.astro` 和 `Rail.astro`；
 3. 在 `scripts/explore/still.ts`、`render-explore.mjs`、`explore-dots.mjs` 登记，跑一遍导出；
 4. 在 `scripts/test-explore.mjs` 的 `use` 里写它的主要操作；
-5. 入口页的十一行、“Eleven live pages”和译文里的“十一个”要跟着改；首页格子里头两张图各占两格，
-   页数变了要看一眼有没有排满（`Explore.astro`）。
+5. 入口页、首页版块和 README 里的页数（“Twelve live pages”、译文里的“十二个”）要跟着改；首页格子每行三张，
+   十二张正好四行，页数变了要看一眼有没有排满（`Explore.astro`）。
 
 ### 改音乐
 
@@ -474,23 +481,25 @@ npm run check:private
 BASE_URL=http://127.0.0.1:4322/ node scripts/axe.mjs
 ```
 
-当前基线（2026-12-20，加珠海、探索页面、轨道机库、倒计时音乐、飞船开场和站内换页，开场改成每次访问一次、音乐默认开启、点击后先有跟着节拍的前奏后）：
+当前基线（2026-12-20，加珠海、探索页面、轨道机库、倒计时音乐、飞船开场和站内换页，开场改成每次访问一次、音乐默认开启、点击后先有跟着节拍的前奏后；
+2026-12-21 加地球 Online 和十一条航线后重跑了标“12-21”的几项）：
 
-- `npm run check`：0 errors / 0 warnings / 0 hints
-- 溢出和标题栏重叠：17 个页面 × 4 语言 × 24 种宽度（320–1920px）× 3 浏览器，共 4,896 项，0 处
-- `qa:pages`：76 个页面 × 2 视口 × 3 浏览器，全过
-- `test:explore`：Chromium / Firefox / WebKit 各 141/141
-- 真实点击：14 个页面 × 3 种宽度 × 3 浏览器，每个选项都点过来点回去（每个浏览器 360 次），5,243 处按键和链接没有一个被盖住
-- axe：154 个页面/主题组合 clean；手机宽度加上 WCAG 2.2 的规则（触控目标大小）再查一遍，也 clean
-- private：0 处；fonts:check：缺 0 字
-- `test:intro`（含机库抵达动画）：Chromium / Firefox / WebKit 各 60/60；`test:music`：各 23/23；locale scroll：9/9；blog filter/search：24/24
-- `test:nav`：Chromium / Firefox / WebKit 各 15/15。WebKit 会在控制台写“too many active WebGL contexts”：Safari 把已经释放的 WebGL 也算进 16 个，等回收内存时才扔，满了就自己扔掉最旧的（都是离开了的页面的），测试把这两行单独数出来
+- `npm run check`：0 errors / 0 warnings / 0 hints（12-21）
+- 溢出和标题栏重叠：18 个页面 × 4 语言 × 24 种宽度（320–1920px）× 3 浏览器，共 5,184 项，0 处（12-21）
+- `qa:pages`：80 个页面 × 2 视口 × 3 浏览器，全过（12-21）
+- `test:explore`：Chromium / Firefox / WebKit 各 151/151（12-21）
+- 真实点击：14 个页面 × 3 种宽度 × 3 浏览器，每个选项都点过来点回去（每个浏览器 360 次），5,243 处按键和链接没有一个被盖住；12-21 只重跑了地球页、探索总览和首页，三个浏览器各 299 处，也没有被盖住
+- axe：162 个页面/主题组合 clean；手机宽度加上 WCAG 2.2 的规则（触控目标大小）再查一遍，也 clean（12-21）
+- private：0 处；fonts:check：缺 0 字（12-21）
+- `test:intro`（含机库抵达动画）：Chromium / Firefox / WebKit 各 60/60；`test:music`：各 23/23；locale scroll：9/9；blog filter/search：24/24（12-21 在 Chromium 重跑这四项，全过）
+- `test:nav`：Chromium / Firefox / WebKit 全过（12-21，往返路线里加上了地球页）。WebKit 会在控制台写“too many active WebGL contexts”：Safari 把已经释放的 WebGL 也算进 16 个，等回收内存时才扔，满了就自己扔掉最旧的（都是离开了的页面的），测试把这两行单独数出来
 - 网慢、页面分段到达时：首页、项目页和 12 个探索页面的手机和桌面宽度都不跳
-- links：360 条，0 失败（LinkedIn 999 是反爬）
+- links：369 条，0 失败（12-21；LinkedIn 999 是反爬）
 - Chromium / Firefox / WebKit（本机，有显卡）：3D、主题、转盘、手机点站点都正常；珠海站点和经历配图在桌面、手机、减弱动效、关掉脚本时也都查过
-- 帧率（本机，有显卡）：首页和每个探索页面在最忙的时候都是 60 帧，桌面 2 倍屏和手机 3 倍屏都量过，开着音乐也一样；开场动画也是 60 帧
+- 帧率（本机，有显卡）：首页和每个探索页面在最忙的时候都是 60 帧，桌面 2 倍屏和手机 3 倍屏都量过，开着音乐也一样；开场动画也是 60 帧（地球页 12-21 量过，转到一条航线、再转到另一条时也是 60 帧）
 - Lighthouse（服务器开 gzip，同 GitHub Pages；有显卡的 Mac，深色模式）：四语首页手机 92–96、桌面 99–100（站内换页的路由脚本 5.7 KB，手机上大约少 1 分）；探索页面手机 93–98、桌面 100；
-  无障碍、最佳实践、SEO 全部 100。最低的是大桥页（手机 93），其次探索总览和电传打字机页（94）。要单独跑，机器忙时会掉几分，多测几次
+  无障碍、最佳实践、SEO 全部 100。最低的是大桥页（手机 93），其次探索总览和电传打字机页（94）。
+  12-21 重测：地球页手机 97、桌面 100；探索总览手机 94、桌面 100。要单独跑，机器忙时会掉几分，多测几次
 - 用 `astro preview` 预览时，Safari / WebKit 会说字体“预加载了却没用”并下载两次，那是预览服务器的响应头造成的，GitHub Pages 上没有
 - 结果文件：`docs/media/qa/lighthouse.json`、`docs/media/qa/three-browser-pages.json`、`docs/media/qa/report.json`
 

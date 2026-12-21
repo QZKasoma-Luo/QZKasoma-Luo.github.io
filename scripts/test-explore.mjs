@@ -167,6 +167,14 @@ const use = {
     await page.click('[data-play]');
     check('campus: the lap runs', await until(page, (m) => document.querySelector('[data-month]').valueAsNumber !== m, before));
   },
+  async earth(page) {
+    const hot = () => page.locator('.mark.is-hot:not(.is-off)').evaluateAll((marks) => marks.map((m) => m.dataset.place).sort().join());
+    await page.click('[data-route="10"]');
+    check('earth: a route can be picked', (await page.getAttribute('[data-route="10"]', 'aria-pressed')) === 'true');
+    check('earth: the earth turns to name its two places', await until(page, () => [...document.querySelectorAll('.mark.is-hot:not(.is-off)')].map((m) => m.dataset.place).sort().join() === 'bangkok,zhuhai'), await hot());
+    await page.click('[data-home]');
+    check('earth: and all of them come back', await until(page, () => !document.querySelector('[data-route][aria-pressed="true"], .mark.is-hot') && document.querySelectorAll('.mark:not(.is-off)').length >= 8), await hot());
+  },
   async coasts(page) {
     const at = () => page.locator('[data-push]').evaluate((el) => el.valueAsNumber);
     await page.click('[data-to="0"]');

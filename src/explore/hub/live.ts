@@ -4,6 +4,8 @@ import { pageSignal } from '../../lib/page';
 import { Spring, TAU, clamp, smooth } from '../../scene/math';
 import { saver } from '../../scene/support';
 import { Player, gesture } from '../kit/player';
+import { CITIES } from '../globe/routes';
+import type { City } from '../globe/routes';
 import { EYE, Globe, HOME, sunOver } from './globe';
 import { LOOKS } from './looks';
 import { unpack } from './pack';
@@ -38,12 +40,17 @@ export interface Place {
 
 /** Seconds in one formation, and until the tour takes over from the reader. */
 const STAY = { globe: 7, page: 4.8, hand: 4.5 };
+/** The page of the globe itself: its dots are the globe's, so its row calls up the globe and the tour shows it once. */
+const GLOBE = 'earth';
 
 export async function mount(host: HTMLElement, canvas: HTMLCanvasElement, order: string[], tell: Told, { night = false, later = false, roof }: Place = {}): Promise<Hub> {
   const root = document.documentElement, dark = () => night || root.dataset.theme === 'dark', press = createPress(canvas), globe = new Globe(), signal = pageSignal(host);
   globe.dark = dark();
   globe.sun = sunOver(new Date());
-  const swarm = new Swarm(globe.n, globe), touch: Touch = { x: 0, y: 0, k: 0 }, tags = (['zhuhai', 'victoria'] as const).map((city) => ({ city, el: host.querySelector<HTMLElement>(`[data-tag=${city}]`)! }));
+  const swarm = new Swarm(globe.n, globe), touch: Touch = { x: 0, y: 0, k: 0 }, tags = (Object.keys(CITIES) as City[]).flatMap((city) => {
+    const el = host.querySelector<HTMLElement>(`[data-tag=${city}]`);
+    return el ? [{ city, el }] : [];
+  });
   const spin = new Spring(0, 0.5, 1), tip = new Spring(0, 0.5, 1), yaw = new Spring(0, 0.9, 1), pitch = new Spring(0, 0.9, 1), push = new Spring(0, 2.6, 1), shade = new Spring(0, 0.42, 1);
   let shown: string | null = null, wanted: string | null = null, model: Model | null = null;
   let touring = false, hand = false, held = false, left = STAY.globe, since = 9, still = 0, dusk = 0, unit = 300, middle = [0, 0];
@@ -69,20 +76,24 @@ export async function mount(host: HTMLElement, canvas: HTMLCanvasElement, order:
 
   async function go(id: string | null) {
     wanted = id;
-    const tone = dark(), next = id ? await find(id) : null;
+    const tone = dark(), next = id && id !== GLOBE ? await find(id) : null;
     // By now the reader may want something else, or the same on another sheet.
-    if (wanted !== id || tone !== dark() || (id && !next) || (shown === id && model === next)) return;
+    if (wanted !== id || tone !== dark() || (id && id !== GLOBE && !next) || (shown === id && model === next)) return;
+    // From the globe to the page of the globe only the row changes.
+    const same = model === next;
     if (shown !== id) {
-      yaw.snap(0);
-      pitch.snap(0);
-      since = 0;
-      left = id ? STAY.page : STAY.globe;
+      if (!same) {
+        yaw.snap(0);
+        pitch.snap(0);
+        since = 0;
+      }
+      left = next ? STAY.page : STAY.globe;
     }
     shown = id;
     model = next;
     turn(player.time, player.quiet);
-    if (player.quiet) swarm.stand(model ?? globe);
-    else swarm.send(model ?? globe);
+    if (!same && player.quiet) swarm.stand(model ?? globe);
+    else if (!same) swarm.send(model ?? globe);
     tell.shown(id);
     player.forgive();
   }
@@ -116,7 +127,7 @@ export async function mount(host: HTMLElement, canvas: HTMLCanvasElement, order:
     step({ dt, time, quiet }) {
       since += dt;
       if (!hand && !held && left > 0 && (left -= dt) <= 0) {
-        const list = [null, ...order];
+        const list = [null, ...order.filter((id) => id !== GLOBE)];
         if (touring) {
           // If its dots never arrive, the next one gets its turn.
           left = STAY.page;
@@ -138,10 +149,10 @@ export async function mount(host: HTMLElement, canvas: HTMLCanvasElement, order:
     },
     shot: (now) => ({ swarm, night: dark() ? 1 : 0, view: { ...now.look, span: now.span, cx: now.cx, cy: now.cy } }),
     after() {
-      // The cities are named as soon as the globe can be told for one.
+      // The cities are named as soon as the globe can be told for one. Those without a clock make room for the others.
       player.label(tags.map(({ el, city }) => {
         const at = globe.city(city);
-        return { el, at, hidden: shown !== null || (since < 1.25 && !player.quiet) || at[2] < 0.12 };
+        return { el, at, hidden: model !== null || (since < 1.25 && !player.quiet) || at[2] < 0.12, give: !('zone' in CITIES[city]) };
       }));
     },
   });
@@ -158,11 +169,11 @@ export async function mount(host: HTMLElement, canvas: HTMLCanvasElement, order:
 
   let from = [0, 0];
   gesture(host, {
-    start: () => (from = shown ? [yaw.target, pitch.target] : [spin.value, tip.value]),
+    start: () => (from = model ? [yaw.target, pitch.target] : [spin.value, tip.value]),
     move(dx, dy) {
       held = true;
       push.target = 0;
-      if (shown) {
+      if (model) {
         yaw.target = clamp(from[0] + dx / 260, -0.45, 0.45);
         pitch.target = clamp(from[1] + dy / 320, -0.3, 0.3);
       } else {
@@ -174,9 +185,9 @@ export async function mount(host: HTMLElement, canvas: HTMLCanvasElement, order:
     },
     end(vx, vy) {
       held = false;
-      still = shown ? 1.4 : 5;
-      left = Math.max(left, STAY.hand + (shown ? 0 : 2));
-      if (shown) return;
+      still = model ? 1.4 : 5;
+      left = Math.max(left, STAY.hand + (model ? 0 : 2));
+      if (model) return;
       spin.target = spin.value + (vx / unit) * 0.5;
       tip.target = clamp(tip.value + (vy / unit) * 0.25, -1.6, 0.9);
       spin.velocity = vx / unit;
@@ -190,7 +201,7 @@ export async function mount(host: HTMLElement, canvas: HTMLCanvasElement, order:
   let all = false;
   const fetchAll = async () => {
     if (!(all = !saver())) return;
-    for (const id of order) await find(id);
+    for (const id of order) if (id !== GLOBE) await find(id);
   };
   if (!later) void fetchAll();
   root.addEventListener('themechange', () => {

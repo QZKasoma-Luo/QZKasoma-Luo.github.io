@@ -257,7 +257,7 @@ src/
   opening/           the hangar's arrival (arrival.ts, landing.ts), and where the cameras of it and of the
                      opening put the engines, lights and windows (npm run opening, npm run arrival)
   scene/             hero model, WebGL2 renderer, camera stations
-  explore/           the eleven live pages under /explore/: shared kit, one folder for each page
+  explore/           the twelve live pages under /explore/: shared kit, one folder for each page
   posters/           project posters, drawn at build time
   content/           Markdown entries (projects, research, experience, blog, pages)
   data/              site.yaml (site-wide details), resume.yaml (degrees, skills, certificates)
@@ -281,11 +281,12 @@ hero is a small 3D model of a coast with a sensor network under it, after the Io
 Across the water stands Zhuhai, where the production dashboard was built. A still is shown
 first and a live view takes over at the same second on wide screens with a GPU.
 
-`/explore/` leads to eleven live pages: a 2024 Mazda3 sedan in a spaceship that has the résumé in
+`/explore/` leads to twelve live pages: a 2024 Mazda3 sedan in a spaceship that has the résumé in
 its cabins (its doors, hood and trunk open), the UVic campus as a turntable, the two coasts at one scale, the Hong
 Kong–Zhuhai–Macao Bridge, six machines to take apart, a sensor network under attack, a production
 line, k-nearest neighbours on the graphics chip, eight posters, a viewfinder for most of these,
-and a teleprinter that prints blog titles, the résumé, and whatever is typed. They use the same
+a teleprinter that prints blog titles, the résumé, and whatever is typed, and Earth Online: a
+globe with the places explored so far and the routes between them. They use the same
 approach as the hero, without a 3D library. Each page says below its stage what is measured and
 what is made up, and shows the part of the résumé it belongs to.
 

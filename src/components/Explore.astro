@@ -1,12 +1,15 @@
 ---
 // The Explore set on the front page: the crowd of dots on a dark sheet, and a print of
 // every page. Point at a print and the dots stand like its model.
+import { CITIES } from '../explore/globe/routes';
 import { LOOKS } from '../explore/hub/looks';
 import { PAGES, href } from '../explore/pages';
 import '../explore/view.css';
 import Icon from './Icon.astro';
 
 const { w, h, x, y } = LOOKS.wide;
+/** The cities without a clock on the hub: their names only, and not on a phone. */
+const others = Object.entries(CITIES).flatMap(([id, city]) => ('zone' in city ? [] : [[id, city.name] as const]));
 ---
 
 <section class="section live night" id="explore">
@@ -23,9 +26,10 @@ const { w, h, x, y } = LOOKS.wide;
         <div class="marks" aria-hidden="true" data-i18n-parts>
           <div class="mark is-off" data-tag="zhuhai" data-rise="26"><span>Zhuhai</span></div>
           <div class="mark is-off" data-tag="victoria" data-rise="26"><span>Victoria</span></div>
+          {others.map(([id, name]) => <div class="mark is-off is-minor" data-tag={id} data-rise="16"><span>{name}</span></div>)}
         </div>
       </div>
-      <p class="live-text live-lead">Eleven live pages about my work and the places I know, drawn in your browser while you watch.</p>
+      <p class="live-text live-lead">Twelve live pages about my work and the places I know, drawn in your browser while you watch.</p>
       <ul class="live-list">
         {PAGES.map((page, i) => (
           <li>
@@ -144,17 +148,7 @@ const { w, h, x, y } = LOOKS.wide;
     object-fit: cover;
     transition: transform 0.5s var(--ease);
   }
-  /* Eleven prints fill four rows of three: the first is two wide and as high as the others. */
-  @media (min-width: 901px) {
-    .live-list li:first-child {
-      grid-column: span 2;
-    }
-    .live-list li:first-child img {
-      aspect-ratio: auto;
-      height: calc((100cqi - 2 * var(--gap)) / 4.8);
-      object-position: 50% 64%;
-    }
-  }
+  /* Twelve prints fill four rows of three. */
   .live-page .mono {
     font-size: 0.75rem;
   }

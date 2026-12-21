@@ -3,7 +3,7 @@
 interface Props {
   name:
     | 'dial' | 'about' | 'research' | 'projects' | 'experience' | 'blog' | 'contact' | 'resume' | 'sun' | 'moon' | 'menu' | 'close' | 'next' | 'back' | 'out' | 'down'
-    | 'explore' | 'ring' | 'bridge' | 'coast' | 'machine' | 'network' | 'line' | 'digits' | 'poster' | 'camera' | 'tape' | 'car' | 'lamp' | 'sound' | 'music' | 'play' | 'pause' | 'reset' | 'layers' | 'top' | 'names' | 'section';
+    | 'explore' | 'ring' | 'bridge' | 'coast' | 'machine' | 'network' | 'line' | 'digits' | 'poster' | 'camera' | 'tape' | 'car' | 'map' | 'lamp' | 'sound' | 'music' | 'play' | 'pause' | 'reset' | 'layers' | 'top' | 'names' | 'section';
 }
 const { name } = Astro.props;
 ---
@@ -115,6 +115,13 @@ const { name } = Astro.props;
       <path d="M1.5 5h21M1.5 19h21" />
       <path fill="currentColor" stroke="none" d="M3.6 7.6h3v3h-3zM3.6 15h3v2h-3zM10.5 7.6h3v3h-3zM17.4 11.2h3v2.6h-3zM17.4 15h3v2h-3z" />
       <path stroke-width="1.6" stroke-dasharray="1.6 1.6" d="M2.4 12.8h14" />
+    </Fragment>
+  )}
+  {name === 'map' && (
+    <Fragment>
+      <circle cx="12" cy="12" r="9.4" />
+      <path stroke-width="1.8" d="M7 15.2C8 7.4 16 7.4 17 15.2" />
+      <path fill="currentColor" stroke="none" d="M7 13.2 9 15.2 7 17.2 5 15.2zM17 13.2 19 15.2 17 17.2 15 15.2z" />
     </Fragment>
   )}
   {name === 'car' && (

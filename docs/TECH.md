@@ -14,7 +14,7 @@ the QA gates are in place. Deployed through GitHub Actions → GitHub Pages.
 - Project and research detail routes generated from Markdown.
 - “Field terminal” look since 2026-12: a live WebGL hero over pre-rendered stills, generated
   project posters, a navigation dial, light and dark drawing styles (section 5).
-- Explore: a hub and eleven live pages about the owner's work and the places in it, at `/explore/`
+- Explore: a hub and twelve live pages about the owner's work and the places in it, at `/explore/`
   (section 5). The résumé goes with them: degrees, skills, and certificates are on the front page
   too, and every live page shows the entries it belongs to.
 - Countdown music: one minute, made in code, that runs with the clock. It is on by default: the
@@ -210,7 +210,7 @@ and are **not** used here; every picture on this site is drawn by the code in th
 
 | Page | What it is | Where it comes from |
 | --- | --- | --- |
-| `/explore/` | 9,000 dots that form the globe and, row by row, the model of each page | Natural Earth; the pages' own models |
+| `/explore/` | 26,581 dots that form the globe with the routes of `earth` and, row by row, the model of each page in 9,000 of them | Natural Earth; the pages' own models |
 | `hangar` | The owner's car, a 2024 Mazda3 GT sedan, on the turntable of a spaceship. Six cabins hold the résumé, and the car drives to each. Its doors, hood and trunk open; under the hood the parts are named | Mazda Canada's specifications and owner's manual; the résumé; NASA's Blue Marble |
 | `campus` | The UVic campus on a turntable. Ring Road is the dial; one lap is seven years | OpenStreetMap; the résumé |
 | `coasts` | The Pearl River mouth and the sea around Victoria at one scale. A gantry turns one into the other | OpenStreetMap, public elevation data |
@@ -222,6 +222,7 @@ and are **not** used here; every picture on this site is drawn by the code in th
 | `posters` | Eight sheets in two inks, hanging from a line, each with a part that moves | The projects and places of the site |
 | `scenes` | One camera for all of it: lens, aperture, focus, shutter, hour, film, and prints to save | The models of the pages before it |
 | `teleprinter` | A machine that prints what is typed, and punches it into a tape by the real code | The blog; the résumé; the telegraph alphabet ITA2; Unihan for the numbers of Chinese characters |
+| `earth` | Earth Online: a globe that turns, with the places the owner has explored so far and the eleven routes between them. A route that is picked comes round to the front | Natural Earth; the owner's places and routes |
 
 - **Kit.** `kit/studio.ts` is the shared WebGL2 renderer (shadow → model → a page's own passes →
   ink, strokes, light → print), `kit/pen.ts` the drafting pen on top of the hero's `draft.ts`,
@@ -239,8 +240,7 @@ and are **not** used here; every picture on this site is drawn by the code in th
   `scripts/explore/`. `npm run explore:dots [-- page]` turns each model into the dots of the hub
   (weighted Voronoi stippling). Run both after changing how a model looks. In the table at the
   top of `render-explore.mjs`, `print` is the part of the still that goes on the small prints,
-  `busy` runs the scene for a while first, `stops` makes one still for each place in the hangar,
-  and `sheet` makes the front-page print larger.
+  `busy` runs the scene for a while first, and `stops` makes one still for each place in the hangar.
 - **Hangar.** `car/` holds the sedan: `form.ts` its curves, `body.ts`, `trim.ts`, `wheel.ts`, and
   `inside.ts` its parts, `coat.ts` how paint, glass, and lamps are drawn. The doors, the hood and the
   trunk lid are pieces of their own that turn on the hinges in `open.ts`; `inner.ts` draws what they
@@ -258,11 +258,19 @@ and are **not** used here; every picture on this site is drawn by the code in th
   150 ms, the speed of telex. Neither knows about the drawing, so `test:explore` reads the holes
   back as text. `ink.ts` writes the sheet and the tape into textures, one line or row at a time.
   Chinese characters go out as four figures each; that list (24 KB) loads with the first one.
+- **Earth.** `globe/routes.ts` holds the places and the routes, for the hub and for `earth`.
+  `MIDDLE` is the point of the earth that faces the reader at first, chosen so that every place
+  is in sight. The globe is one sphere: its shader draws land, sea, the 15° grid and the lines in
+  the water from `public/explore/globe-shore.webp`, the distance to the nearest shore
+  (`npm run explore:data -- shore`, from Natural Earth at 1:50m). A route is a tube along the great
+  circle that rises by a share of its length. The light stands behind the reader's left shoulder
+  and turns with the camera, so the shadows are drawn again every frame. On the hub the row of
+  `earth` calls up the globe itself, so that page has no dots of its own and the tour skips it.
 - **Weight.** What takes long runs in a worker (`kit/inworker.ts`) or in small steps, so a page
   never holds up a phone. Pictures below the stage are `loading="lazy"`; keep big ones out of CSS
   backgrounds, which a browser fetches at once wherever they stand.
-- **Data** (`npm run explore:data`) cuts public data down to small files: maps, heights, and the
-  telegraph numbers. The raw files stay in the git-ignored `.cache/explore/`; the terms are in
+- **Data** (`npm run explore:data`) cuts public data down to small files: maps, heights, the distance
+  to the shore, and the telegraph numbers. The raw files stay in the git-ignored `.cache/explore/`; the terms are in
   `THIRD_PARTY_NOTICES.md`.
 - **What is real is said on the page.** Every page has notes under the stage on what is measured,
   what is simplified, and where facts come from. Simulated figures are called a toy or invented.

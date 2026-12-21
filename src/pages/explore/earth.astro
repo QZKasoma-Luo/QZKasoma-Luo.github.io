@@ -1,0 +1,223 @@
+---
+import Icon from '../../components/Icon.astro';
+import Rail from '../../explore/Rail.astro';
+import Record from '../../explore/Record.astro';
+import Stage from '../../explore/Stage.astro';
+import { LOOKS } from '../../explore/earth/looks';
+import { PLACES, WAYS } from '../../explore/earth/globe';
+import { CITIES } from '../../explore/globe/routes';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+const km = (n: number) => `${n.toLocaleString('en-US')} km`;
+const routes = WAYS.map((w, i) => ({ i, from: CITIES[w.from].name, to: CITIES[w.to].name, km: km(w.km) }));
+---
+
+<BaseLayout title="Earth Online — Qingze Luo" description="The places I have explored so far in Earth Online: ten of them on a globe that turns, and the eleven routes between them.">
+  <Stage id="earth" title="Earth Online" looks={LOOKS} class="earth">
+    <div slot="over" class="marks" aria-hidden="true" data-i18n-parts>
+      {PLACES.map((p) => <div class="mark is-off" data-place={p.city} data-rise="22"><span>{CITIES[p.city].name}</span></div>)}
+    </div>
+
+    <p class="stage-lead earth-lead">The places I have explored so far in Earth Online, and the routes between them. Turn the earth, or pick a route to bring it round.</p>
+
+    <section class="earth-log" aria-labelledby="earth-log">
+      <h2 id="earth-log" data-i18n-parts><span>Routes</span> <b class="mono" data-i18n-skip>{routes.length}</b></h2>
+      <ol data-i18n-parts>
+        {routes.map((r) => (
+          <li>
+            <button class="earth-route" type="button" data-route={r.i} aria-pressed="false">
+              <span class="mono" data-i18n-skip>{String(r.i + 1).padStart(2, '0')}</span>
+              <span class="earth-ends"><span>{r.from}</span><i></i><span class="visually-hidden">to</span><span>{r.to}</span></span>
+              <span class="mono" data-i18n-skip>{r.km}</span>
+            </button>
+          </li>
+        ))}
+      </ol>
+    </section>
+
+    <div class="earth-keys keys">
+      <button class="btn btn-solid" type="button" data-start hidden><span>Start the live view</span><Icon name="play" /></button>
+      <button class="stage-key needs-script" type="button" data-home>Show all</button>
+    </div>
+  </Stage>
+
+  <Rail here="earth" />
+
+  <Record here="earth" show={['line', 'campus']} />
+
+  <section class="wrap facts">
+    <div>
+      <h2>The earth</h2>
+      <p>Land and sea as Natural Earth draws them at one to fifty million, with a line every 15° of latitude and longitude and two lines in the water along every shore. The sun stands behind your left shoulder, however you turn the earth.</p>
+    </div>
+    <div>
+      <h2>The routes</h2>
+      <p>Each arc follows the shortest way over the earth between its two places and rises in the middle by a share of its length. The distance beside it is the length of that way, and the light on it runs from the first place to the second.</p>
+    </div>
+    <div>
+      <h2>Sources</h2>
+      <p>The places and the routes are mine. The shore comes from <a href="https://www.naturalearthdata.com/">Natural Earth</a>, which is in the public domain.</p>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  import { onPage } from '../../lib/page';
+  import { launch } from '../../explore/kit/player';
+  import type { Earth } from '../../explore/earth/live';
+
+  // On every visit to the page (src/lib/page.ts); the live view lets go of itself when it is left.
+  onPage(() => {
+    const host = document.querySelector<HTMLElement>('[data-view]')!, canvas = host.querySelector('canvas')!;
+    const wake = launch<Earth>(host, async () => {
+      const { mount } = await import('../../explore/earth/live');
+      return mount(host, canvas);
+    });
+    const rows = [...document.querySelectorAll<HTMLButtonElement>('[data-route]')], all = document.querySelector<HTMLButtonElement>('[data-home]')!;
+    let pinned = -1;
+    const show = (i: number) => void wake().then((b) => b?.choose(i));
+    rows.forEach((row) => {
+      const i = Number(row.dataset.route);
+      row.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && show(i));
+      row.addEventListener('pointerleave', (e) => e.pointerType === 'mouse' && show(pinned));
+      row.addEventListener('focus', () => show(i));
+      row.addEventListener('blur', () => show(pinned));
+      row.addEventListener('click', () => {
+        pinned = pinned === i ? -1 : i;
+        rows.forEach((r) => r.setAttribute('aria-pressed', String(Number(r.dataset.route) === pinned)));
+        show(pinned < 0 && row.matches(':hover') ? i : pinned);
+      });
+    });
+    all.addEventListener('click', () => {
+      pinned = -1;
+      rows.forEach((r) => r.setAttribute('aria-pressed', 'false'));
+      void wake().then((b) => b?.home());
+    });
+  }, { where: '[data-stage="earth"]' });
+</script>
+
+<style is:global>
+  /* The earth stands to the right of the words, as large as the height lets it be. */
+  .earth .stage-view {
+    --side: max(var(--edge), 50cqw - 800px);
+    --u: min((100cqh - 120px) / 12.6, (100cqw - 2 * var(--side) - 500px) / 12.6);
+    --cx: calc(100cqw - var(--side) - 6.3 * var(--u));
+    --cy: calc(50cqh + 34px);
+  }
+  .earth .stage-front {
+    grid-template: "title ." auto "lead ." auto ". ." minmax(0, 1fr) "log keys" auto / minmax(0, 26rem) minmax(0, 1fr);
+    align-items: start;
+  }
+  .earth .stage-title {
+    grid-area: title;
+  }
+  .earth-lead {
+    grid-area: lead;
+    margin-top: clamp(10px, 2vh, 20px);
+  }
+  .earth-keys {
+    grid-area: keys;
+    justify-self: end;
+    align-self: end;
+  }
+  .earth-log {
+    grid-area: log;
+    width: min(21rem, 100%);
+  }
+  .earth-log h2 {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin: 0;
+    padding: 0 8px 6px;
+    border-bottom: 2px solid var(--ink);
+    font-size: 0.9375rem;
+    font-weight: 740;
+  }
+  .earth-log h2 b {
+    font-size: 0.75rem;
+  }
+  .earth-log ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .earth-route {
+    display: grid;
+    grid-template-columns: 2em minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    min-height: clamp(26px, 3.3vh, 34px);
+    padding: 0 8px;
+    border: 0;
+    border-bottom: 1px solid var(--line-strong);
+    background: color-mix(in srgb, var(--paper) 82%, transparent) linear-gradient(var(--signal), var(--signal)) 0 0 / 0 100% no-repeat;
+    color: var(--ink);
+    font: inherit;
+    font-size: 0.875rem;
+    text-align: left;
+    cursor: pointer;
+    transition: background-size 0.24s var(--ease), color 0.12s;
+  }
+  .earth-route .mono {
+    font-size: 0.75rem;
+  }
+  .earth-ends {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    font-family: var(--font-display);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  /* An arrow drawn, so no font needs one */
+  .earth-ends i {
+    flex: none;
+    width: 14px;
+    height: 8px;
+    background: currentColor;
+    clip-path: polygon(0 3px, 9px 3px, 9px 0, 14px 4px, 9px 8px, 9px 5px, 0 5px);
+  }
+  .earth-route[aria-pressed="true"],
+  .earth-route:is(:hover, :focus-visible) {
+    background-size: 100% 100%;
+    color: var(--on-signal);
+  }
+  .earth-route:focus-visible {
+    outline: 0;
+    box-shadow: inset 0 0 0 3px var(--on-signal);
+  }
+
+  @media (min-width: 901px) and (max-height: 760px) {
+    .earth-route {
+      min-height: 25px;
+    }
+  }
+  @media (max-width: 900px) {
+    .earth .stage-view {
+      --u: calc(min(100cqw, 100cqh) / 12);
+      --cx: 50cqw;
+      --cy: 50cqh;
+      height: min(100vw, 64svh);
+    }
+    .stage-front > .earth-lead {
+      order: 1;
+      margin-block: 4px 10px;
+    }
+    .stage-front > .earth-keys {
+      order: 2;
+      align-self: flex-start;
+      margin-block: 14px 8px;
+    }
+    .earth-log {
+      width: auto;
+      margin-bottom: 26px;
+    }
+    .earth-route {
+      min-height: 44px;
+      background-color: transparent;
+    }
+  }
+</style>
