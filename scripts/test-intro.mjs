@@ -4,6 +4,11 @@
 // fourth beat, and the page is there three seconds later. Escape skips it. Nothing under it scrolls
 // or is pressed meanwhile, and then the page is free. The click also starts the music (site.yaml,
 // music: click).
+//
+// The hangar has an arrival of its own, once in a visit too: the ship comes out of warp before the
+// earth, on a beat, and goes into its hall. A visit that starts there waits for a press, as the opening
+// does, and has no opening after it; coming by a link of the site it starts by itself, and a press or
+// Escape cuts it short.
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -19,6 +24,11 @@ const DESKTOP = { viewport: { width: 1440, height: 900 } }, PHONE = { viewport: 
  * little late.
  */
 const COUNT = [1650, 2150], BOOST = 3050, ESCAPE = 300, LATE = 250;
+/**
+ * The arrival: from its start to the camera in the hall, the ship out on the first beat at least
+ * 1.1 s on and 3.5 s more; from there to the free page.
+ */
+const ARRIVE = [4600, 5100], OUT = 650;
 let failures = 0;
 
 /** Runs in the page before anything else: notes when each state of the opening begins, and layout shifts. */
@@ -155,16 +165,86 @@ const run = async ([name, engine]) => {
       await link.tap();
       check('the next tap does', await page.waitForURL(/#projects$/, { timeout: 3000 }).then(() => true, () => false));
     }),
-    // It used to stay away from the hangar, whose car it showed. It shows a ship now.
-    visit('/explore/hangar/', DESKTOP, async (page) => check('the hangar shows it too', await reach(page, 'waiting'))),
+    visit('/explore/hangar/', DESKTOP, async (page) => {
+      check('the hangar shows its arrival', (await reach(page, 'waiting')) && (await page.getAttribute('#qz-intro', 'data-mode')) === 'arrival');
+      check('which asks for a click', /^PORTFOLIO \/ 2026 \/ 27 \/ CLICK TO START$/i.test(await words(page)), await words(page));
+      await page.waitForTimeout(2200);
+      check('and waits for the visitor', (await times(page)).arriving === undefined && (await page.locator('#qz-intro').isVisible()));
+      check('with the music', (await music(page)) === 'off');
+      await page.mouse.click(700, 450);
+      check('a click starts it', await reach(page, 'arriving', 1000));
+      check('and the music', await page.waitForFunction(() => ['loading', 'on'].includes(document.querySelector('[data-music-key]')?.dataset.state), null, { timeout: 1000 }).then(() => true, () => false), await music(page));
+      await reach(page, 'gone', 9000);
+      const { arriving, leaving, gone } = await times(page), wall = (await page.evaluate(() => window.opening.wall.leaving)) % 500;
+      check('it goes into the hall on the beat', leaving - arriving > ARRIVE[0] - 40 && leaving - arriving < ARRIVE[1] + LATE && Math.min(wall, 500 - wall) < 60, `${Math.round(leaving - arriving)} ms after the click, ${wall} ms past a beat`);
+      check('and the hangar comes through its light', gone - leaving > OUT - 100 && gone - leaving < OUT + LATE, `${Math.round(gone - leaving)} ms`);
+      check('then the hangar is free', await free(page));
+      const moved = await page.evaluate(() => window.opening.moved);
+      check('nothing on it moves for the arrival', moved < 0.01, moved.toFixed(4));
+      await page.reload({ waitUntil: 'load' });
+      check('a refresh in the same visit does not show it again', await idle(page));
+      await page.click('header a.brand');
+      await page.waitForURL(base, { waitUntil: 'load' });
+      check('nor is there an opening after it, the click having started the music', await idle(page));
+    }),
+    visit('/explore/', DESKTOP, async (page) => {
+      const by = async (what) => {
+        await page.evaluate(() => (window.opening.at = {}));
+        await page.click('main a.hub-row[href="/explore/hangar/"]');
+        await page.waitForURL(/\/explore\/hangar\/$/);
+        check(`by a link of the site ${what}`, await reach(page, 'arriving', 1500));
+      };
+      await reach(page, 'waiting');
+      await page.keyboard.press('Escape');
+      await reach(page, 'gone');
+      await by('it starts by itself');
+      check('without waiting for a press', (await times(page)).waiting === undefined);
+      await reach(page, 'gone', 9000);
+      check('and the hangar is free after it', await free(page));
+      await page.goBack();
+      await page.waitForURL(/\/explore\/$/);
+      await page.click('main a.hub-row[href="/explore/hangar/"]');
+      await page.waitForURL(/\/explore\/hangar\/$/);
+      await page.waitForTimeout(400);
+      check('the next time in the visit, the hangar is there at once', await idle(page));
+
+      await page.goto(new URL('/explore/', base).href, { waitUntil: 'load' });
+      await anew(page);
+      await reach(page, 'waiting');
+      await page.keyboard.press('Escape');
+      await reach(page, 'gone');
+      await by('in a new visit, again');
+      await page.waitForTimeout(600);
+      const blog = await page.locator('header').getByRole('link', { name: 'Blog', exact: true }).first().boundingBox();
+      await page.mouse.click(blog.x + blog.width / 2, blog.y + blog.height / 2);
+      await reach(page, 'gone', 1500);
+      const at = await times(page);
+      check('a click cuts it short', at.gone - at.leaving < ESCAPE + LATE && (await free(page)), `${Math.round(at.gone - at.leaving)} ms`);
+      await page.waitForTimeout(500);
+      check('and does not press the link behind it', /\/explore\/hangar\/$/.test(page.url()), page.url());
+    }),
+    visit('/explore/hangar/', PHONE, async (page) => {
+      await reach(page, 'waiting');
+      const touch = await page.evaluate(() => matchMedia('(hover: none)').matches), said = await words(page);
+      check(`on a phone the arrival asks for a ${touch ? 'tap' : 'click'}`, new RegExp(`${touch ? 'TAP' : 'CLICK'} TO START$`, 'i').test(said), said);
+      await page.touchscreen.tap(195, 500);
+      check('a tap starts it', await reach(page, 'arriving', 1000));
+      await page.keyboard.press('Escape');
+      await reach(page, 'gone');
+      check('Escape cuts it short', await free(page));
+    }),
+    visit('/explore/hangar/', { ...DESKTOP, reducedMotion: 'reduce' }, async (page) => check('reduced motion leaves the arrival out', await idle(page))),
+    visit('/explore/hangar/?intro=off', DESKTOP, async (page) => check('?intro=off leaves the arrival out', await idle(page))),
     visit('/', { ...DESKTOP, reducedMotion: 'reduce' }, async (page) => check('reduced motion leaves it out', await idle(page))),
     visit('/', { ...DESKTOP, javaScriptEnabled: false }, async (page) => check('without scripts it does not cover the page', !(await page.locator('#qz-intro').isVisible()))),
-    ...['zh', 'ja', 'ko'].map((lang) =>
-      visit(`/${lang}/`, DESKTOP, async (page) => {
-        await reach(page, 'waiting');
-        const said = await words(page);
-        check(`it speaks ${lang}`, !/[a-z]{4}/i.test(said), said);
-      }),
+    ...['zh', 'ja', 'ko'].flatMap((lang) =>
+      ['', 'explore/hangar/'].map((path) =>
+        visit(`/${lang}/${path}`, DESKTOP, async (page) => {
+          await reach(page, 'waiting');
+          const said = await words(page);
+          check(`${path ? 'the arrival' : 'it'} speaks ${lang}`, !/[a-z]{4}/i.test(said), said);
+        }),
+      ),
     ),
   ]);
   await browser.close();

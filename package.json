@@ -24,6 +24,7 @@
     "scene": "node scripts/render-scene.mjs",
     "explore": "node scripts/render-explore.mjs",
     "opening": "node scripts/render-opening.mjs",
+    "arrival": "node scripts/render-arrival.mjs",
     "explore:data": "node scripts/explore-data.mjs",
     "explore:dots": "node scripts/explore-dots.mjs",
     "og": "node scripts/render-og.mjs",

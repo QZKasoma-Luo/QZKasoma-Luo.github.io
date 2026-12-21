@@ -28,7 +28,7 @@ const sheets = PLACES.map((id, i) => {
 const shown = PLACES.map((id) => `.hangar:has([value="${id}"]:checked) [data-for="${id}"]`).join(',');
 ---
 
-<BaseLayout title="Orbital hangar — Qingze Luo" description="My 2024 Mazda3 GT on the turntable of a spaceship. Six cabins round it hold my résumé: pick one and the car drives there." darkHead>
+<BaseLayout title="Orbital hangar — Qingze Luo" description="My 2024 Mazda3 GT on the turntable of a spaceship. Six cabins round it hold my résumé: pick one and the car drives there." darkHead arrival>
   <style is:inline set:html={`${sheets}${shown}{visibility:visible}@media(max-width:900px){${shown}{display:block}}`}></style>
   <Stage id="hangar" title="Orbital hangar" looks={LOOKS} still="hangar-car" stills={[...PLACES]} themed night class="hangar night">
     <div slot="over" class="hangar-veil" aria-hidden="true"></div>

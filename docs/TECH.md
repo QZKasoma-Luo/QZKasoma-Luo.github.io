@@ -25,6 +25,9 @@ the QA gates are in place. Deployed through GitHub Actions → GitHub Pages.
   counts 3, 2, 1 on the beat of the music, which the click has started, goes on the fourth beat,
   and nears the speed of light until the page comes out of the flash, about 5 s after the click;
   Escape skips it. Plays once in a visit: not again on a refresh or after a link (section 6).
+- Hangar arrival: on the way into the hangar the same ship drops out of warp in front of the earth,
+  on a beat, the windows of the hall in its bow light up, and the camera goes in through them. Once
+  in a visit; by itself after a link of the site, after a click where a visit starts (section 6).
 - Four legacy course-note posts migrated and published with a “Course notes” label; RAG demo entry is public as “In progress”.
 - pigy Android app entry is public as “In progress”, with its milestone status and no public repository/build claim.
 - Self-hosted fonts, OG card, 2023 pig-avatar favicon and profile, robots.txt.
@@ -32,7 +35,8 @@ the QA gates are in place. Deployed through GitHub Actions → GitHub Pages.
   `npm run test:music`, `npm run test:nav`, `npm run qa:browsers`, `npm run qa:pages`, `npm run check:links`, `npm run check:private`,
   `npm run fonts:check`, `scripts/axe.mjs`, `scripts/record-intro.mjs`.
 - Artwork scripts, run by hand and committed: `npm run scene`, `npm run explore`,
-  `npm run explore:dots`, `npm run explore:data`, `npm run og`, `npm run fonts`, `npm run music`, `npm run opening`.
+  `npm run explore:dots`, `npm run explore:data`, `npm run og`, `npm run fonts`, `npm run music`, `npm run opening`,
+  `npm run arrival`.
 - Lighthouse, gzip on, dark theme, on a Mac with a GPU, where the live scenes load. Performance
   on the four home pages: mobile 92–96, desktop 99–100 (the router of section 3 costs about a point
   on a phone: 5.7 KB more script). On the Explore pages, the hub included:
@@ -132,6 +136,9 @@ of a view transition has no animation, and only the theme key slides its sheet, 
   behind. To stay well under, `accelerated()` and `able()` (`scene/support.ts`) ask once a visit.
 - The opening runs once, with the first document. Its script is not run again for a page that
   comes in place, and if back or forward changes the page while it still waits, it goes with it.
+- The hangar's arrival comes in place too: `src/opening/landing.ts` runs once a visit, fetches its
+  pictures in `astro:before-preparation`, shows the hangar's overlay in `astro:before-swap`, before
+  the new page is painted, and starts it in `astro:after-swap`.
 
 Why Astro: static HTML by default, first-class content collections, image optimization,
 and a clean path to GitHub Pages. Alternative considered: Eleventy (simpler but more glue
@@ -388,6 +395,42 @@ One minute in C minor at 120 beats, so every second falls on a beat, and the hit
 - The words are set in the display face. Their Chinese, Japanese, and Korean are in the translation
   caches, and `npm run fonts` puts their characters into the heading fonts.
 
+### The hangar's arrival
+
+The user asked for it on 2026-12-20: the hangar plays the ship arriving by warp in front of the
+earth, then goes into the hangar, also once. `src/opening/arrival.ts` draws it in the overlay of
+`Opening.astro`, which `BaseLayout` gives `arrival` on the hangar (`data-mode="arrival"`).
+
+- Once in a visit, by `sessionStorage` `qz-hangar-seen`, set when it starts. Never on reduced
+  motion, without scripts, or with `?intro=off`.
+- Coming from another page of the site (`landing.ts`), it starts by itself; a press skips it in
+  0.3 s, and the click of that press is dropped. A visit that starts at the hangar gets it in place
+  of the opening: it waits for a click, a tap, a key or the wheel, as the opening does (the click
+  starts the music), and sets `qz-intro-seen` too, so no opening follows on the front page.
+- On a beat: the ship comes out on the first beat at least 1.1 s after the start, later by a beat
+  if its picture is not there yet. Escape skips it at any time.
+
+| After the ship comes out | What happens |
+| --- | --- |
+| Before | Light gathers at the point where it will come out; the stars are drawn in towards it, rings close in |
+| 0 s | A flash and a ring going out; the ship bursts out of the point, smeared back and blue, and the camera shakes |
+| 0–1.5 s | It brakes, then glides to a stop before the earth, its strobes flashing |
+| 2.0–2.5 s | The lights of the hall come on, pane by pane from aft to fore, some with a flicker |
+| 2.5–3.5 s | The camera goes for the middle pane, faster and faster; the windows grow till all is their light |
+| 3.5–4.15 s | The hangar comes through the light |
+
+- `npm run arrival` (`scripts/render-arrival.mjs`) draws the ship from ahead, with a camera that
+  looks along its way, for a wide and a tall screen (`public/arrival/ship-*.avif`), and writes where
+  its way vanishes, its lights, and the four corners of every pane of the hall to
+  `src/opening/arrival.json`. As the ship comes nearer, its picture grows about that point. The
+  hall's windows are drawn dim; the page lights them pane by pane, its own panes over the picture,
+  so they stay sharp as the camera comes near.
+- The earth is drawn in Node from NASA's Blue Marble at full size, nine samples a pixel, with the
+  light of the hangar's window (`public/arrival/earth-*.avif`), and the page puts it where the same
+  camera sees it.
+- Near the hall only the part of a picture that is on the screen is drawn, so the last frames are
+  as quick as the others (60 fps in all three browsers).
+
 ## 7. Testing and release gates
 
 - Playwright screenshots in **Chromium, WebKit, Firefox** at desktop + iPhone widths.
@@ -400,7 +443,10 @@ One minute in C minor at 120 beats, so every second falls on a beat, and the hit
   waits for the visitor; a click, a tap, a key, or the wheel starts the countdown, the ship goes on
   the fourth beat of the music, and the page is there 3 s later; Escape ends it in 0.3 s. The click
   starts the music. It scrolls and moves nothing on the page, does not press a link
-  behind it, and speaks every language of the site, in all three browsers.
+  behind it, and speaks every language of the site, in all three browsers. The hangar's arrival:
+  it waits where a visit starts, then goes into the hall on a beat; after a link it starts by
+  itself; a click cuts it short without pressing the link behind it; once in a visit, and no
+  opening after it.
 - `npm run test:music`: nothing is loaded before the first click, except while the opening waits:
   then the file comes, and the click that starts the opening starts the music at once, but not for
   who turned it off. The music is at the second of the

@@ -74,7 +74,7 @@ Serve `dist/` on `http://127.0.0.1:4322/`, then run:
 npm run check
 npm run build
 npm run i18n:offline
-npm run test:intro            # the opening animation, in all three browsers
+npm run test:intro            # the opening and the hangar's arrival, in all three browsers
 npm run test:locale           # language switch keeps the reading position
 npm run test:blog             # blog category filters and keyword search
 npm run test:explore          # the Explore pages; BROWSER=webkit or firefox for the others
@@ -254,7 +254,8 @@ This exists so an unchecked bullet, date, or number cannot accidentally ship.
 ```
 src/
   components/        Header, Footer, Hero, Pass, Poster, Dial, Explore, Opening animation
-  opening/           the camera of the opening and where its engines and lights are (npm run opening)
+  opening/           the hangar's arrival (arrival.ts, landing.ts), and where the cameras of it and of the
+                     opening put the engines, lights and windows (npm run opening, npm run arrival)
   scene/             hero model, WebGL2 renderer, camera stations
   explore/           the eleven live pages under /explore/: shared kit, one folder for each page
   posters/           project posters, drawn at build time
@@ -297,6 +298,7 @@ npm run og              # share card, from the served build on 127.0.0.1:4322
 npm run fonts           # CJK heading fonts, after new titles or posts
 npm run music           # the countdown music, after a change in scripts/music/; needs ffmpeg
 npm run opening         # the ship of the opening, after a change in scripts/explore/ship.ts
+npm run arrival         # the ship and the earth of the hangar's arrival, after a change in ship.ts
 ```
 
 All of them write into `public/` or `src/explore/` and are committed; CI does not run them. The
@@ -342,6 +344,23 @@ design in the mood of the big ships of *Arknights: Endfield*; nothing of either 
 
 `?intro=off` is a QA-only bypass used by the screenshot scripts.
 
+### Hangar arrival
+
+`src/opening/arrival.ts` — the hangar (`/explore/hangar/`) has an arrival of its own, once in a
+visit too: light gathers ahead, the same ship drops out of warp on a beat of the music in front of
+the earth and glides to a stop, the windows of the hall in its bow light up pane by pane, and the
+camera rushes in through them; the hangar comes through their light, about 5 s after the start.
+
+- coming by a link of the site it starts by itself (`landing.ts` fetches its pictures as the link
+  is followed); a press or Escape cuts it short, and that press does not reach the page;
+- a visit that starts at the hangar waits for a click, like the opening, and that click starts the
+  music; that visit has no opening after it;
+- the same rules as the opening otherwise: never on reduced motion or without scripts, no layout
+  shift, `?intro=off` leaves it out;
+- `npm run arrival` draws the ship from ahead and the top of the earth, from NASA's Blue Marble, for
+  a wide and a tall screen (`public/arrival/`, 30–150 KB a picture), and writes where the ship's
+  lights and each pane of the hall are to `src/opening/arrival.json`.
+
 ## Deploy
 
 The workflow is `.github/workflows/deploy.yml`. It builds on pushes to `main` and publishes
@@ -373,7 +392,7 @@ private key.
 ```bash
 npm run check          # Astro + TypeScript + content schemas
 npm run build
-npm run test:intro     # waits / click, key, wheel / Escape / once a visit / reduced motion
+npm run test:intro     # waits / click, key, wheel / Escape / once a visit / reduced motion; the arrival too
 npm run check:links    # needs a running preview server
 npm run check:private  # scans src, public, and dist
 npm run qa:browsers    # Chromium, WebKit, Firefox screenshots into docs/media/qa

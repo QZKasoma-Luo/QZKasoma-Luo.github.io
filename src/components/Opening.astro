@@ -13,14 +13,22 @@
 //
 // It plays once in a visit (a tab, as long as it is open): after the ship has gone, or Escape, no
 // refresh and no link brings it back. Not with reduced motion, and not with ?intro=off.
+//
+// The hangar (`arrival`) has an arrival of its own in this overlay instead: the same ship comes out of
+// warp in front of the earth and the camera goes into its hall (src/opening/arrival.ts). It is drawn
+// by a module, which starts it on any page the visitor comes to the hangar from (landing.ts).
 import ship from '../opening/ship.json';
 
+interface Props {
+  arrival?: boolean;
+}
+const { arrival = false } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 /** For each shape its files, narrowest first: [width, address]. */
 const files = Object.fromEntries(Object.entries(ship).map(([shape, { sizes }]) => [shape, sizes.map((width) => [width, `${base}opening/ship-${shape}-${width}.avif`])]));
 ---
 
-<div id="qz-intro" class="intro" hidden aria-hidden="true">
+<div id="qz-intro" class="intro" hidden aria-hidden="true" data-arrival={arrival ? '' : undefined}>
   <canvas class="intro-sky"></canvas>
   <p class="intro-corner" data-i18n-parts><i class="intro-mark"></i><span>Portfolio</span></p>
   <p class="intro-corner intro-right" data-i18n-skip>2026 / 27</p>
@@ -182,6 +190,17 @@ const files = Object.fromEntries(Object.entries(ship).map(([shape, { sizes }]) =
   .intro[data-state="leaving"] :is(.intro-corner, .intro-start) {
     visibility: hidden;
   }
+  /* The hangar's arrival: no countdown, and words only while it waits, over the earth. */
+  .intro[data-mode="arrival"] .intro-count {
+    display: none !important;
+  }
+  .intro[data-mode="arrival"]:not([data-state="waiting"]) :is(.intro-corner, .intro-start) {
+    opacity: 0;
+    animation: none;
+  }
+  .intro[data-mode="arrival"] .intro-start {
+    text-shadow: 0 0 14px rgba(255, 226, 150, 0.6), 0 1px 12px rgba(0, 6, 20, 0.95);
+  }
   @media (prefers-reduced-motion: reduce) {
     .intro {
       display: none !important;
@@ -197,6 +216,25 @@ const files = Object.fromEntries(Object.entries(ship).map(([shape, { sizes }]) =
     const root = document.documentElement;
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const skip = new URLSearchParams(location.search).get('intro') === 'off';
+
+    // The hangar's arrival stands in for all of this (src/opening/arrival.ts), once in a visit. Its
+    // drawing comes with a module, a moment later: until then the overlay waits, dark, and keeps a
+    // press for it.
+    if (el.dataset.arrival !== undefined) {
+      let gone = false;
+      try {
+        gone = sessionStorage.getItem('qz-hangar-seen') === '1';
+      } catch {}
+      if (reduceMotion || skip || gone) return;
+      el.hidden = false;
+      el.dataset.mode = 'arrival';
+      el.dataset.state = 'waiting';
+      root.classList.add('intro-active');
+      window.addEventListener('pointerdown', (event) => {
+        if (event.button === 0) el.dataset.pressed = '1';
+      }, { passive: true, once: true });
+      return;
+    }
 
     // Once in a visit. The mark is set when the ship goes off or Escape is pressed, not when it
     // shows: who refreshes before that has not seen it yet. Pages that change in place never run
@@ -713,4 +751,8 @@ const files = Object.fromEntries(Object.entries(ship).map(([shape, { sizes }]) =
     // The first picture comes with the page, before anything of it.
     frame(performance.now());
   })();
+</script>
+
+<script>
+  import '../opening/landing';
 </script>

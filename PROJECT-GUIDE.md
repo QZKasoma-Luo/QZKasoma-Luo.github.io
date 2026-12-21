@@ -39,6 +39,7 @@ src/
                      Hero（首屏）/ Sky（数字与太阳）/ Pass（工牌）/ Poster / Dial（导航转盘）/ Icon
                      Explore（首页的“探索”版块）
   opening/ship.json  开场飞船的镜头、引擎和灯的位置（npm run opening 写出）
+  opening/arrival.*  机库抵达动画：arrival.ts（画面）、landing.ts（站内换页时接上）、arrival.json（npm run arrival 写出）
   scene/             首屏 3D 模型：terrain + parts（建模）、shaders + renderer（WebGL2，无第三方库）、
                      stage（镜头与动画）、layout（构图）、mount（交互）、worker
   explore/           十一个动态页面：pages.ts（清单）、kit/（共用画笔、渲染器、播放器）、每页一个文件夹、
@@ -65,7 +66,7 @@ scripts/
   i18n-build.mjs     构建时翻译 + 本地化路由 + RSS + sitemap
   qa-browsers.mjs    三浏览器首页截图
   three-browser-pages.mjs  三浏览器关键页检查
-  test-intro.mjs     开场动画：等点击、倒计时跟着音乐的拍子、起飞到页面出现的时长、Esc 跳过、不滚动不误点、每次访问只播一次、点击同时开音乐、三种语言（npm run test:intro，三个浏览器）
+  test-intro.mjs     开场动画：等点击、倒计时跟着音乐的拍子、起飞到页面出现的时长、Esc 跳过、不滚动不误点、每次访问只播一次、点击同时开音乐、三种语言；机库抵达动画也在里面（npm run test:intro，三个浏览器）
   test-locale-scroll.mjs  语言切换保留位置
   test-blog.mjs      博客筛选 / 搜索
   test-explore.mjs   十一个探索页面：动起来、手机、减弱动效、关掉脚本、主要操作（npm run test:explore）
@@ -77,6 +78,7 @@ scripts/
   record-intro.mjs   录开场视频（等两秒后点击，录到页面出现）
   render-scene.mjs   由 3D 模型导出首屏静帧、珠海配图和等高线图（npm run scene）
   render-opening.mjs 把开场的飞船（explore/ship.ts）画成宽屏和竖屏两张图（npm run opening）
+  render-arrival.mjs 把机库抵达动画的飞船（从正前方看）和地球画成图（npm run arrival）
   render-explore.mjs 由探索页面的模型导出静帧和缩略图（npm run explore [-- 页面]）
   explore-dots.mjs   把每页的模型变成 /explore/ 上的点（npm run explore:dots [-- 页面]）
   explore-data.mjs   把公开地图数据裁成小文件（npm run explore:data）
@@ -204,7 +206,7 @@ blog 的 `category` 三选一：`life`（个人生活分享）、`course`（课�
 - 首屏 3D 和探索页面会等页面出来（`intro-active` 去掉）再启动，不和动画抢主线程。
 - `<Opening />` 必须放在 `<body>` 最前面：放后面的话，网慢时会先闪一下浅色页面，再被深色开场盖住。
 - 手机上“点一下开始”的那一下点击会被吃掉，不然会误点到后面的链接；空格、方向键、翻页键和滚轮也不会滚动后面的页面，只会让飞船出发。
-- 机库页也播放开场：以前跳过是因为开场里是同一辆车，现在是飞船，不重复。
+- 机库页不播开场，播它自己的抵达动画（见下面）。
 - “点击开始”“轻触开始”的中日韩文字在翻译缓存里；用的是标题字体，`npm run fonts` 会把这些字收进去。
 - **每次访问只播一次**（哥哥 2026-12-20 要的：“每次访问只播一次”）：飞船出发或按 Esc 时在 `sessionStorage` 写 `qz-intro-seen`，之后同一个标签页里刷新、点链接都不再播；关掉标签页再来才会再播。还在等点击时就刷新的，算没看过，还会播。
 - **点开始的那一下同时开音乐**（哥哥 2026-12-20 要的：“开场的时候就默认音乐开启”）：`site.yaml` 的 `music: click`，第一下点击开始放；以前按音符键关掉过的人不放。用按键或滚轮开始的，音乐等下一次点击（见下面倒计时音乐）。
@@ -212,6 +214,22 @@ blog 的 `category` 三选一：`life`（个人生活分享）、`course`（课�
 - `?intro=off` 只给 QA 截图用，正常用户不需要。它只跳过这一次加载，不算看过。
 - 不要改用 localStorage（那样看过一次就永远不播了），也不要改回“刷新就重播”：哥哥现在要的是每次访问一次。
 - 录视频：`BASE_URL=http://127.0.0.1:4322/ node scripts/record-intro.mjs`（等两秒后点击，录到页面出现），再用 ffmpeg 转 H.264；Telegram 发送上限 20MB（按要求控制在 20MB 内）。
+
+### 机库抵达动画
+
+哥哥 2026-12-20 要的：“机库就播飞船曲速抵达地球前面之后就进机库也只播一次”。
+
+文件：`src/opening/arrival.ts`（画面）、`src/opening/landing.ts`（站内换页时接上）、`scripts/render-arrival.mjs`（`npm run arrival`：写 `public/arrival/*.avif` 和 `src/opening/arrival.json`）。用的是开场的遮罩层：`BaseLayout` 给机库传 `arrival`。
+
+- 前方先聚光、星星往那里收、光圈收拢 → 踩着音乐的一拍，飞船从跃迁里冲出来（闪光、冲击环、蓝色拖影、镜头一震）→ 在地球前面减速滑行停下，频闪灯照常闪 → 船头大厅的窗户从船尾往船头一格一格亮起来，有的会闪一下 → 镜头越来越快地冲向中间那格窗，窗户越来越大，直到满屏是大厅的光 → 机库页面从光里出来。从开始到页面出现约 5 秒。
+- **每次访问只播一次**：开始时在 `sessionStorage` 写 `qz-hangar-seen`。
+- 从站内链接进机库：自动播放，点一下或按 Esc 跳过（0.3 秒），那一下点击不会点到后面的东西。
+- 直接打开机库（这次访问从机库开始）：它代替开场，等点击（手机上轻触），点击同时开音乐；之后回首页也不再播开场。
+- 飞船出跃迁的时刻在拍子上：开始后至少 1.1 秒的第一拍；图还没下载完就推后一拍。
+- 船头大厅的窗户在模型里是暗的（`ship.ts` 的 `hall` 材质），亮灯由网页按 `arrival.json` 里每格窗的四个角画上去，所以镜头冲近时窗格和窗框还是清楚的。改了 `ship.ts` 要跑 `npm run arrival`（开场的图不用重画：从后面看不到船头的窗户）。
+- 地球是用 NASA Blue Marble 原图在 Node 里画的，光照和机库窗外的地球一样。
+- 冲近窗户时只画屏幕里看得到的那部分图，最后几帧也是 60 帧（三个浏览器量过）。
+- 减弱动效、关掉脚本、`?intro=off` 都不播。
 
 ### 倒计时音乐
 
@@ -465,7 +483,7 @@ BASE_URL=http://127.0.0.1:4322/ node scripts/axe.mjs
 - 真实点击：14 个页面 × 3 种宽度 × 3 浏览器，每个选项都点过来点回去（每个浏览器 360 次），5,243 处按键和链接没有一个被盖住
 - axe：154 个页面/主题组合 clean；手机宽度加上 WCAG 2.2 的规则（触控目标大小）再查一遍，也 clean
 - private：0 处；fonts:check：缺 0 字
-- `test:intro`：Chromium / Firefox / WebKit 各 34/34；`test:music`：各 23/23；locale scroll：9/9；blog filter/search：24/24
+- `test:intro`（含机库抵达动画）：Chromium / Firefox / WebKit 各 60/60；`test:music`：各 23/23；locale scroll：9/9；blog filter/search：24/24
 - `test:nav`：Chromium / Firefox / WebKit 各 15/15。WebKit 会在控制台写“too many active WebGL contexts”：Safari 把已经释放的 WebGL 也算进 16 个，等回收内存时才扔，满了就自己扔掉最旧的（都是离开了的页面的），测试把这两行单独数出来
 - 网慢、页面分段到达时：首页、项目页和 12 个探索页面的手机和桌面宽度都不跳
 - links：360 条，0 失败（LinkedIn 999 是反爬）

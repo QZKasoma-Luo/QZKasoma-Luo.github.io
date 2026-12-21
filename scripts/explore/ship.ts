@@ -13,7 +13,7 @@ import { add, cross, length, lerp3, normalize, random, scale, sub } from '../../
 import type { Vec3 } from '../../src/scene/math';
 
 /** Materials of the ship's own shader. */
-const S = { hull: 24, dark: 25, paint: 26, core: 27, lamp: 28, red: 29, green: 30, strobe: 31, strip: 32, windows: 33, box: 34, coat: 35, white: 36, vent: 37, hazard: 38 } as const;
+const S = { hull: 24, dark: 25, paint: 26, core: 27, lamp: 28, red: 29, green: 30, strobe: 31, strip: 32, windows: 33, box: 34, coat: 35, white: 36, vent: 37, hazard: 38, hall: 39 } as const;
 const GRAPHITE = 0x2a3036, IRON = 0x3c444b, STEEL = 0x6e777e, PALE = 0xb8bec2, WHITE = 0xe8e8e2, YELLOW = 0xe8b400, RUST = 0x7a4a26, LIGHT = 0xffffff, RED = 0xff3020, GLASS = 0x10141a;
 
 /** The keel of the engine block above the road. */
@@ -30,6 +30,17 @@ const ENGINES = [[-0.64, B + 0.84, 0.78], [0, B + 0.84, 1], [0.64, B + 0.84, 0.7
 const TRUSS = { z: -6.6, bay: 0.85, bays: 7, near: [1, 0.18, 1.56], far: [0.84, 0.3, 1.44] } as const;
 /** The lattice mast on the house: where it stands and how high it reaches. */
 const MAST = { x: 0, z: -1.85, top: B + 4.3 } as const;
+/** Where the bow starts, at the end of the truss. */
+const BOW = TRUSS.z - TRUSS.bays * TRUSS.bay + 0.05;
+/** The windows of the hall in the bow, down both its flanks: from and to what height, and where along. */
+const HALL = [1.8, 2.14] as const, ALONG = [BOW - 0.1, BOW - 1.1, BOW - 2.05] as const;
+/** Its mullions: how far apart they stand, and how thick they are. */
+const MULLION = [0.085, 0.012] as const;
+/** A point on a flank of the bow, `out` off it: s −1 to port, 1 to starboard. */
+const flank = (s: number, z: number, y: number, out = 0.004): Vec3 => {
+  const t = (BOW - z) / 1.1;
+  return [s * ((t <= 1 ? 0.92 - 0.12 * t : 0.8 - 0.3 * (t - 1)) + out), y, z];
+};
 
 /** The points the opening lights up, in this world. */
 export const MARKS = {
@@ -113,6 +124,13 @@ void dress(inout Surf s,inout vec3 n,vec3 view){
   else if(v_m==35){s.rough=.46;s.metal=.2;s.coat=.2;float k=h21(floor(q.xz*11.)+floor(q.y*11.)+.5);s.tint*=(.82+.36*k)*(1.-.4*step(.55,k)*max(rule(g.x/.06,.5),rule(g.y/.045,.5)));}
   else if(v_m==37){s.rough=.5;s.metal=.4;s.coat=0.;s.tint*=1.-.75*rule(g.x/.022,.9);}
   else if(v_m==38){float k=step(.5,fract((g.x+g.y)/.1));s.tint=mix(vec3(.02,.02,.022),vec3(.75,.48,0.),k);s.rough=.4;s.metal=0.;s.coat=.3;}
+  else if(v_m==39){
+    // The windows of the hall in the bow: tall panes between mullions, a transom high up, and behind them
+    // the hall with its lights down, brightest along its floor. The arrival turns them up.
+    float u=q.z/${MULLION[0]},k=clamp((q.y-${HALL[0]})/${HALL[1] - HALL[0]},0.,1.),m=max(rule(u,1.1),rule(k*3.,.8)*step(.5,k));
+    s.rough=.08;s.metal=0.;s.coat=.9;s.tint=vec3(.02,.026,.036);s.lit=.3;
+    s.glow+=vec3(.5,.66,1.)*mix(.16,.07,k)*(1.-m)*(.9+.2*h21(vec2(floor(u),3.)));
+  }
   else{
     vec3 e=v_m==27?s.tint*5.:v_m==28?vec3(1.,.78,.5)*3.:v_m==29?vec3(1.,.05,.02)*2.6:v_m==30?vec3(.1,1.,.4)*5.:v_m==31?vec3(1.)*7.:vec3(.3,.9,1.)*3.5;
     s.glow+=e;s.tint*=.05;s.lit=0.;s.coat=0.;s.metal=0.;
@@ -126,6 +144,50 @@ void dress(inout Surf s,inout vec3 n,vec3 view){
   }
 }`,
   inkpen: 'vec3 pen(vec3 c){return vec3(.02,.024,.03);}',
+};
+
+/** The panes of the hall to port, aft to fore: where each starts and ends along the ship, between its posts and mullions. */
+const PANES = (() => {
+  const [gap, thick] = MULLION, from = ALONG[0] - 0.015, to = ALONG[2] + 0.015, cuts = [from];
+  for (let n = Math.ceil(from / gap); n * gap > to + gap / 4; n -= 1) if (n * gap < from - gap / 4) cuts.push(n * gap + thick / 2, n * gap - thick / 2);
+  cuts.push(to);
+  return cuts.flatMap((z, i) => (i % 2 ? [] : [[z, cuts[i + 1]] as const]));
+})();
+
+/**
+ * The points the arrival lights up, in this world. The panes of the hall to port, four points to a pane:
+ * the foot and the head of its after edge, then those of its fore edge. The lights it can see.
+ */
+export const ARRIVAL_MARKS = {
+  hall: PANES.flatMap(([a, b]) => [flank(-1, a, HALL[0]), flank(-1, a, HALL[1]), flank(-1, b, HALL[0]), flank(-1, b, HALL[1])]),
+  red: MARKS.red,
+  strobes: MARKS.strobes.slice(0, 2),
+  nose: [[0, B + 1, BOW - 3.25]] as Vec3[],
+  engines: [...MARKS.engines, ...MARKS.pods],
+};
+
+/**
+ * The ship arriving at the earth, for render-arrival.mjs: seen from ahead, the sun to the right of the
+ * camera and a little behind it, the earth below and beyond. Its blue comes up from underneath.
+ */
+export const ARRIVAL_SUN: Shot['sun'] = { dir: [-0.62, 0.5, -0.6], light: [1.62, 1.52, 1.4], at: [0, 2, -7.6], reach: 9.8, deep: 30, soft: 1.4 };
+export const ARRIVAL_CHUNK: Chunk = {
+  ...CHUNK,
+  sky: `
+vec3 env(vec3 d,float rough){
+  vec3 c=vec3(.004,.006,.014),sun=normalize(vec3(-.62,.5,-.6));
+  float e=smoothstep(-.02,-.32,d.y),a=max(dot(d,sun),0.);
+  c=mix(c,vec3(.05,.13,.3)*(.45+.55*max(dot(normalize(vec3(d.x,0.,d.z)+1e-4),normalize(vec3(-.62,0.,-.6))),0.)),e);
+  c+=vec3(1.,.95,.86)*(pow(a,mix(300.,5.,rough))*mix(7.,.5,rough)+pow(a,4.)*.25);
+  return c;
+}
+vec3 bounce(vec3 n){
+  vec3 c=vec3(.01,.013,.026);
+  c+=vec3(.07,.16,.34)*max(-n.y,0.)*.9;
+  c+=vec3(.03,.04,.07)*max(n.y,0.)*.4;
+  c+=vec3(.06,.07,.09)*max(-n.x,0.)*.35;
+  return c;
+}`,
 };
 
 type Ring = Point[];
@@ -411,8 +473,19 @@ export function build() {
   }
 
   // ---- The bow: a wedge, armoured, windows round its bridge, machinery and aerials on top
-  const b0 = zk(TRUSS.bays) + 0.05, bow: [number, Ring][] = [[b0, ring(MID, 0.92, 0.9, 0.02)], [b0 - 1.1, ring(MID, 0.8, 0.8, 0.06)], [b0 - 2.2, ring(MID, 0.5, 0.52, 0.12)], [b0 - 3, ring(MID, 0.18, 0.2, 0.16)]];
-  loft(pen, bow, WHITE, S.hull, [IRON, WHITE]);
+  const b0 = BOW, bow: [number, Ring][] = [[b0, ring(MID, 0.92, 0.9, 0.02)], [b0 - 1.1, ring(MID, 0.8, 0.8, 0.06)], [b0 - 2.2, ring(MID, 0.5, 0.52, 0.12)], [b0 - 3, ring(MID, 0.18, 0.2, 0.16)], [b0 - 3.22, ring(MID, 0.07, 0.08, 0.17)]];
+  loft(pen, bow, WHITE, S.hull, [IRON, IRON]);
+  // The hall: a band of tall windows down both flanks, from the truss two thirds of the way to the point, in a dark frame
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < 2; i += 1) {
+      const [za, zb] = [ALONG[i], ALONG[i + 1]], lo = [flank(s, za, HALL[0]), flank(s, zb, HALL[0])], hi = [flank(s, za, HALL[1]), flank(s, zb, HALL[1])];
+      if (s < 0) pen.quad(lo[0], hi[0], hi[1], lo[1], GLASS, S.hall);
+      else pen.quad(lo[0], lo[1], hi[1], hi[0], GLASS, S.hall);
+      for (const y of [HALL[0] - 0.012, HALL[1] + 0.012]) beam(pen, flank(s, za, y, 0.016), flank(s, zb, y, 0.016), 0.026, IRON);
+    }
+    for (const z of [ALONG[0], ALONG[2]]) beam(pen, flank(s, z, HALL[0] - 0.024, 0.016), flank(s, z, HALL[1] + 0.024, 0.016), 0.03, IRON);
+  }
+  lamp(pen, 0, B + 0.99, b0 - 3.24, 0.03);
   for (const j of [3, 5]) { const f = face(bow[1][1], j, b0 - 1.15); obox(pen, f, 0, 0.5, f.width * 0.3, f.width * 0.55, 0, 0.006, GLASS + 9 + j, S.windows); }
   { const f = face(bow[0][1], 4, b0 - 0.02); greeble(pen, f, 0, 1.0, 0.18, f.width - 0.18, cover(0.08, 0.2)); }
   for (const s of [-1, 1]) {

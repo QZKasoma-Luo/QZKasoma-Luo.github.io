@@ -14,6 +14,8 @@ interface Props {
   noindex?: boolean;
   /** Light header on a dark first screen. */
   darkHead?: boolean;
+  /** The hangar: its own arrival in place of the opening (src/opening/arrival.ts). */
+  arrival?: boolean;
 }
 
 const siteEntry = await getEntry('site', 'site');
@@ -25,6 +27,7 @@ const {
   description = site.description,
   noindex = false,
   darkHead = false,
+  arrival = false,
 } = Astro.props;
 
 const canonical = new URL(Astro.url.pathname, Astro.site);
@@ -108,7 +111,7 @@ const jsonLd = {
   </head>
   <body>
     {/* First in the page: on a slow line nothing else is painted before it. */}
-    <Opening />
+    <Opening arrival={arrival} />
     <a class="skip-link" href="#main">Skip to content</a>
     <Header site={site} dark={darkHead} />
     <main id="main" tabindex="-1">

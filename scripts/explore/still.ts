@@ -221,6 +221,14 @@ const scenes: Record<string, () => Promise<Stand>> = {
       shoot: (_state, time, night, view, fade) => studio.render({ view, fade, time, night, items: [{ part, at: pose(0, 0, 0), ink: 0 }], sun: m.SUN, shadow: true, shift: 0, line: 0.25, ao: 1.3 }),
     };
   },
+  // Not a page: the same ship arriving at the earth, for render-arrival.mjs only
+  arrival: async () => {
+    const m = await import('./ship'), studio = createStudio(canvas, m.ARRIVAL_CHUNK, true), part = studio.part(m.build());
+    return {
+      studio, looks: m.LOOKS, start: 0,
+      shoot: (_state, time, night, view, fade) => studio.render({ view, fade, time, night, items: [{ part, at: pose(0, 0, 0), ink: 0 }], sun: m.ARRIVAL_SUN, shadow: true, shift: 0, line: 0.25, ao: 1.3 }),
+    };
+  },
   scenes: async () => {
     const [p, r, t] = await Promise.all([import('../../src/explore/scenes/places'), import('../../src/explore/scenes/rig'), import('../../src/explore/scenes/stands')]);
     let rig: InstanceType<typeof r.Rig> | null = null;
