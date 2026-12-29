@@ -10,6 +10,7 @@ const pages = [
   '/research/ieee-access-iout-ddos/', '/zh/research/ieee-access-iout-ddos/', '/ja/research/ieee-access-iout-ddos/', '/ko/research/ieee-access-iout-ddos/',
   '/projects/', '/zh/projects/', '/ja/projects/', '/ko/projects/',
   '/projects/pigy/', '/zh/projects/pigy/', '/ja/projects/pigy/', '/ko/projects/pigy/',
+  '/projects/liuxi/', '/zh/projects/liuxi/', '/ja/projects/liuxi/', '/ko/projects/liuxi/',
   '/blog/', '/zh/blog/', '/ja/blog/', '/ko/blog/',
   '/blog/before-4-0/', '/zh/blog/before-4-0/', '/ja/blog/before-4-0/', '/ko/blog/before-4-0/',
   '/feed/', '/zh/feed/', '/ja/feed/', '/ko/feed/',

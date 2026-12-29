@@ -47,11 +47,13 @@ src/
                      record.ts / Entry.astro / Record.astro（简历六条，机库和其他各页共用）、
                      hei.css（npm run fonts 生成的，别手改）
   posters/           项目海报，构建时生成 SVG；没有专属海报的项目按名字自动生成
+  components/Shots.astro  项目页的截图（第一张通栏、其余两两一排）和点开看大图的查看器
+  components/Video.astro  项目视频：按播放之前只是一张图和一个链接，不向 YouTube 要任何东西
   music/player.ts    倒计时音乐的播放（按键在 Header.astro），整次访问只有一个
   lib/page.ts        站内换页不重新加载：onPage 让页面脚本每次进来都启动、离开时收干净
   content/
     pages/           about.md（首页 About 正文）
-    projects/        cuda-knn.md, changeover-dashboard.md, rag-demo.md, iot-iout-validation.md
+    projects/        liuxi.md, cuda-knn.md, pigy.md, changeover-dashboard.md, rag-demo.md, iot-iout-validation.md
     research/        ieee-access-iout-ddos.md, dp-hierarchical-counts.md
     experience/      research-assistant-solids.md, teaching-assistant-seng321.md, flex.md, nicholson.md
     blog/            4 篇 2023 课程笔记
@@ -105,7 +107,7 @@ public/
 | `site` | 全站元数据 | `name`, `title`, `description`, `tagline`, `focus`, `socials`, `resume` |
 | `resume` | 简历里的学位、技能、证书 | `education`, `skills`, `certificates` |
 | `pages` | About 正文 | `title`, `description`, `draft`, `verified` |
-| `projects` | 项目 | `title`, `summary`, `year`, `kind`, `status`, `tags`, `links`, `deployed`, `internal`, `featured`, `order`, `draft`, `verified` |
+| `projects` | 项目 | `title`, `summary`, `year`, `kind`, `status`, `tags`, `links`, `deployed`, `internal`, `featured`, `shots`, `home`, `video`, `order`, `draft`, `verified` |
 | `research` | 论文 | `title`, `summary`, `year`, `authors`, `venue`, `status`, `tags`, `links`, `featured`, `order` |
 | `experience` | 经历 | `role`, `org`, `location`, `start`, `end`, `current`, `bullets`, `order` |
 | `blog` | 文章 | `title`, `description`, `date`, `tags`, `category`, `draft` |
@@ -118,7 +120,7 @@ public/
 
 blog 的 `category` 三选一：`life`（个人生活分享）、`course`（课程笔记）、`project`（项目开发心得）；博客列表按它筛选。
 
-当前公开内容：4 段经历、IEEE Access 论文、CUDA KNN（group）、Flextronics 看板（independent / not deployed）、pigy Android（in progress）、RAG demo（in progress）、4 篇课程笔记 + 1 篇项目复盘 + 1 篇生活随笔。
+当前公开内容：4 段经历、IEEE Access 论文、游戏《流息·风之回廊》（Liuxi: The Wind Cloister，in progress，首页领头那张）、CUDA KNN（group）、Flextronics 看板（independent / not deployed）、pigy Android（in progress）、RAG demo（in progress）、4 篇课程笔记 + 1 篇项目复盘 + 1 篇生活随笔。
 仍是草稿：DP 论文、IoUT 项目（IoUT 已并入 SOLIDS Lab 经历）。
 
 ## 4. 设计系统：野外终端（2026-12）
@@ -320,7 +322,12 @@ node scripts/i18n-build.mjs --locale=zh --limit=3
 
 - `GLOSSARY`：保留英文的专有名词（University of Victoria、IEEE Access、CUDA、co-op 等）；
 - `SYSTEM_PROMPTS`：中文/日文/韩文语气；
-- `TERM_OVERRIDES`：输出后统一替换（例如 `IT audit` → `IT 审计` / `IT 監査` / `IT 감사`、`Independent` → `独立项目`）。
+- `TERM_OVERRIDES`：输出后统一替换（例如 `IT audit` → `IT 审计` / `IT 監査` / `IT 감사`、`Independent` → `独立项目`）；
+- `GAME_NAMES`：《流息·风之回廊》里的名字。中文用游戏自己的中文名（翎、聆风镇、栖云屿……），韩文用游戏 ko.po 里的韩文名，日文没有官方译名，保留英文（翎写リン，和日语配音一致）。
+
+Markdown 换行落在两个汉字（或假名）之间时，`polish()` 会把它去掉，不然浏览器会显示成一个空格。
+
+中文标题里的间隔号写 `・`（U+30FB），不写 `·`（U+00B7）：标题字体排在前面的 Anybody 有 `·`，会把它画成一道和连字符一样宽的横杠，「流息·风之回廊」看起来像「流息-风之回廊」；`・` 只有黑体有，画出来是居中的圆点。正文和「独立项目 · 2026」这种分隔照旧用 `·`。标题单独成行时也不加书名号（缓存里的 `Liuxi: The Wind Cloister` 是 `流息・风之回廊`），正文里提到才写《流息·风之回廊》。
 
 发现固定译法不对：改 `TERM_OVERRIDES`，跑 `npm run i18n:offline` 重新生成，不用重翻全站。
 
@@ -351,6 +358,15 @@ CI 不传 `DEEPSEEK_API_KEY`。如果新增英文内容没跑过本地 `npm run 
 4. `order` 控制顺序；首页会显示所有公开项目，`featured` 目前只是保留字段；
 5. `npm run build && npm run i18n`，检查英文/中文/日文/韩文项目页和首页卡片；
 6. 海报会按项目名自动生成。想要专属海报：在 `src/posters/` 写一个函数，登记到 `posters/index.ts` 的 `own`。海报上的数字只能用项目正文里有的。
+
+### 给项目加截图、首页领头、视频
+
+1. 截图原图留在原处（比如游戏的私有仓库），不进这个仓库。在 `scripts/project-shots.mjs` 的 `SOURCES` 里登记：项目、原图所在的目录、每张起个短名（小写字母、数字、连字符）→ 原图路径；
+2. `npm run shots`（或 `npm run shots -- <项目>`）：裁成 16:9，写出 `public/images/projects/<项目>/<名字>.avif/.webp`（1280 × 720）和 `<名字>-s.avif/.webp`（640 × 360）。一张大图 AVIF 约 50–110 KB；
+3. 在项目的 Markdown 里写 `shots`：`name`、`alt`（给读屏的，写画面里有什么）、`caption`（图下一行字）。按写的顺序显示：第一张通栏，其余两两一排，张数是偶数时最后一张也通栏。点开是大图查看器（左右键、滑动换张，Esc 关），没有脚本时链接直接打开图片；
+4. 想让它领头首页：写 `home: { shots: [通栏那张, 小图1, 小图2, 小图3], at: "50% 46%" }`。通栏那张**不要用项目页的第一张**（首页点进来，两屏不能以同一张大图开头）；`at` 是通栏裁切的位置。只有第一个写了 `home` 的项目领头，其他照旧排在下面一行；
+5. 视频：`video: { youtube: <链接里 11 位的 id>, title: <标题>, cover: <可选，播放前显示哪张截图> }`。不写 `cover` 时，挑第一张以外、也不是首页通栏的那张；写了就必须是 `shots` 里的名字，否则构建报错。画廊里会去掉这张，同一页不重复。按播放之前页面不向 YouTube 发任何请求；按了才从 youtube-nocookie.com 载入播放器，同时停掉站里的倒计时音乐（`data-own-sound`、`hush()`）。视频的说明文字第一次出现时要跑 `npm run i18n`；
+6. `npm run build && npm run i18n`，看四种语言的项目页和首页，`npm run fonts:check`。
 
 ### 加一篇论文
 

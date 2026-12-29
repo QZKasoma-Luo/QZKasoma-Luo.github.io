@@ -314,7 +314,10 @@ One minute in C minor at 120 beats, so every second falls on a beat, and the hit
   (`data-state="waiting"`). Under the opening the key does not hop to be noticed; it does when the
   page is there.
 - **Quiet** when the page is hidden, when another tab turned it off, and when the file fails: then
-  the key goes back, and the next press tries again. On an iPhone it follows the silent switch, as
+  the key goes back, and the next press tries again. Also while something on the page plays a
+  sound of its own: a click on an element marked `data-own-sound` (a video's play button) does
+  not start the music, and `hush()` stops it without remembering anything, until the key is
+  pressed or the next page comes. On an iPhone it follows the silent switch, as
   Web Audio does there.
 - `npm run test:music` closes the speaker before it listens, so nobody hears the tests.
 
@@ -323,6 +326,13 @@ One minute in C minor at 120 beats, so every second falls on a beat, and the hit
 - `src/posters/` draws each project's poster as SVG at build time. Unknown projects get a
   generated one from their name. Figures on a poster must come from the project entry.
 - `Dial.astro` is a `<dialog>`; keys 1–7, arrows, and Esc work only while it is open.
+- `Shots.astro` shows a project's screenshots (`shots` in its entry; pictures from
+  `npm run shots`) and opens one large in a `<dialog>`: arrows or a swipe for the next, Esc or a
+  click beside it to close. The links point at the pictures themselves, so it works without
+  scripts. A project with `home` leads the home page: its poster, a strip of one shot as tall as
+  the poster, and three small ones, on the same four columns as the posters below.
+- `Video.astro` is a picture and a link to YouTube until play is pressed; only then does the
+  player come, from youtube-nocookie.com. Nothing is asked of YouTube before that.
 - `Pass.astro` is the lanyard card in About. It hangs flat below 900 px and with reduced motion.
 - CJK headings use Noto Sans cut to the characters in use. `npm run fonts:check` lists gaps.
   Characters that only the Explore pages use stand in files of their own. `npm run fonts` writes

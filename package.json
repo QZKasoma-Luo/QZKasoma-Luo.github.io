@@ -28,6 +28,7 @@
     "explore:data": "node scripts/explore-data.mjs",
     "explore:dots": "node scripts/explore-dots.mjs",
     "og": "node scripts/render-og.mjs",
+    "shots": "node scripts/project-shots.mjs",
     "music": "node scripts/render-music.mjs",
     "fonts": "node scripts/subset-fonts.mjs",
     "fonts:check": "node scripts/subset-fonts.mjs --check"

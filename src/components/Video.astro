@@ -1,0 +1,129 @@
+---
+// A video on YouTube. Until play is pressed it is a picture and a link, and nothing comes from
+// YouTube. Then the player comes from youtube-nocookie.com, and the site's music stops for it.
+// Without scripts the button is a link to the video on YouTube.
+interface Props {
+  youtube: string;
+  title: string;
+  /** A screenshot to show before it plays: its path without the size or the type. */
+  cover?: string;
+}
+const { youtube, title, cover } = Astro.props;
+const watch = `https://www.youtube.com/watch?v=${youtube}`;
+const sizes = '(max-width: 900px) 92vw, 62vw';
+---
+
+<figure class="video" data-video={youtube}>
+  <div class="video-frame" data-video-frame>
+    {cover ? (
+      <picture>
+        <source type="image/avif" srcset={`${cover}-s.avif 640w, ${cover}.avif 1280w`} sizes={sizes} />
+        <img src={`${cover}-s.webp`} srcset={`${cover}-s.webp 640w, ${cover}.webp 1280w`} sizes={sizes} width="1280" height="720" alt="" decoding="async" fetchpriority="high" />
+      </picture>
+    ) : null}
+    <a class="video-play" href={watch} target="_blank" rel="noreferrer" data-own-sound data-video-play>
+      <span class="video-icon" aria-hidden="true"></span>
+      <span class="video-label">Play the video</span>
+    </a>
+  </div>
+  <figcaption>
+    <strong data-video-title>{title}</strong>
+    <span>The video plays from YouTube, and nothing is loaded from there until you press play.</span>
+    <a href={watch} target="_blank" rel="noreferrer">Watch on YouTube ↗</a>
+  </figcaption>
+</figure>
+
+<script>
+  import { onPage } from '../lib/page';
+  import { hush } from '../music/player';
+
+  onPage((signal) => {
+    for (const box of document.querySelectorAll<HTMLElement>('[data-video]')) {
+      const play = box.querySelector<HTMLAnchorElement>('[data-video-play]');
+      const frame = box.querySelector<HTMLElement>('[data-video-frame]');
+      if (!play || !frame) continue;
+      play.addEventListener('click', (event) => {
+        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        hush();
+        const player = document.createElement('iframe');
+        player.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(box.dataset.video ?? '')}?autoplay=1&rel=0&playsinline=1`;
+        player.title = box.querySelector('[data-video-title]')?.textContent?.trim() ?? '';
+        player.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+        player.allowFullscreen = true;
+        player.referrerPolicy = 'strict-origin-when-cross-origin';
+        frame.replaceChildren(player);
+        frame.toggleAttribute('data-playing', true);
+        player.focus();
+      }, { signal });
+    }
+  }, { where: '[data-video]' });
+</script>
+
+<style>
+  .video {
+    margin: clamp(34px, 4vw, 52px) 0 0;
+  }
+  .video-frame {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    border: 1.5px solid var(--ink);
+    background: #0c0e11;
+    overflow: hidden;
+  }
+  .video-frame img,
+  .video-frame iframe {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+  .video-frame img {
+    object-fit: cover;
+  }
+  .video-play {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    background: linear-gradient(transparent 40%, rgba(12, 14, 17, 0.55));
+    color: #f1f4f5;
+    font-family: var(--font-display);
+    font-size: clamp(0.95rem, 1.4vw, 1.1rem);
+    font-weight: 720;
+    text-decoration: none;
+  }
+  .video-icon {
+    width: clamp(64px, 8vw, 92px);
+    aspect-ratio: 1;
+    border: 2px solid #171819;
+    background: #ffef00 no-repeat center / 38% url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 22'%3E%3Cpath d='M2 1.5 19 11 2 20.5Z' fill='%23171819'/%3E%3C/svg%3E");
+    background-position: 56% 50%;
+    box-shadow: 0 14px 26px -12px rgba(0, 0, 0, 0.7);
+    transition: transform 0.3s var(--settle);
+  }
+  .video-label {
+    padding: 4px 10px;
+    background: rgba(12, 14, 17, 0.72);
+  }
+  .video-play:hover .video-icon,
+  .video-play:focus-visible .video-icon {
+    transform: scale(1.08) rotate(-3deg);
+  }
+  .video figcaption {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 14px;
+    padding-top: 10px;
+    color: var(--ink-soft);
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+  .video figcaption strong {
+    color: var(--ink);
+  }
+</style>

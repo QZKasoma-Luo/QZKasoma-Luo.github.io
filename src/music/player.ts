@@ -50,6 +50,8 @@ let ctx: AudioContext | null = null, loading: Promise<void> | null = null, minut
 let file: Promise<ArrayBuffer> | null = null;
 let playing: { source: AudioBufferSourceNode; gain: GainNode } | null = null;
 let wanted = false, state: State = 'off', timer = 0, started = false;
+/** Something else plays on this page; the music keeps out of it until the key or the next page. */
+let hushed = false;
 
 const show = (next: State) => {
   state = next;
@@ -105,8 +107,10 @@ const rest = (soft = true) => {
 };
 
 // Browsers let a page make a sound only after a click or a key. Until then the music waits.
+// Nor does a click on something with a sound of its own start it (data-own-sound: a video).
 const onGesture = (event: Event) => {
-  if (event.target instanceof Element && event.target.closest('[data-music-key]')) return;
+  if (hushed) return;
+  if (event.target instanceof Element && event.target.closest('[data-music-key], [data-own-sound]')) return;
   // Who has not asked for music may be listening to a screen reader: the keyboard does not start it.
   if (event.type === 'keydown' && choice.get() !== 'on') return;
   play();
@@ -170,6 +174,7 @@ const stop = () => {
 };
 
 const press = () => {
+  hushed = false;
   const on = state === 'off' || state === 'waiting';
   choice.set(on ? 'on' : 'off', true);
   key?.removeAttribute('data-invite');
@@ -177,8 +182,15 @@ const press = () => {
   else stop();
 };
 
+/** For a sound of the page's own, such as a video: the music stops, and nothing is remembered. */
+export function hush() {
+  hushed = true;
+  if (wanted || state !== 'off') stop();
+}
+
 // A page that nobody sees is quiet. Back in view it does what was chosen last, here or in another tab.
 const look = () => {
+  if (hushed) return;
   if (document.hidden) return rest();
   const last = choice.get();
   if (last ? last === 'on' : wanted) play();
@@ -193,6 +205,7 @@ const look = () => {
  */
 export function music(next: HTMLButtonElement, start: 'key' | 'click') {
   key = next;
+  hushed = false;
   digits = next.querySelector('b');
   next.addEventListener('click', press);
   show(state);

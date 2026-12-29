@@ -5,11 +5,13 @@ import { bars, hatch, n, note, random, trim, word } from './press';
 import type { Poster } from './press';
 import { knn } from './knn';
 import { line } from './line';
+import { liuxi } from './liuxi';
 import { pigy } from './pigy';
 import { rag } from './rag';
 
 const own: Record<string, () => Poster> = {
   'cuda-knn': knn,
+  liuxi,
   pigy,
   'changeover-dashboard': line,
   'rag-demo': rag,

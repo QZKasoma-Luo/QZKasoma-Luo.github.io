@@ -21,7 +21,8 @@ Live site: <https://qzkasoma-luo.github.io>
 - [Astro 7](https://astro.build) — static output, no client framework.
 - Markdown + YAML content collections.
 - Hand-written CSS with design tokens; self-hosted WOFF2 fonts.
-- No analytics, cookies, third-party embeds, or tracking pixels.
+- No analytics, cookies, or tracking pixels. Nothing loads from another site by itself: a
+  project video comes from YouTube (youtube-nocookie.com) only after its play button is pressed.
 - Playwright for cross-browser screenshots; Lighthouse for performance, accessibility, and SEO checks.
 - GitHub Actions → GitHub Pages.
 
@@ -139,6 +140,26 @@ verified: true         # only after checking the public résumé
 A few paragraphs. The page is generated automatically.
 ```
 
+Screenshots, a place on the home page, and a video are optional:
+
+```md
+shots:                 # shown in this order; pictures from `npm run shots`
+  - name: glide
+    alt: "What the picture shows, for screen readers."
+    caption: "One line under it."
+home:                  # leads the home page: a wide strip, then up to three small ones
+  shots: [rim, bell, wingrest, sketchbook]
+  at: "50% 46%"        # where the strip is cut (CSS object-position)
+video:
+  youtube: AbCdEfGhIjK # the 11-character id from the link
+  title: "Gameplay, build 14"
+  cover: cliff         # optional: the shot shown before it plays; the gallery leaves it out
+```
+
+`npm run shots` crops the source screenshots listed in `scripts/project-shots.mjs` to 16:9
+and writes `public/images/projects/<project>/<name>.{avif,webp}` (1280 × 720) and
+`<name>-s.{avif,webp}` (640 × 360). The originals stay where they are.
+
 - `kind: group` renders a **Group project** label and a notice. Do not remove it for
   shared work.
 - `deployed: false` + `kind: independent` renders **Internal prototype — not deployed**.
@@ -253,7 +274,8 @@ This exists so an unchecked bullet, date, or number cannot accidentally ship.
 
 ```
 src/
-  components/        Header, Footer, Hero, Pass, Poster, Dial, Explore, Opening animation
+  components/        Header, Footer, Hero, Pass, Poster, Shots (screenshots and their viewer), Video,
+                     Dial, Explore, Opening animation
   opening/           the hangar's arrival (arrival.ts, landing.ts), and where the cameras of it and of the
                      opening put the engines, lights and windows (npm run opening, npm run arrival)
   scene/             hero model, WebGL2 renderer, camera stations
@@ -268,7 +290,8 @@ src/
   pages/             home, explore, projects, research, blog, feed, RSS, 404
   styles/global.css  tokens, header, buttons, typography, prose
 scripts/             i18n builder, artwork and font scripts, QA, link/privacy scans
-public/              fonts, stills of the hero and the Explore pages, share card, pig avatar, favicons, robots.txt, résumé PDF
+public/              fonts, stills of the hero and the Explore pages, project screenshots (images/projects/),
+                     share card, pig avatar, favicons, robots.txt, résumé PDF
 docs/                tech notes, fact sheet, design directions
 design/              design prototypes (not shipped)
 PROJECT-GUIDE.md     architecture + change recipes for future sessions
@@ -383,10 +406,14 @@ private key.
 - The RAG demo is labelled **in progress**.
 - The pigy Android app is labelled **in progress**, with its milestone status, private-repo
   status, and no public-build claim stated explicitly.
+- Liuxi: The Wind Cloister (a game) is labelled **in progress**. Its page says plainly that
+  Claude Code agents write the code while I direct and playtest, which generative models made
+  some of the music, the Japanese voices and the motion, and that there is no public download.
 - Do not copy the “Gathered reporting requirements…” résumé sentence; rewrite it accurately.
 - No phone, email, street address, date of birth, student number, passport, or visa details.
 - Contact = GitHub + LinkedIn only.
-- No Google Analytics or any third-party tracking. No cookies.
+- No Google Analytics or any third-party tracking. No cookies. A project video loads from
+  youtube-nocookie.com only when its play button is pressed.
 
 ## Checks
 

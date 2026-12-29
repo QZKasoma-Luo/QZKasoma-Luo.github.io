@@ -77,6 +77,32 @@ const projects = defineCollection({
     deployed: z.boolean().default(false),
     internal: z.boolean().default(false),
     featured: z.boolean().default(false),
+    /**
+     * Screenshots, in the order the project page shows them. Each is made by `npm run shots`:
+     * public/images/projects/<id>/<name>.{avif,webp} at 1280 × 720 and <name>-s.{avif,webp}
+     * at 640 × 360.
+     */
+    shots: z
+      .array(z.object({ name: z.string().regex(/^[a-z0-9-]+$/), alt: z.string(), caption: z.string() }))
+      .default([]),
+    /**
+     * The project then leads the home page: the first of these shots as a wide strip beside
+     * the poster, the others small under it. `at` is where the strip is cut, as in CSS
+     * object-position. Not the project page's first shot, so the two screens differ.
+     */
+    home: z
+      .object({ shots: z.array(z.string()).min(1).max(4), at: z.string().default('50% 50%') })
+      .optional(),
+    /** A video on YouTube. Nothing comes from YouTube until the visitor presses play. */
+    video: z
+      .object({
+        youtube: z.string().regex(/^[\w-]{11}$/, 'the 11-character video id, not the whole link'),
+        title: z.string(),
+        /** The shot shown before it plays; it is left out of the gallery. Defaults to the second
+         *  shot, or the third when the second is the home card's big picture. */
+        cover: z.string().optional(),
+      })
+      .optional(),
     order: z.number().default(99),
     draft: z.boolean().default(false),
     verified: z.boolean().default(false),

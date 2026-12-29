@@ -58,15 +58,26 @@ Flextronics, Nicholson Manufacturing Ltd., SOLIDS Lab, BlueOS, Docker, co-op, IT
 SYS 321 / SENG 321, CompTIA Security+, Azure Fundamentals, pigy, Android, Kotlin,
 Jetpack Compose, Material 3, Navigation Compose, Hilt, SQLCipher, Tink, DataStore, Room,
 ML Kit Document Scanner, Android Keystore, FLAG_SECURE, StateFlow, USE_BIOMETRIC,
-Wuthering Waves, Yangyang, Yangyang: Xuanling, Suisui, Qingxiao, Chisa, Mengzhou.
+Wuthering Waves, Yangyang, Yangyang: Xuanling, Suisui, Qingxiao, Chisa, Mengzhou,
+Claude Code, Godot, GDScript, Metal, macOS, Apple silicon, Blender, MiniMax-Music3,
+Irodori-TTS, NVIDIA, Kimodo, Poly Haven, pixiv, VRM, VRM Public License, CC0, VCSL,
+VSCO 2 CE, Versilian Studios, Ivy Audio, OpenGameArt, Quaternius, KASOMA.
 Keep all HTML tags, attributes, href/src values, code, URLs, numbers, dates, and email
 addresses exactly as they are. Do not translate text inside <code>...</code>.
 `.trim();
 
+// The game Liuxi was written in Chinese and translated into English and Korean by its makers;
+// those are its names. It has no Japanese text, so Japanese keeps the English ones.
+const GAME_NAMES = {
+  zh: `Names from the game "Liuxi: The Wind Cloister", which was written in Chinese: use its own Chinese names. Liuxi: The Wind Cloister = 《流息·风之回廊》 (Liuxi alone = 流息); Ling = 翎; Harkwind = 聆风镇; Cloudroost Isle = 栖云屿; Wing Rest = 歇翅; Dewmorn Isle = 朝露屿; Mutebell Foundry = 哑钟坊; Duskbell Reef = 暮钟礁; Stopgap Camp = 临时营; Halfmoon Isle = 弦月雪屿; the Village of No One = 没有人的村子; the Silent Deep = 静默之渊; the Soundbox = 听箱; the Rim = 边角; KASOMA Valley = KASOMA 河谷; Windwatch Cliff = 望风崖; Murk Bell = 浊钟; Resound = 振刀; The Day the Wind Stopped = 《风停之日》; keepsakes = 旧物; the sketchbook = 画册; Souls-like = 魂系; Sound Effect Lab = 効果音ラボ.`,
+  ja: 'Names from the game "Liuxi: The Wind Cloister" stay in English as written (the title, places, Murk Bell, Resound, The Day the Wind Stopped), except Ling = リン. Sound Effect Lab = 効果音ラボ.',
+  ko: `Names from the game "Liuxi: The Wind Cloister": use the game's own Korean names. Liuxi: The Wind Cloister = 류시: 바람의 회랑; Ling = 령; Harkwind = 바람결 마을; Cloudroost Isle = 구름둥지섬; Wing Rest = 날개쉼터; Dewmorn Isle = 새벽이슬섬; Mutebell Foundry = 말없는 종 공방; Duskbell Reef = 저녁종 암초; Stopgap Camp = 임시 야영지; Halfmoon Isle = 반달섬; the Village of No One = 아무도 없는 마을; the Silent Deep = 침묵의 심연; the Soundbox = 울림통; the Rim = 가장자리; KASOMA Valley = KASOMA 계곡; Windwatch Cliff = 바람맞이 벼랑; Murk Bell = 탁한 종; Resound = 떨침; The Day the Wind Stopped = 바람이 멎은 날; keepsakes = 유품; the sketchbook = 화첩.`,
+};
+
 const SYSTEM_PROMPTS = {
-  zh: `You are a careful professional translator for a personal academic and co-op portfolio. Translate the input strings from English to Simplified Chinese (简体中文). Use a calm, precise, professional tone. Keep the HTML structure and all attributes intact; translate only visible text. ${GLOSSARY} Return only JSON of the form {"translations":["...", "..."]} with exactly the same number and order as the input strings. Do not add notes or explanations.`,
-  ja: `You are a careful professional translator for a personal academic and co-op portfolio. Translate the input strings from English to natural Japanese. Use a calm, precise, professional tone; use です・ます for prose and concise labels for UI. Keep the HTML structure and all attributes intact; translate only visible text. ${GLOSSARY} Return only JSON of the form {"translations":["...", "..."]} with exactly the same number and order as the input strings. Do not add notes or explanations.`,
-  ko: `You are a careful professional translator for a personal academic and co-op portfolio. Translate the input strings from English to natural Korean (한국어). Use a calm, precise, professional tone: 합니다체 for prose and concise noun-style labels for UI. Use natural Korean technical vocabulary while keeping the glossary terms in English. Keep the HTML structure and all attributes intact; translate only visible text. ${GLOSSARY} Return only JSON of the form {"translations":["...", "..."]} with exactly the same number and order as the input strings. Do not add notes or explanations.`,
+  zh: `You are a careful professional translator for a personal academic and co-op portfolio. Translate the input strings from English to Simplified Chinese (简体中文). Use a calm, precise, professional tone. Keep the HTML structure and all attributes intact; translate only visible text. ${GLOSSARY} ${GAME_NAMES.zh} Return only JSON of the form {"translations":["...", "..."]} with exactly the same number and order as the input strings. Do not add notes or explanations.`,
+  ja: `You are a careful professional translator for a personal academic and co-op portfolio. Translate the input strings from English to natural Japanese. Use a calm, precise, professional tone; use です・ます for prose and concise labels for UI. Keep the HTML structure and all attributes intact; translate only visible text. ${GLOSSARY} ${GAME_NAMES.ja} Return only JSON of the form {"translations":["...", "..."]} with exactly the same number and order as the input strings. Do not add notes or explanations.`,
+  ko: `You are a careful professional translator for a personal academic and co-op portfolio. Translate the input strings from English to natural Korean (한국어). Use a calm, precise, professional tone: 합니다체 for prose and concise noun-style labels for UI. Use natural Korean technical vocabulary while keeping the glossary terms in English. Keep the HTML structure and all attributes intact; translate only visible text. ${GLOSSARY} ${GAME_NAMES.ko} Return only JSON of the form {"translations":["...", "..."]} with exactly the same number and order as the input strings. Do not add notes or explanations.`,
 };
 
 let apiKey = null;
@@ -344,9 +355,15 @@ const TERM_OVERRIDES = {
   ],
 };
 
+/** A Chinese or Japanese character, or their punctuation. */
+const CJK = '[\\u3000-\\u303f\\u3040-\\u30ff\\u3400-\\u9fff\\uf900-\\ufaff\\uff00-\\uffef]';
+// A line break in the Markdown, between two of them, would be shown as a space.
+const CJK_BREAK = new RegExp(`(${CJK})[ \\t]*\\n\\s*(?=${CJK})`, 'g');
+
 function polish(text, lang) {
   if (typeof text !== 'string') return text;
   let value = text;
+  if (lang === 'zh' || lang === 'ja') value = value.replace(CJK_BREAK, '$1');
   if (lang === 'zh') value = value.replace(/\bIT audit\b/gi, 'IT 审计').replace(/独立完成/g, '独立项目');
   if (lang === 'ja') value = value.replace(/\bIT audit\b/gi, 'IT 監査').replace(/個人制作/g, '個人プロジェクト').replace(/>個人</g, '>個人プロジェクト<');
   if (lang === 'ko') value = value.replace(/\bIT audit\b/gi, 'IT 감사').replace(/개인 제작/g, '개인 프로젝트');

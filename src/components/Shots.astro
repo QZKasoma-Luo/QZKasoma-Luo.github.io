@@ -1,0 +1,280 @@
+---
+// A project's screenshots: the first across the column, the rest in pairs, and with an even
+// number the last across again, so no pair is left half empty. A click opens one large in a
+// viewer; without scripts the link opens the picture itself. Pictures: `npm run shots`.
+interface Shot {
+  name: string;
+  alt: string;
+  caption: string;
+}
+interface Props {
+  id: string;
+  shots: Shot[];
+  /** The first picture is the first thing on the page, and is asked for straight away. */
+  first?: boolean;
+}
+const { id, shots, first = true } = Astro.props;
+const base = `/images/projects/${id}`;
+const wide = (i: number) => i === 0 || (shots.length % 2 === 0 && i === shots.length - 1);
+const sizes = (i: number) => (wide(i) ? '(max-width: 900px) 92vw, 62vw' : '(max-width: 560px) 92vw, (max-width: 900px) 46vw, 31vw');
+---
+
+<section class="shots" aria-label="Screenshots" data-shots>
+  {shots.map((shot, i) => (
+    <figure class:list={['shot', { wide: wide(i) }]}>
+      <a href={`${base}/${shot.name}.webp`} data-shot data-astro-reload>
+        <picture>
+          <source type="image/avif" srcset={`${base}/${shot.name}-s.avif 640w, ${base}/${shot.name}.avif 1280w`} sizes={sizes(i)} />
+          <img
+            src={`${base}/${shot.name}-s.webp`}
+            srcset={`${base}/${shot.name}-s.webp 640w, ${base}/${shot.name}.webp 1280w`}
+            sizes={sizes(i)}
+            width="1280"
+            height="720"
+            alt={shot.alt}
+            loading={i === 0 && first ? 'eager' : 'lazy'}
+            fetchpriority={i === 0 && first ? 'high' : undefined}
+            decoding="async"
+          />
+        </picture>
+      </a>
+      <figcaption>{shot.caption}</figcaption>
+    </figure>
+  ))}
+
+  <dialog class="viewer" aria-label="Screenshot" data-viewer>
+    <figure>
+      <picture>
+        <source type="image/avif" data-viewer-avif />
+        <img alt="" width="1280" height="720" data-viewer-img />
+      </picture>
+      <figcaption>
+        <span class="viewer-count" data-viewer-count></span>
+        <span data-viewer-caption></span>
+      </figcaption>
+    </figure>
+    <div class="viewer-keys">
+      <button type="button" class="viewer-key" data-step="-1" aria-label="Previous screenshot">←</button>
+      <button type="button" class="viewer-key" data-step="1" aria-label="Next screenshot">→</button>
+      <button type="button" class="viewer-key" data-viewer-close aria-label="Close">×</button>
+    </div>
+  </dialog>
+</section>
+
+<script>
+  import { onPage } from '../lib/page';
+
+  onPage((signal) => {
+    const box = document.querySelector<HTMLElement>('[data-shots]');
+    const viewer = box?.querySelector<HTMLDialogElement>('[data-viewer]');
+    if (!box || !viewer || typeof viewer.showModal !== 'function') return;
+    const links = [...box.querySelectorAll<HTMLAnchorElement>('[data-shot]')];
+    const img = viewer.querySelector<HTMLImageElement>('[data-viewer-img]')!;
+    const avif = viewer.querySelector<HTMLSourceElement>('[data-viewer-avif]')!;
+    const caption = viewer.querySelector<HTMLElement>('[data-viewer-caption]')!;
+    const count = viewer.querySelector<HTMLElement>('[data-viewer-count]')!;
+    const on = { signal };
+    let at = 0;
+
+    const show = (i: number) => {
+      at = (i + links.length) % links.length;
+      const link = links[at];
+      viewer.toggleAttribute('data-loading', true);
+      avif.srcset = link.href.replace(/\.webp$/, '.avif');
+      img.src = link.href;
+      img.alt = link.querySelector('img')?.alt ?? '';
+      caption.textContent = link.closest('figure')?.querySelector('figcaption')?.textContent?.trim() ?? '';
+      count.textContent = `${String(at + 1).padStart(2, '0')} / ${String(links.length).padStart(2, '0')}`;
+    };
+    img.addEventListener('load', () => viewer.toggleAttribute('data-loading', false), on);
+
+    links.forEach((link, i) => {
+      link.addEventListener('click', (event) => {
+        // A new tab or a download is the visitor's to ask for.
+        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        show(i);
+        viewer.showModal();
+      }, on);
+    });
+    viewer.querySelectorAll<HTMLButtonElement>('[data-step]').forEach((key) => {
+      key.addEventListener('click', () => show(at + Number(key.dataset.step)), on);
+    });
+    viewer.querySelector('[data-viewer-close]')?.addEventListener('click', () => viewer.close(), on);
+    viewer.addEventListener('keydown', (event) => {
+      const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+      if (!step) return;
+      event.preventDefault();
+      show(at + step);
+    }, on);
+    // A click beside the picture closes it; a swipe across it turns to the next one, and the
+    // click that ends a swipe is not one beside it.
+    let from: number | null = null, swiped = false;
+    viewer.addEventListener('pointerdown', (event) => (from = event.clientX), on);
+    viewer.addEventListener('pointerup', (event) => {
+      const moved = from === null ? 0 : event.clientX - from;
+      from = null;
+      swiped = Math.abs(moved) > 48;
+      if (swiped) show(at + (moved < 0 ? 1 : -1));
+    }, on);
+    viewer.addEventListener('click', (event) => {
+      if (event.target === viewer && !swiped) viewer.close();
+      swiped = false;
+    }, on);
+    return () => viewer.open && viewer.close();
+  }, { where: '[data-shots]' });
+</script>
+
+<style>
+  .shots {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(22px, 2.4vw, 34px) clamp(14px, 1.6vw, 22px);
+    margin-top: clamp(34px, 4vw, 52px);
+    counter-reset: shot;
+  }
+  .shot {
+    margin: 0;
+    counter-increment: shot;
+  }
+  .shot.wide {
+    grid-column: 1 / -1;
+  }
+  .shot a {
+    position: relative;
+    display: block;
+    border: 1.5px solid var(--ink);
+    background: var(--paper-2);
+    cursor: zoom-in;
+  }
+  .shot img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+  }
+  .shot a::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 0 solid var(--signal);
+    transition: border-width 0.18s ease-out;
+    pointer-events: none;
+  }
+  .shot a:hover::after,
+  .shot a:focus-visible::after {
+    border-width: 6px;
+  }
+  .shot figcaption {
+    display: flex;
+    gap: 12px;
+    padding-top: 10px;
+    color: var(--ink-soft);
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+  .shot figcaption::before {
+    content: counter(shot, decimal-leading-zero);
+    flex: none;
+    padding-top: 0.12em;
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 700;
+  }
+  @media (max-width: 560px) {
+    .shots {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  /* The viewer: the picture as large as the screen allows, the keys under it. */
+  .viewer {
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: clamp(14px, 3vw, 40px);
+    border: 0;
+    background: transparent;
+    color: #f1f4f5;
+  }
+  .viewer[open] {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    place-items: center;
+    gap: 14px;
+    animation: viewer-in 0.2s ease-out;
+  }
+  .viewer::backdrop {
+    background: rgba(12, 14, 17, 0.94);
+  }
+  @keyframes viewer-in {
+    from {
+      opacity: 0;
+    }
+  }
+  .viewer figure {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 12px;
+    width: min(100%, 1280px, (100dvh - 150px) * 16 / 9);
+    max-height: 100%;
+    margin: 0;
+  }
+  .viewer img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    background: #1b2127;
+    transition: opacity 0.15s;
+  }
+  .viewer[data-loading] img {
+    opacity: 0.35;
+  }
+  .viewer figcaption {
+    display: flex;
+    gap: 14px;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+  .viewer-count {
+    flex: none;
+    padding-top: 0.15em;
+    color: #ffef00;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 700;
+  }
+  .viewer-keys {
+    display: flex;
+    gap: 8px;
+  }
+  .viewer-key {
+    display: grid;
+    place-items: center;
+    min-width: 48px;
+    min-height: 44px;
+    border: 1.5px solid rgba(241, 244, 245, 0.6);
+    background: transparent;
+    color: inherit;
+    font: 700 1.25rem/1 var(--font-mono);
+    cursor: pointer;
+  }
+  .viewer-key:hover,
+  .viewer-key:focus-visible {
+    border-color: #ffef00;
+    background: #ffef00;
+    color: #171819;
+  }
+  :global(html:has(.viewer[open])) {
+    overflow: hidden;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .viewer[open] {
+      animation: none;
+    }
+  }
+</style>
