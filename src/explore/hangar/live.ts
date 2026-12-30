@@ -7,6 +7,7 @@ import { pack } from '../kit/atlas';
 import { inWorker } from '../kit/inworker';
 import { Player, gesture } from '../kit/player';
 import { OPEN, createStudio, locate } from '../kit/studio';
+import { fonts } from '../posters/plates';
 import type { Sheet } from '../../scene/draft';
 import { PICTURES, ROOM, SHEET } from './hall/boards';
 import { CABINS, DRIVE, HIGH, WALL, ahead, bearing } from './hall/plan';
@@ -37,11 +38,12 @@ export interface Told {
 }
 
 const near = (a: number, to: number) => to + Math.round((a - to) / TAU) * TAU;
+const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
 const exhibits = (i: number) => inWorker<Record<string, Sheet>>(() => new Worker(new URL('./props.worker.ts', import.meta.url), { type: 'module', name: CABINS[i] }), () => PROPS[CABINS[i]]!.build());
 
 export async function mount(host: HTMLElement, canvas: HTMLCanvasElement, from: { cabin: number; paint: number; lamps: boolean }, tell: Told): Promise<Hangar> {
   const studio = createStudio(canvas, CHUNK);
-  const [model, [clouds, ground], signs] = await Promise.all([inWorker<Model>(() => new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' }), build), globes(), pack(PICTURES, ROOM, SHEET, true)]);
+  const [model, [clouds, ground], signs] = await Promise.all([inWorker<Model>(() => new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' }), build), globes(), Promise.race([fonts(), pause(2500)]).then(() => pack(PICTURES, ROOM, SHEET, true))]);
   const show = new Show(studio, model, clouds, ground, signs), state = { ...parked(from.cabin), from: from.paint, to: from.paint, lit: [...parked(from.cabin).lit] };
   const tags = [...host.querySelectorAll<HTMLElement>('[data-berth]')], under = [...host.querySelectorAll<HTMLElement>('[data-under]')];
 

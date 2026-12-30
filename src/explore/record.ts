@@ -48,7 +48,7 @@ export async function record(): Promise<Entry[]> {
     },
     {
       id: 'bench', name: 'Projects', links: [['Nearest digits', '/explore/digits/'], ['All projects', '/projects/']], ...bare, title: 'Projects and skills',
-      rows: ['cuda-knn', 'pigy', 'rag-demo'].flatMap((id) => projects.filter((p) => p.id === id)).map(({ id, data }) => ({ name: data.title, href: `/projects/${id}/`, note: `${kinds[data.kind]} · ${data.status === 'in-progress' ? 'in progress' : data.year}` })),
+      rows: ['liuxi', 'cuda-knn', 'pigy', 'rag-demo'].flatMap((id) => projects.filter((p) => p.id === id)).map(({ id, data }) => ({ name: data.title, href: `/projects/${id}/`, note: `${kinds[data.kind]} · ${data.status === 'in-progress' ? 'in progress' : data.year}` })),
       lists: [...resume.skills.map((s) => ({ name: s.group, items: s.items })), { name: 'Certificates', items: resume.certificates }],
     },
     { id: 'class', name: 'SENG 321', links: [['Experience', '/#experience']], ...job('teaching-assistant-seng321') },

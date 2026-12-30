@@ -1,4 +1,4 @@
-// Where the sheets hang, and how paper moves. They form a ring of eight on a line that
+// Where the sheets hang, and how paper moves. They form a ring of nine on a line that
 // runs away from the reader: the front one leaves upwards, and comes down again at the
 // far end.
 import { clamp } from '../../scene/math';

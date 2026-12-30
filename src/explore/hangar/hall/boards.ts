@@ -5,16 +5,18 @@ import { SIDE, picture as digit, write as strokes } from '../../digits/strokes';
 import type { Picture } from '../../kit/atlas';
 import { EXHIBITS } from '../../machines/exhibits';
 import { write } from '../../machines/rig';
+import { liuxi } from '../../posters/art/liuxi';
+import { press } from '../../posters/press';
 import type { Cabin } from './plan';
 
-const NAMES = ['UVIC', 'NICHOLSON', 'FLEXTRONICS', 'k-NN · RAG · PIGY', 'SENG 321', 'SOLIDS LAB'];
+const NAMES = ['UVIC', 'NICHOLSON', 'FLEXTRONICS', 'k-NN · RAG · PIGY · LIUXI', 'SENG 321', 'SOLIDS LAB'];
 const YEARS = ['2020—', '2022', '2023', '2024—', '2025', '2025—'];
 /** First picture of each kind. One of a kind per cabin, then those of the exhibits. */
 export const FIRST = { number: 0, name: 6, year: 12, screen: 18, plate: 24 } as const;
 
 const YELLOW = '#ffd000', INK = '#d4e4ea', LINE = '#5f93a8', DIM = '#1d3540', BACK = '#070d11';
 type G = CanvasRenderingContext2D;
-const sign = (text: string, w: number): Picture => ({ w, h: 150, draw: (g, _, h) => write(g, text, 4, h - 22, 138, { fit: w - 8 }) });
+const sign = (text: string, w: number): Picture => ({ w, h: 150, draw: (g, _, h) => write(g, text, 4, h - 22, 138, { fit: w - 8, least: 0.6 }) });
 const path = (g: G, points: [number, number][], closed = false) => { g.beginPath(); points.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); if (closed) g.closePath(); };
 
 const W = 640, H = 400;
@@ -128,6 +130,8 @@ const plate: Picture = { w: 512, h: 256, draw(g, w, h) {
   write(g, 'MAZDA3', w / 2, 172, 112, { color: '#1a2026', align: 'center', fit: w - 70 });
   write(g, 'GT · 2024', w / 2, 224, 36, { color: '#1a2026', align: 'center' });
 } };
+/** Liuxi's poster for the wall of the projects' cabin, printed as the posters page prints it: in the wind, with the bell ringing. */
+const poster: Picture = { w: 286, h: 400, draw(g, w) { g.drawImage(press(liuxi, 0.9, 8.7, w), 0, 0); } };
 /** The same picture on fewer pixels. */
 const small = (p: Picture, k = 0.5): Picture => ({ w: Math.floor(p.w * k), h: Math.floor(p.h * k), draw(g) { g.scale(k, k); p.draw(g, p.w, p.h); } });
 const shown = ['debarker', 'card', 'phone', 'index', 'rov', 'node'];
@@ -136,8 +140,10 @@ const lists = shown.map((id) => EXHIBITS[id].pictures ?? []);
 export const OWN: Record<string, number> = Object.fromEntries(shown.map((id, i) => [id, 25 + lists.slice(0, i).reduce((s, l) => s + l.length, 0)]));
 export const PICTURES: Picture[] = [
   ...[...NAMES.map((_, i) => sign(`0${i + 1}`, 224)), ...NAMES.map((n) => sign(n, n.length > 9 ? 1000 : 800)), ...YEARS.map((y) => sign(y, y.length > 4 ? 420 : 340))].map((p) => small(p, 0.68)),
-  ...Object.values(SCREENS).map(screen), small(plate, 0.6), ...lists.flat().map((p) => small(p)),
+  ...Object.values(SCREENS).map(screen), small(plate, 0.6), ...lists.flat().map((p) => small(p)), poster,
 ];
+/** Where the poster is on the sheet. */
+export const PRINT = PICTURES.length - 1;
 /** Places on the sheet that the shader knows. */
 export const ROOM = 52;
 /** Width of the sheet. */

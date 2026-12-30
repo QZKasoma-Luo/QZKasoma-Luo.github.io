@@ -62,17 +62,18 @@ export const out = (s: State, way: Vec3, from = 0, to = 1): Mat4 => {
 export const on = (a: Mat4, ...rest: Mat4[]): Mat4 => rest.reduce((m, n) => multiply(m, n), a);
 
 export const DISPLAY = 'Anybody, "Arial Black", Arial, sans-serif';
-/** Text in the site's display face, set to a width of `fit` pixels at most. */
-export function write(g: CanvasRenderingContext2D, text: string, x: number, y: number, size: number, o: { fit?: number; color?: string; align?: CanvasTextAlign; weight?: number } = {}) {
+/** Text in the site's display face, set to a width of `fit` pixels at most. Letters get narrower to
+ *  fit, down to `least` of their width; past that they get smaller as well, round the middle of a capital. */
+export function write(g: CanvasRenderingContext2D, text: string, x: number, y: number, size: number, o: { fit?: number; least?: number; color?: string; align?: CanvasTextAlign; weight?: number } = {}) {
   g.save();
   g.font = `${o.weight ?? 900} ${size}px ${DISPLAY}`;
   (g as CanvasRenderingContext2D & { fontStretch?: string }).fontStretch = 'expanded';
   g.fillStyle = o.color ?? '#fff';
   g.textAlign = o.align ?? 'left';
   g.textBaseline = 'alphabetic';
-  const w = g.measureText(text).width, k = o.fit && w > o.fit ? o.fit / w : 1;
-  g.translate(x, y);
-  g.scale(k, 1);
+  const w = g.measureText(text).width, k = o.fit && w > o.fit ? o.fit / w : 1, smaller = o.least && k < o.least ? k / o.least : 1;
+  g.translate(x, y - size * 0.36 * (1 - smaller));
+  g.scale(k, smaller);
   g.fillText(text, 0, 0);
   g.restore();
 }

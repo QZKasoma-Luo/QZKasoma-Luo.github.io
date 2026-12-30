@@ -15,7 +15,7 @@ export const PAGES: Page[] = [
   { id: 'network', name: 'Sea network', icon: 'network', text: 'Sixteen sensors, one buoy, all talking by sound. Flood it, then try to stop the flood.' },
   { id: 'line', name: 'Production line', icon: 'line', text: 'A line that builds circuit boards. Change it over, then make the stop shorter.' },
   { id: 'digits', name: 'Nearest digits', icon: 'digits', text: 'Draw a digit. Four thousand others are sorted by how close they are, and the nearest vote.' },
-  { id: 'posters', name: 'Posters', icon: 'poster', text: 'Eight sheets in two inks each, hanging on a line. Every one has a part that moves.' },
+  { id: 'posters', name: 'Posters', icon: 'poster', text: 'Nine sheets in two inks each, hanging on a line. Every one has a part that moves.' },
   { id: 'scenes', name: 'Viewfinder', icon: 'camera', text: 'All of it through one camera: six places, seven blades, four kinds of film, and pictures to keep.' },
   { id: 'teleprinter', name: 'Teleprinter', icon: 'tape', text: 'It types my latest posts at telex speed, with a row of holes in the tape for every letter.' },
   { id: 'earth', name: 'Earth Online', icon: 'map', text: 'The places I have explored so far in Earth Online, on a globe you can turn, with the routes between them.' },

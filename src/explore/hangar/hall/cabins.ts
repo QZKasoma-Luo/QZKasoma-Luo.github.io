@@ -6,7 +6,7 @@ import { TAU } from '../../../scene/math';
 import type { Vec3 } from '../../../scene/math';
 import { Pen, rounded } from '../../kit/pen';
 import type { Point } from '../../kit/pen';
-import { FIRST } from './boards';
+import { FIRST, PRINT } from './boards';
 import { HALL_M as H } from './matter';
 import { CABINS, DEEP, DOOR, WALL, bearing } from './plan';
 import type { Cabin } from './plan';
@@ -73,6 +73,8 @@ function desk(d: Pen, x: number, z: number, w: number, deep: number, h: number) 
 export const ROUND = { at: [-0.86, 1.46, -2.15] as Vec3, lean: 0.92, r: 1.3 };
 /** Height of the conveyor and its place. */
 export const BELT = { z: -2.5, y: 1.02 };
+/** The poster on the back wall of the projects' cabin: its middle and its size. */
+const POSTER = { x: -0.98, y: 2.42, w: 0.8, h: 1.12 };
 /** The tank: middle of its floor, size, height of the glass. */
 export const TANK = { at: [-0.84, 0.46, -2.45] as Vec3, w: 3.4, d: 2.1, h: 2.2 };
 
@@ -115,6 +117,12 @@ const ROOMS: Record<Cabin, (d: Pen, i: number) => void> = {
   bench(d, i) {
     screen(d, i, 2.0, 2.06, 2.5, 1.56);
     desk(d, -0.66, -2.65, 3.9, 1.16, 0.86);
+    // Liuxi's poster from the posters page, on a rod with two clips
+    const { x, y, w, h } = POSTER;
+    d.box(x, y + h / 2 + 0.035, BACK + 0.05, w + 0.18, 0.04, 0.04, COAL, { mat: H.dark, edge: false });
+    for (const s of [-1, 1]) d.box(x + s * (w / 2 + 0.09), y + h / 2 + 0.035, BACK + 0.04, 0.03, 0.08, 0.08, SLATE, { mat: H.dark, edge: false });
+    for (const s of [-1, 1]) d.box(x + s * w * 0.33, y + h / 2 - 0.01, BACK + 0.052, 0.05, 0.1, 0.018, SNOW, { mat: H.metal, edge: false });
+    tile(d, PRINT, x, y, BACK + 0.04, w, h, H.board);
     // A stool, and a case under the desk
     d.turn([[0.2, 0], [0.22, 0.03], [0.05, 0.07], [0.04, 0.5], [0.2, 0.53], [0.21, 0.58], [0, 0.6]], [COAL, COAL, COAL, COAL, SLATE, SLATE], { n: 28, x: -0.1, z: -1.75, mat: H.dark });
     d.block(-1.9, 0.36, -2.75, 0.42, 0.56, 0.86, 0.04, COAL, { mat: H.dark, edge: true }).box(-1.9, 0.5, -2.31, 0.26, 0.02, 0.01, SNOW, { mat: H.cool, edge: false });

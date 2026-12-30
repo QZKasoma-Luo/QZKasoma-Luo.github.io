@@ -219,7 +219,7 @@ and are **not** used here; every picture on this site is drawn by the code in th
 | `network` | Sixteen sensors that talk by sound, a flood of false messages, and a guard | A toy after the IEEE Access paper. Its numbers are its own |
 | `line` | An invented board line, a changeover, and the plan that shortens the stop | After the Flextronics dashboard, not its data |
 | `digits` | k-nearest neighbours: a drawn digit, 4,096 others, a bitonic sort on the graphics chip | After the CUDA group project. The digits are generated |
-| `posters` | Eight sheets in two inks, hanging from a line, each with a part that moves | The projects and places of the site |
+| `posters` | Nine sheets in two inks, hanging from a line, each with a part that moves | The projects and places of the site |
 | `scenes` | One camera for all of it: lens, aperture, focus, shutter, hour, film, and prints to save | The models of the pages before it |
 | `teleprinter` | A machine that prints what is typed, and punches it into a tape by the real code | The blog; the résumé; the telegraph alphabet ITA2; Unihan for the numbers of Chinese characters |
 | `earth` | Earth Online: a globe that turns, with the places the owner has explored so far and the eleven routes between them. A route that is picked comes round to the front | Natural Earth; the owner's places and routes |

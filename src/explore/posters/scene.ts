@@ -1,4 +1,4 @@
-// A fly loft for posters. Eight sheets hang in a line on tubes and wires. The paper is
+// A fly loft for posters. Nine sheets hang in a line on tubes and wires. The paper is
 // bent in the vertex shader, the inks are printed in the fragment shader from the plates
 // that plates.ts draws, and they can be pulled off the paper, one film for each ink.
 import { Spring, clamp, mix, multiply, normalize, pose, smooth } from '../../scene/math';
@@ -15,7 +15,7 @@ import type { Poster } from './plates';
 export const CHUNK: Chunk = {};
 export const N = POSTERS.length;
 /** Where every poster's own slider stands at first. */
-export const FIRST: Record<string, number> = { span: 0.42, near: 0.35, flood: 0.45, stop: 0.5, coast: 0.3, ring: 1198 / 1933, find: 0.8, pigy: 0.6 };
+export const FIRST: Record<string, number> = { span: 0.42, near: 0.35, flood: 0.45, stop: 0.5, coast: 0.3, ring: 1198 / 1933, find: 0.8, pigy: 0.6, liuxi: 0.45 };
 /** Width of a plate in pixels: in the line, and in front. */
 export const SMALL = 520, LARGE = 1040;
 /** How far apart the films hang. */

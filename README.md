@@ -306,7 +306,7 @@ first and a live view takes over at the same second on wide screens with a GPU.
 `/explore/` leads to twelve live pages: a 2024 Mazda3 sedan in a spaceship that has the résumé in
 its cabins (its doors, hood and trunk open), the UVic campus as a turntable, the two coasts at one scale, the Hong
 Kong–Zhuhai–Macao Bridge, six machines to take apart, a sensor network under attack, a production
-line, k-nearest neighbours on the graphics chip, eight posters, a viewfinder for most of these,
+line, k-nearest neighbours on the graphics chip, nine posters, a viewfinder for most of these,
 a teleprinter that prints blog titles, the résumé, and whatever is typed, and Earth Online: a
 globe with the places explored so far and the routes between them. They use the same
 approach as the hero, without a 3D library. Each page says below its stage what is measured and

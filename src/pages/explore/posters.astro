@@ -66,12 +66,18 @@ const sheets: Sheet[] = [
     link: ['Project', '/projects/pigy/'], range: { name: 'Scan', min: 0, max: 100, step: 1, at: 60 },
     moves: 'A finger is read line by line. At the end the lock opens.',
   },
+  {
+    id: 'liuxi', name: 'Liuxi',
+    text: 'Liuxi is a game I am making for the Mac. In its town the wind has been still for twelve years. One morning the bell on the tower, which nobody touches, rings by itself.',
+    link: ['Project', '/projects/liuxi/'], range: { name: 'Still', end: 'Wind', label: 'Bring the wind back', min: 0, max: 100, step: 1, at: 45 },
+    moves: 'The wind comes back. The pennant lifts, and the bell swings until it rings.',
+  },
 ];
 const art = Object.fromEntries(POSTERS.map((p) => [p.id, p]));
 const inks = [...new Set(POSTERS.flatMap((p) => p.inks.map((k) => k.name)))];
 ---
 
-<BaseLayout title="Posters — Qingze Luo" description="Eight posters about my projects and the places I know. Each has one part you can move. Pull the line, take the inks apart, or keep one as a picture.">
+<BaseLayout title="Posters — Qingze Luo" description="Nine posters about my projects and the places I know. Each has one part you can move. Pull the line, take the inks apart, or keep one as a picture.">
   <Stage id="posters" title="Posters" looks={LOOKS} class="posters">
     <div slot="back" class="posters-flats" aria-hidden="true">
       {sheets.map((s) => <i data-flat={s.id} style={`--flat:url(/explore/posters-${s.id}.avif)`}></i>)}
@@ -81,7 +87,7 @@ const inks = [...new Set(POSTERS.flatMap((p) => p.inks.map((k) => k.name)))];
       {['Paper', ...inks].map((name) => <div class="mark is-off" data-mark={name} data-rise="22"><span>{name}</span></div>)}
     </div>
 
-    <p class="stage-lead posters-lead">Eight sheets about my projects and places. Each has a part you can move. Pull the line sideways for the next one.</p>
+    <p class="stage-lead posters-lead">Nine sheets about my projects and places. Each has a part you can move. Pull the line sideways for the next one.</p>
 
     <div class="posters-notes" aria-live="polite">
       {sheets.map((s) => (
@@ -133,7 +139,7 @@ const inks = [...new Set(POSTERS.flatMap((p) => p.inks.map((k) => k.name)))];
   <Record here="posters" show={['bench', 'line', 'lab']} />
 
   <section class="wrap prints" aria-labelledby="prints-title">
-    <h2 id="prints-title">All eight</h2>
+    <h2 id="prints-title">All nine</h2>
     <ul>
       {sheets.map((s) => (
         <li>
@@ -273,6 +279,7 @@ const inks = [...new Set(POSTERS.flatMap((p) => p.inks.map((k) => k.name)))];
   .posters:has([value="ring"]:checked) { --tint: #e8d300; }
   .posters:has([value="find"]:checked) { --tint: #1c4be0; }
   .posters:has([value="pigy"]:checked) { --tint: #ff9d94; }
+  .posters:has([value="liuxi"]:checked) { --tint: #4fb3ec; }
   .posters:has([value="span"]:checked) [data-for="span"],
   .posters:has([value="near"]:checked) [data-for="near"],
   .posters:has([value="flood"]:checked) [data-for="flood"],
@@ -280,7 +287,8 @@ const inks = [...new Set(POSTERS.flatMap((p) => p.inks.map((k) => k.name)))];
   .posters:has([value="coast"]:checked) [data-for="coast"],
   .posters:has([value="ring"]:checked) [data-for="ring"],
   .posters:has([value="find"]:checked) [data-for="find"],
-  .posters:has([value="pigy"]:checked) [data-for="pigy"] {
+  .posters:has([value="pigy"]:checked) [data-for="pigy"],
+  .posters:has([value="liuxi"]:checked) [data-for="liuxi"] {
     visibility: visible;
   }
   .posters .stage-view {
@@ -324,7 +332,8 @@ const inks = [...new Set(POSTERS.flatMap((p) => p.inks.map((k) => k.name)))];
   .posters:not(.is-plain):has([value="coast"]:checked) .stage-view:not(.is-live) [data-flat="coast"],
   .posters:not(.is-plain):has([value="ring"]:checked) .stage-view:not(.is-live) [data-flat="ring"],
   .posters:not(.is-plain):has([value="find"]:checked) .stage-view:not(.is-live) [data-flat="find"],
-  .posters:not(.is-plain):has([value="pigy"]:checked) .stage-view:not(.is-live) [data-flat="pigy"] {
+  .posters:not(.is-plain):has([value="pigy"]:checked) .stage-view:not(.is-live) [data-flat="pigy"],
+  .posters:not(.is-plain):has([value="liuxi"]:checked) .stage-view:not(.is-live) [data-flat="liuxi"] {
     display: block;
   }
   .posters .stage-front {
@@ -442,9 +451,9 @@ const inks = [...new Set(POSTERS.flatMap((p) => p.inks.map((k) => k.name)))];
     grid-area: picks;
     position: relative;
     display: grid;
-    grid-template-columns: repeat(8, minmax(0, 1fr));
+    grid-template-columns: repeat(9, minmax(0, 1fr));
     gap: clamp(6px, 0.9vw, 16px);
-    width: min(100%, 470px);
+    width: min(100%, 528px);
     min-width: 0;
     margin: 0;
     padding: 9px 0 8px;
@@ -613,7 +622,8 @@ const inks = [...new Set(POSTERS.flatMap((p) => p.inks.map((k) => k.name)))];
     .posters:has([value="coast"]:checked) .posters-note[data-for="coast"],
     .posters:has([value="ring"]:checked) .posters-note[data-for="ring"],
     .posters:has([value="find"]:checked) .posters-note[data-for="find"],
-    .posters:has([value="pigy"]:checked) .posters-note[data-for="pigy"] {
+    .posters:has([value="pigy"]:checked) .posters-note[data-for="pigy"],
+    .posters:has([value="liuxi"]:checked) .posters-note[data-for="liuxi"] {
       display: block;
     }
     .posters-note h2 {
