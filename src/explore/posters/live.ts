@@ -27,7 +27,7 @@ export interface Told {
 }
 
 /** On its first visit a poster shows what can move: out to this value and back. */
-const SHOW: Record<string, number> = { span: 0.86, near: 0.8, flood: 0.78, stop: 1, coast: 0.74, ring: 1, find: 0.2, pigy: 1, liuxi: 1 };
+const SHOW: Record<string, number> = { liuxi: 1, span: 0.86, near: 0.8, flood: 0.78, stop: 1, coast: 0.74, ring: 1, find: 0.2, pigy: 1 };
 const index = (id: string) => Math.max(0, POSTERS.findIndex((p) => p.id === id));
 const pause = (ms = 0) => new Promise((done) => setTimeout(done, ms));
 

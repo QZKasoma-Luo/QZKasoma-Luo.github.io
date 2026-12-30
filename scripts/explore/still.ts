@@ -135,7 +135,7 @@ const scenes: Record<string, () => Promise<Stand>> = {
       studio, looks: l.LOOKS, start: 8,
       shoot(state, time, night, view, fade) {
         // `pull`: so many seconds after the line was asked to move one place on
-        const { id = 'span', value, pull = -1, way = 1, ...rest } = state as { id?: string; value?: number; pull?: number; way?: number; at?: number; apart?: number }, first = a.POSTERS.findIndex((p) => p.id === id);
+        const { id = a.POSTERS[0].id, value, pull = -1, way = 1, ...rest } = state as { id?: string; value?: number; pull?: number; way?: number; at?: number; apart?: number }, first = a.POSTERS.findIndex((p) => p.id === id);
         const now = { ...s.START, at: first, ...rest, values: s.START.values.map((v, i) => (i === first && value !== undefined ? value : v)) };
         a.POSTERS.forEach((_, i) => show.ink(i, now.values[i], time, i === first || (pull >= 0 && i === (first + way + s.N) % s.N) ? s.LARGE : s.SMALL));
         show.sheets.forEach((e) => e.paper.rest());

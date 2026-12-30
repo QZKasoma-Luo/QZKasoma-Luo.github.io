@@ -182,6 +182,9 @@ blog 的 `category` 三选一：`life`（个人生活分享）、`course`（课�
   门牌上的名字和年份在 `hangar/hall/boards.ts`，它们是画进模型里的，改了要重新导出静帧；名字长了字会整体变小（`write` 的 `least`），不会再压扁。
   项目舱后墙挂着流息的海报（哥哥 2026-12-29 要机库和海报页都放进流息），是 `boards.ts` 用海报页的 `press()` 印出来的：改了 `posters/art/liuxi.ts`，
   海报页和机库的静帧都要重新导出（`npm run explore -- posters hangar`）。图集是 2048 宽，放满了就会翻成 4096 高，加图前先量一下。
+  流息的海报挂在绳子最前面（哥哥同一天又说“explore页面也要加上呀”）：`posters/art/index.ts` 的顺序就是挂的顺序，最新的放最前，海报页 `sheets` 跟着排。
+  海报页一打开就是它，Explore 入口页 Posters 那行的点阵、导轨小图、首页 Explore 的小图也都是它；`pages.ts` 里那句话点了它的名。
+  换了最前面那张，要重新导出 `npm run explore -- posters` 和 `npm run explore:dots -- posters`，页面 CSS 里默认的 `--tint` 和“平放海报”那组规则也要跟着换。
 - **地球 Online**：哥哥 2026-12-21 要的：“地球模型除了珠海到维多利亚，再加上珠海到卡尔加里，卡尔加里到纽约，维多利亚到冰岛，维多利亚到东京，珠海到名古屋，珠海到首尔，首尔到东京，首尔到维多利亚，大阪到珠海的线路”“另外地球在explor怎么没有单独的页面？也加上，然后说这是我目前地球online探索过的地方介绍”“不要棋盘，就是地球三D模型，把珠海到曼谷也加上”。
   地方和航线只写在 `src/explore/globe/routes.ts`（`CITIES`、`ROUTES`），入口页的点阵地球和 `/explore/earth/` 共用。加一条航线：在 `ROUTES` 加一行，城市没有就先在 `CITIES` 加上经纬度；
   译文里加城市名和“A to B, 距离”那句读屏文字（`missing` 会列出来），跑 `npm run fonts`，再导出 `npm run explore -- earth hub`。

@@ -17,7 +17,14 @@ interface Sheet {
   /** For the list further down: what the slider does. */
   moves: string;
 }
+// In the order they hang (src/explore/posters/art/index.ts): the newest in front.
 const sheets: Sheet[] = [
+  {
+    id: 'liuxi', name: 'Liuxi',
+    text: 'Liuxi is a game I am making for the Mac. In its town the wind has been still for twelve years. One morning the bell on the tower, which nobody touches, rings by itself.',
+    link: ['Project', '/projects/liuxi/'], range: { name: 'Still', end: 'Wind', label: 'Bring the wind back', min: 0, max: 100, step: 1, at: 45 },
+    moves: 'The wind comes back. The pennant lifts, and the bell swings until it rings.',
+  },
   {
     id: 'span', name: 'Span',
     text: 'The bridge between Hong Kong, Zhuhai and Macao, seen from the road. I worked in Zhuhai in 2023.',
@@ -65,12 +72,6 @@ const sheets: Sheet[] = [
     text: 'pigy is an Android app I am building. It opens with a fingerprint or the phone’s password. That part is done, so it got a poster.',
     link: ['Project', '/projects/pigy/'], range: { name: 'Scan', min: 0, max: 100, step: 1, at: 60 },
     moves: 'A finger is read line by line. At the end the lock opens.',
-  },
-  {
-    id: 'liuxi', name: 'Liuxi',
-    text: 'Liuxi is a game I am making for the Mac. In its town the wind has been still for twelve years. One morning the bell on the tower, which nobody touches, rings by itself.',
-    link: ['Project', '/projects/liuxi/'], range: { name: 'Still', end: 'Wind', label: 'Bring the wind back', min: 0, max: 100, step: 1, at: 45 },
-    moves: 'The wind comes back. The pennant lifts, and the bell swings until it rings.',
   },
 ];
 const art = Object.fromEntries(POSTERS.map((p) => [p.id, p]));
@@ -268,10 +269,11 @@ const inks = [...new Set(POSTERS.flatMap((p) => p.inks.map((k) => k.name)))];
   }
   .posters {
     --gutter: max(var(--edge), (100vw - var(--wrap)) / 2);
-    --tint: #0c3a45;
+    --tint: #4fb3ec;
     transition: --tint 0.7s var(--ease);
   }
   /* The chosen key decides which words, which slider and which light the stage shows. */
+  .posters:has([value="span"]:checked) { --tint: #0c3a45; }
   .posters:has([value="near"]:checked) { --tint: #ffe100; }
   .posters:has([value="flood"]:checked) { --tint: #ff4327; }
   .posters:has([value="stop"]:checked) { --tint: #ff5c3e; }
@@ -279,7 +281,7 @@ const inks = [...new Set(POSTERS.flatMap((p) => p.inks.map((k) => k.name)))];
   .posters:has([value="ring"]:checked) { --tint: #e8d300; }
   .posters:has([value="find"]:checked) { --tint: #1c4be0; }
   .posters:has([value="pigy"]:checked) { --tint: #ff9d94; }
-  .posters:has([value="liuxi"]:checked) { --tint: #4fb3ec; }
+  .posters:has([value="liuxi"]:checked) [data-for="liuxi"],
   .posters:has([value="span"]:checked) [data-for="span"],
   .posters:has([value="near"]:checked) [data-for="near"],
   .posters:has([value="flood"]:checked) [data-for="flood"],
@@ -287,8 +289,7 @@ const inks = [...new Set(POSTERS.flatMap((p) => p.inks.map((k) => k.name)))];
   .posters:has([value="coast"]:checked) [data-for="coast"],
   .posters:has([value="ring"]:checked) [data-for="ring"],
   .posters:has([value="find"]:checked) [data-for="find"],
-  .posters:has([value="pigy"]:checked) [data-for="pigy"],
-  .posters:has([value="liuxi"]:checked) [data-for="liuxi"] {
+  .posters:has([value="pigy"]:checked) [data-for="pigy"] {
     visibility: visible;
   }
   .posters .stage-view {
@@ -326,14 +327,14 @@ const inks = [...new Set(POSTERS.flatMap((p) => p.inks.map((k) => k.name)))];
   .posters-flats > canvas:not([hidden]) {
     display: block;
   }
+  .posters:not(.is-plain):has([value="span"]:checked) .stage-view:not(.is-live) [data-flat="span"],
   .posters:not(.is-plain):has([value="near"]:checked) .stage-view:not(.is-live) [data-flat="near"],
   .posters:not(.is-plain):has([value="flood"]:checked) .stage-view:not(.is-live) [data-flat="flood"],
   .posters:not(.is-plain):has([value="stop"]:checked) .stage-view:not(.is-live) [data-flat="stop"],
   .posters:not(.is-plain):has([value="coast"]:checked) .stage-view:not(.is-live) [data-flat="coast"],
   .posters:not(.is-plain):has([value="ring"]:checked) .stage-view:not(.is-live) [data-flat="ring"],
   .posters:not(.is-plain):has([value="find"]:checked) .stage-view:not(.is-live) [data-flat="find"],
-  .posters:not(.is-plain):has([value="pigy"]:checked) .stage-view:not(.is-live) [data-flat="pigy"],
-  .posters:not(.is-plain):has([value="liuxi"]:checked) .stage-view:not(.is-live) [data-flat="liuxi"] {
+  .posters:not(.is-plain):has([value="pigy"]:checked) .stage-view:not(.is-live) [data-flat="pigy"] {
     display: block;
   }
   .posters .stage-front {
@@ -615,6 +616,7 @@ const inks = [...new Set(POSTERS.flatMap((p) => p.inks.map((k) => k.name)))];
     .posters-note {
       display: none;
     }
+    .posters:has([value="liuxi"]:checked) .posters-note[data-for="liuxi"],
     .posters:has([value="span"]:checked) .posters-note[data-for="span"],
     .posters:has([value="near"]:checked) .posters-note[data-for="near"],
     .posters:has([value="flood"]:checked) .posters-note[data-for="flood"],
@@ -622,8 +624,7 @@ const inks = [...new Set(POSTERS.flatMap((p) => p.inks.map((k) => k.name)))];
     .posters:has([value="coast"]:checked) .posters-note[data-for="coast"],
     .posters:has([value="ring"]:checked) .posters-note[data-for="ring"],
     .posters:has([value="find"]:checked) .posters-note[data-for="find"],
-    .posters:has([value="pigy"]:checked) .posters-note[data-for="pigy"],
-    .posters:has([value="liuxi"]:checked) .posters-note[data-for="liuxi"] {
+    .posters:has([value="pigy"]:checked) .posters-note[data-for="pigy"] {
       display: block;
     }
     .posters-note h2 {

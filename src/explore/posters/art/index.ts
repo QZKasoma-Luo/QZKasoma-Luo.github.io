@@ -1,4 +1,4 @@
-// The set, in the order it hangs.
+// The set, in the order it hangs. The newest hangs in front.
 import type { Poster } from '../plates';
 import { coast } from './coast';
 import { find } from './find';
@@ -10,4 +10,4 @@ import { ring } from './ring';
 import { span } from './span';
 import { stop } from './stop';
 
-export const POSTERS: Poster[] = [span, near, flood, stop, coast, ring, find, pigy, liuxi];
+export const POSTERS: Poster[] = [liuxi, span, near, flood, stop, coast, ring, find, pigy];
