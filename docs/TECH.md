@@ -329,8 +329,9 @@ One minute in C minor at 120 beats, so every second falls on a beat, and the hit
 - `Shots.astro` shows a project's screenshots (`shots` in its entry; pictures from
   `npm run shots`) and opens one large in a `<dialog>`: arrows or a swipe for the next, Esc or a
   click beside it to close. The links point at the pictures themselves, so it works without
-  scripts. A project with `home` leads the home page: its poster, a strip of one shot as tall as
-  the poster, and three small ones, on the same four columns as the posters below.
+  scripts. Screenshots stay on the project's own page. A project with `lead` leads the home page
+  on a row of its own: its poster in the first of the four columns, its words in the others.
+  On a phone it is simply the first poster on the rack.
 - `Video.astro` is a picture and a link to YouTube until play is pressed; only then does the
   player come, from youtube-nocookie.com. Nothing is asked of YouTube before that.
 - `Pass.astro` is the lanyard card in About. It hangs flat below 900 px and with reduced motion.

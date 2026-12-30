@@ -42,11 +42,9 @@ const linkEntries = [
 ].filter(Boolean) as { label: string; href: string }[];
 
 // The picture before a video plays is one of the shots, and the gallery leaves it out. Unless one
-// is named, not the gallery's first nor the one the home page shows, so no two screens begin alike.
-const { shots, video, home } = project.data;
-const cover = video
-  ? video.cover ?? shots.find((shot, i) => i > 0 && shot.name !== home?.shots[0])?.name
-  : undefined;
+// is named, it is the second, so that the page does not open with the same picture twice.
+const { shots, video } = project.data;
+const cover = video ? video.cover ?? shots[1]?.name : undefined;
 if (video?.cover && !shots.some((shot) => shot.name === video.cover)) throw new Error(`${project.id}: the video's cover is not one of its shots: ${video.cover}`);
 const gallery = shots.filter((shot) => shot.name !== cover);
 ---

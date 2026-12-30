@@ -38,9 +38,7 @@ shots:
   - name: rim
     alt: "Floating islands at dusk above a rolling sea of clouds, with small pieces of land and orange persimmon trees drifting off the edge."
     caption: "The Rim at dusk: a ring of land falling away from the island's edge."
-home:
-  shots: [rim, bell, wingrest, sketchbook]
-  at: "50% 46%"
+lead: true
 featured: true
 order: 0
 draft: false

@@ -18,13 +18,9 @@ const AboutContent = about ? (await render(about)).Content : null;
 
 const research = (await getCollection('research')).filter(isPublic).sort(byOrder);
 const projects = (await getCollection('projects')).filter(isPublic).sort(byOrder);
-// A project with pictures for the home page leads it, on a row of its own; the others keep theirs.
-const lead = projects.find((project) => project.data.home);
-const others = projects.filter((project) => project !== lead);
-const leadShots = (lead?.data.home?.shots ?? []).map((name) => {
-  if (!lead!.data.shots.some((shot) => shot.name === name)) throw new Error(`${lead!.id}: home names a shot it does not have: ${name}`);
-  return `/images/projects/${lead!.id}/${name}`;
-});
+// A lead project comes first, on a row of its own: its poster, and its words beside it.
+const lead = projects.find((project) => project.data.lead);
+const listed = lead ? [lead, ...projects.filter((project) => project !== lead)] : projects;
 const experience = (await getCollection('experience')).filter(isPublic).sort(byOrder);
 const resume = (await getEntry('resume', 'resume'))!.data;
 // Jobs at a place the hero model shows: a picture of it, linked to that view.
@@ -130,43 +126,9 @@ const statusLabel: Record<string, string> = {
         <h2>Projects</h2>
         <a class="sec-link" href="/projects/">All projects ↗</a>
       </div>
-      {lead ? (
-        <a class="project-lead" href={`/projects/${lead.id}/`} style={`--at:${lead.data.home!.at}`}>
-          <span class="project-sheet lead-sheet"><Poster id={lead.id} title={lead.data.title} year={lead.data.year} /></span>
-          <span class="lead-view">
-            <picture>
-              <source type="image/avif" srcset={`${leadShots[0]}-s.avif 640w, ${leadShots[0]}.avif 1280w`} sizes="(max-width: 1180px) 92vw, 72vw" />
-              <img src={`${leadShots[0]}-s.webp`} srcset={`${leadShots[0]}-s.webp 640w, ${leadShots[0]}.webp 1280w`} sizes="(max-width: 1180px) 92vw, 72vw" width="1280" height="720" alt="" loading="lazy" decoding="async" />
-            </picture>
-          </span>
-          <span class="project lead-text">
-            <span class="project-top">
-              <span class="key">{kindLabel[lead.data.kind]}</span>
-              {lead.data.status === 'in-progress' ? <span class="tag tag-accent">In progress</span> : null}
-            </span>
-            <h3>{lead.data.title}</h3>
-            <p>{lead.data.summary}</p>
-            {lead.data.tags.length ? (
-              <span class="tags">
-                {lead.data.tags.map((tag) => <span class="tag">{tag}</span>)}
-              </span>
-            ) : null}
-          </span>
-          {leadShots.length > 1 ? (
-            <span class="lead-strip">
-              {leadShots.slice(1).map((shot) => (
-                <picture>
-                  <source type="image/avif" srcset={`${shot}-s.avif 640w`} sizes="(max-width: 1180px) 30vw, 22vw" />
-                  <img src={`${shot}-s.webp`} width="640" height="360" alt="" loading="lazy" decoding="async" />
-                </picture>
-              ))}
-            </span>
-          ) : null}
-        </a>
-      ) : null}
       <div class="project-grid">
-        {others.map((project) => (
-          <a class="project" href={`/projects/${project.id}/`}>
+        {listed.map((project) => (
+          <a class:list={['project', { 'is-lead': project === lead }]} href={`/projects/${project.id}/`}>
             <span class="project-sheet"><Poster id={project.id} title={project.data.title} year={project.data.year} /></span>
             <span class="project-top">
               <span class="key">{kindLabel[project.data.kind]}</span>
@@ -481,61 +443,38 @@ const statusLabel: Record<string, string> = {
     font-size: 0.97rem;
     line-height: 1.52;
   }
-  /* The lead: its poster, and beside it a picture from the work as tall as the poster, cut to a
-     strip. The text goes under the poster, a few more pictures under the strip. Same columns as
-     the posters below, so the two rows line up. */
-  .project-lead {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 20px clamp(18px, 1.9vw, 30px);
-    margin-bottom: clamp(48px, 5vw, 72px);
-    text-decoration: none;
-  }
-  .lead-sheet {
-    grid-area: 1 / 1;
-    margin-bottom: 0;
-  }
-  .lead-view {
-    position: relative;
-    grid-area: 1 / 2 / 2 / -1;
-    overflow: hidden;
-    border: 1.5px solid var(--ink);
-    background: var(--paper);
-    box-shadow: 0 18px 30px -18px rgba(10, 16, 22, 0.5);
-  }
-  .lead-view img {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: var(--at, 50% 50%);
-    transition: transform 0.7s var(--settle);
-  }
-  .lead-text {
-    grid-area: 2 / 1;
-  }
-  .lead-strip {
-    display: grid;
-    grid-area: 2 / 2 / 3 / -1;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    align-self: start;
-    gap: inherit;
-  }
-  .lead-strip img {
-    display: block;
-    width: 100%;
-    height: auto;
-    border: 1.5px solid var(--ink);
-  }
-  .project-lead:hover .lead-sheet,
-  .project-lead:focus-visible .lead-sheet {
-    transform: translateY(-8px) rotate(-1.2deg);
-    box-shadow: 0 1px 2px rgba(10, 16, 22, 0.2), 0 34px 40px -22px rgba(10, 16, 22, 0.55);
-  }
-  .project-lead:hover .lead-view img,
-  .project-lead:focus-visible .lead-view img {
-    transform: scale(1.035);
+  /* The lead fills a row of its own, on the columns of the posters under it: its poster in the
+     first, its words across the others. On a phone it is the first poster on the rack. */
+  @media (min-width: 561px) {
+    .project.is-lead {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: subgrid;
+      grid-template-rows: auto auto auto 1fr;
+      align-items: start;
+    }
+    .is-lead > * {
+      grid-column: 2 / -1;
+    }
+    .is-lead .project-sheet {
+      grid-column: 1;
+      grid-row: 1 / -1;
+      margin-bottom: 0;
+    }
+    .is-lead .project-top {
+      margin-top: clamp(4px, 1.6vw, 26px);
+    }
+    .project.is-lead h3 {
+      max-width: 15ch;
+      font-size: clamp(1.7rem, 3vw, 2.9rem);
+      line-height: 1.04;
+    }
+    .project.is-lead p {
+      max-width: 38em;
+      margin: 16px 0 22px;
+      font-size: 1.08rem;
+    }
   }
 
   /* Experience: stops on a line ------------------------------------------- */
@@ -840,22 +779,9 @@ const statusLabel: Record<string, string> = {
     .project-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    /* Two columns: the picture across both, the poster and the text side by side under it. */
-    .project-lead {
+    .project.is-lead {
       grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-    .lead-view {
-      grid-area: 1 / 1 / 2 / -1;
-      aspect-ratio: 2 / 1;
-    }
-    .lead-sheet {
-      grid-area: 2 / 1;
-    }
-    .lead-text {
-      grid-area: 2 / 2;
-    }
-    .lead-strip {
-      display: none;
+      grid-template-columns: subgrid;
     }
     .experience-grid {
       grid-template-columns: 1fr;
@@ -958,7 +884,7 @@ const statusLabel: Record<string, string> = {
     }
   }
   @media (max-width: 560px) {
-    /* Posters on a rack: swipe sideways instead of scrolling past four sheets. */
+    /* Posters on a rack: swipe sideways instead of scrolling past every sheet. */
     .project-grid {
       grid-template-columns: none;
       grid-auto-flow: column;
@@ -972,25 +898,6 @@ const statusLabel: Record<string, string> = {
     }
     .project {
       scroll-snap-align: start;
-    }
-    /* A phone: the picture and the text. The poster waits on the project page. */
-    .project-lead {
-      grid-template-columns: minmax(0, 1fr);
-      margin-bottom: 40px;
-    }
-    .lead-view {
-      aspect-ratio: 16 / 10;
-    }
-    .lead-sheet {
-      display: none;
-    }
-    .lead-text {
-      grid-area: 2 / 1;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .lead-view img {
-      transition: none;
     }
   }
 </style>

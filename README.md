@@ -140,16 +140,14 @@ verified: true         # only after checking the public résumé
 A few paragraphs. The page is generated automatically.
 ```
 
-Screenshots, a place on the home page, and a video are optional:
+Screenshots, a row of its own on the home page, and a video are optional:
 
 ```md
 shots:                 # shown in this order; pictures from `npm run shots`
   - name: glide
     alt: "What the picture shows, for screen readers."
     caption: "One line under it."
-home:                  # leads the home page: a wide strip, then up to three small ones
-  shots: [rim, bell, wingrest, sketchbook]
-  at: "50% 46%"        # where the strip is cut (CSS object-position)
+lead: true             # first on the home page, its poster with its words beside it
 video:
   youtube: AbCdEfGhIjK # the 11-character id from the link
   title: "Gameplay, build 14"
@@ -158,7 +156,8 @@ video:
 
 `npm run shots` crops the source screenshots listed in `scripts/project-shots.mjs` to 16:9
 and writes `public/images/projects/<project>/<name>.{avif,webp}` (1280 × 720) and
-`<name>-s.{avif,webp}` (640 × 360). The originals stay where they are.
+`<name>-s.{avif,webp}` (640 × 360). The originals stay where they are. Screenshots appear on
+the project's own page only: the home page shows posters.
 
 - `kind: group` renders a **Group project** label and a notice. Do not remove it for
   shared work.

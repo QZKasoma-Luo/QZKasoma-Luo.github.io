@@ -86,20 +86,18 @@ const projects = defineCollection({
       .array(z.object({ name: z.string().regex(/^[a-z0-9-]+$/), alt: z.string(), caption: z.string() }))
       .default([]),
     /**
-     * The project then leads the home page: the first of these shots as a wide strip beside
-     * the poster, the others small under it. `at` is where the strip is cut, as in CSS
-     * object-position. Not the project page's first shot, so the two screens differ.
+     * The project gets a row of its own at the top of the home page's projects: its poster, and
+     * its words beside it. Only the first project with it leads. The home page shows posters,
+     * never screenshots.
      */
-    home: z
-      .object({ shots: z.array(z.string()).min(1).max(4), at: z.string().default('50% 50%') })
-      .optional(),
+    lead: z.boolean().default(false),
     /** A video on YouTube. Nothing comes from YouTube until the visitor presses play. */
     video: z
       .object({
         youtube: z.string().regex(/^[\w-]{11}$/, 'the 11-character video id, not the whole link'),
         title: z.string(),
         /** The shot shown before it plays; it is left out of the gallery. Defaults to the second
-         *  shot, or the third when the second is the home card's big picture. */
+         *  shot, so that the page does not open with the same picture twice. */
         cover: z.string().optional(),
       })
       .optional(),
