@@ -56,7 +56,7 @@ src/
     projects/        liuxi.md, cuda-knn.md, pigy.md, changeover-dashboard.md, rag-demo.md, iot-iout-validation.md
     research/        ieee-access-iout-ddos.md, dp-hierarchical-counts.md
     experience/      research-assistant-solids.md, teaching-assistant-seng321.md, flex.md, nicholson.md
-    blog/            4 篇 2023 课程笔记
+    blog/            4 篇 2023 课程笔记、2 篇项目心得（DeepSeek 重建、Claude 打磨）、1 篇生活随笔
   data/site.yaml     姓名、标题、描述、tagline、focus、社交链接、简历路径
   data/resume.yaml   简历里的学位、技能、证书（经历、项目、论文在 content/）
   i18n/cache/        zh.json / ja.json（已提交，CI 离线构建用）
@@ -120,7 +120,7 @@ public/
 
 blog 的 `category` 三选一：`life`（个人生活分享）、`course`（课程笔记）、`project`（项目开发心得）；博客列表按它筛选。
 
-当前公开内容：4 段经历、IEEE Access 论文、游戏《流息·风之回廊》（Liuxi: The Wind Cloister，in progress，首页单独一行领头）、CUDA KNN（group）、Flextronics 看板（independent / not deployed）、pigy Android（in progress）、RAG demo（in progress）、4 篇课程笔记 + 1 篇项目复盘 + 1 篇生活随笔。
+当前公开内容：4 段经历、IEEE Access 论文、游戏《流息·风之回廊》（Liuxi: The Wind Cloister，in progress，首页单独一行领头）、CUDA KNN（group）、Flextronics 看板（independent / not deployed）、pigy Android（in progress）、RAG demo（in progress）、4 篇课程笔记 + 2 篇项目复盘 + 1 篇生活随笔。
 仍是草稿：DP 论文、IoUT 项目（IoUT 已并入 SOLIDS Lab 经历）。
 
 ## 4. 设计系统：野外终端（2026-12）
@@ -419,7 +419,7 @@ CI 不传 `DEEPSEEK_API_KEY`。如果新增英文内容没跑过本地 `npm run 
 - `/blog/` 顶部有分类筛选（All / Life / Course notes / Project notes）和搜索框，纯客户端脚本，没引入前端框架。
 - 卡片带 `data-category`，按钮带 `data-blog-filter`；脚本按渲染后的 `textContent` 匹配，所以中文页搜中文、日文页搜日文（翻译后的标题/摘要/标签都能搜到）。
 - 新增/修改分类：改 `src/lib/content.ts` 的 `BLOG_CATEGORIES` 和 `content.config.ts` 的 enum，再往 `src/i18n/cache/{zh,ja,ko}.json` 补新 label 的翻译（`npm run i18n:offline` 会报缺）。
-- 回归测试：`BASE_URL=http://127.0.0.1:4322/ npm run test:blog`（24 项）。
+- 回归测试：`BASE_URL=http://127.0.0.1:4322/ npm run test:blog`（25 项）。
 
 ### 换头像 / favicon
 
@@ -512,7 +512,7 @@ BASE_URL=http://127.0.0.1:4322/ node scripts/axe.mjs
 - 真实点击：14 个页面 × 3 种宽度 × 3 浏览器，每个选项都点过来点回去（每个浏览器 360 次），5,243 处按键和链接没有一个被盖住；12-21 只重跑了地球页、探索总览和首页，三个浏览器各 299 处，也没有被盖住
 - axe：162 个页面/主题组合 clean；手机宽度加上 WCAG 2.2 的规则（触控目标大小）再查一遍，也 clean（12-21）
 - private：0 处；fonts:check：缺 0 字（12-21）
-- `test:intro`（含机库抵达动画）：Chromium / Firefox / WebKit 各 60/60；`test:music`：各 23/23；locale scroll：9/9；blog filter/search：24/24（12-21 在 Chromium 重跑这四项，全过）
+- `test:intro`（含机库抵达动画）：Chromium / Firefox / WebKit 各 60/60；`test:music`：各 23/23；locale scroll：9/9；blog filter/search：24/24（12-21 在 Chromium 重跑这四项，全过；2027-01-01 加第二篇项目心得后是 25 项，25/25）
 - `test:nav`：Chromium / Firefox / WebKit 全过（12-21，往返路线里加上了地球页）。WebKit 会在控制台写“too many active WebGL contexts”：Safari 把已经释放的 WebGL 也算进 16 个，等回收内存时才扔，满了就自己扔掉最旧的（都是离开了的页面的），测试把这两行单独数出来
 - 网慢、页面分段到达时：首页、项目页和 12 个探索页面的手机和桌面宽度都不跳
 - links：369 条，0 失败（12-21；LinkedIn 999 是反爬）

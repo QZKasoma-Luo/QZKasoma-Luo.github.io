@@ -281,6 +281,46 @@
         "failed": [],
         "ok": true
       },
+      "/blog/refining-my-site-with-claude/": {
+        "title": "After the rebuild: refining my site with Claude — Qingze Luo",
+        "h1": "After the rebuild: refining my site with Claude",
+        "overflow": 0,
+        "fonts": "loaded",
+        "consoleErrors": [],
+        "pageErrors": [],
+        "failed": [],
+        "ok": true
+      },
+      "/zh/blog/refining-my-site-with-claude/": {
+        "title": "重建之后：用 Claude 打磨我的网站 — Qingze Luo",
+        "h1": "重建之后：用 Claude 打磨我的网站",
+        "overflow": 0,
+        "fonts": "loaded",
+        "consoleErrors": [],
+        "pageErrors": [],
+        "failed": [],
+        "ok": true
+      },
+      "/ja/blog/refining-my-site-with-claude/": {
+        "title": "再構築のあと：Claude でサイトを磨き上げる — Qingze Luo",
+        "h1": "再構築のあと：Claude でサイトを磨き上げる",
+        "overflow": 0,
+        "fonts": "loaded",
+        "consoleErrors": [],
+        "pageErrors": [],
+        "failed": [],
+        "ok": true
+      },
+      "/ko/blog/refining-my-site-with-claude/": {
+        "title": "재구축 이후: Claude로 제 사이트 다듬기 — Qingze Luo",
+        "h1": "재구축 이후: Claude로 제 사이트 다듬기",
+        "overflow": 0,
+        "fonts": "loaded",
+        "consoleErrors": [],
+        "pageErrors": [],
+        "failed": [],
+        "ok": true
+      },
       "/feed/": {
         "title": "RSS feed — Qingze Luo",
         "h1": "RSS feed",
@@ -1116,6 +1156,46 @@
       "/ko/blog/before-4-0/": {
         "title": "잠깐, 명조 4.0에 몽저우가 없다고?! 수이수이와의 데이트는 어쩌고?! — Qingze Luo",
         "h1": "잠깐, 명조 4.0에 몽저우가 없다고?! 수이수이와의 데이트는 어쩌고?!",
+        "overflow": 0,
+        "fonts": "loaded",
+        "consoleErrors": [],
+        "pageErrors": [],
+        "failed": [],
+        "ok": true
+      },
+      "/blog/refining-my-site-with-claude/": {
+        "title": "After the rebuild: refining my site with Claude — Qingze Luo",
+        "h1": "After the rebuild: refining my site with Claude",
+        "overflow": 0,
+        "fonts": "loaded",
+        "consoleErrors": [],
+        "pageErrors": [],
+        "failed": [],
+        "ok": true
+      },
+      "/zh/blog/refining-my-site-with-claude/": {
+        "title": "重建之后：用 Claude 打磨我的网站 — Qingze Luo",
+        "h1": "重建之后：用 Claude 打磨我的网站",
+        "overflow": 0,
+        "fonts": "loaded",
+        "consoleErrors": [],
+        "pageErrors": [],
+        "failed": [],
+        "ok": true
+      },
+      "/ja/blog/refining-my-site-with-claude/": {
+        "title": "再構築のあと：Claude でサイトを磨き上げる — Qingze Luo",
+        "h1": "再構築のあと：Claude でサイトを磨き上げる",
+        "overflow": 0,
+        "fonts": "loaded",
+        "consoleErrors": [],
+        "pageErrors": [],
+        "failed": [],
+        "ok": true
+      },
+      "/ko/blog/refining-my-site-with-claude/": {
+        "title": "재구축 이후: Claude로 제 사이트 다듬기 — Qingze Luo",
+        "h1": "재구축 이후: Claude로 제 사이트 다듬기",
         "overflow": 0,
         "fonts": "loaded",
         "consoleErrors": [],
@@ -1967,6 +2047,46 @@
         "failed": [],
         "ok": true
       },
+      "/blog/refining-my-site-with-claude/": {
+        "title": "After the rebuild: refining my site with Claude — Qingze Luo",
+        "h1": "After the rebuild: refining my site with Claude",
+        "overflow": 0,
+        "fonts": "loaded",
+        "consoleErrors": [],
+        "pageErrors": [],
+        "failed": [],
+        "ok": true
+      },
+      "/zh/blog/refining-my-site-with-claude/": {
+        "title": "重建之后：用 Claude 打磨我的网站 — Qingze Luo",
+        "h1": "重建之后：用 Claude 打磨我的网站",
+        "overflow": 0,
+        "fonts": "loaded",
+        "consoleErrors": [],
+        "pageErrors": [],
+        "failed": [],
+        "ok": true
+      },
+      "/ja/blog/refining-my-site-with-claude/": {
+        "title": "再構築のあと：Claude でサイトを磨き上げる — Qingze Luo",
+        "h1": "再構築のあと：Claude でサイトを磨き上げる",
+        "overflow": 0,
+        "fonts": "loaded",
+        "consoleErrors": [],
+        "pageErrors": [],
+        "failed": [],
+        "ok": true
+      },
+      "/ko/blog/refining-my-site-with-claude/": {
+        "title": "재구축 이후: Claude로 제 사이트 다듬기 — Qingze Luo",
+        "h1": "재구축 이후: Claude로 제 사이트 다듬기",
+        "overflow": 0,
+        "fonts": "loaded",
+        "consoleErrors": [],
+        "pageErrors": [],
+        "failed": [],
+        "ok": true
+      },
       "/feed/": {
         "title": "RSS feed — Qingze Luo",
         "h1": "RSS feed",
@@ -2802,6 +2922,46 @@
       "/ko/blog/before-4-0/": {
         "title": "잠깐, 명조 4.0에 몽저우가 없다고?! 수이수이와의 데이트는 어쩌고?! — Qingze Luo",
         "h1": "잠깐, 명조 4.0에 몽저우가 없다고?! 수이수이와의 데이트는 어쩌고?!",
+        "overflow": 0,
+        "fonts": "loaded",
+        "consoleErrors": [],
+        "pageErrors": [],
+        "failed": [],
+        "ok": true
+      },
+      "/blog/refining-my-site-with-claude/": {
+        "title": "After the rebuild: refining my site with Claude — Qingze Luo",
+        "h1": "After the rebuild: refining my site with Claude",
+        "overflow": 0,
+        "fonts": "loaded",
+        "consoleErrors": [],
+        "pageErrors": [],
+        "failed": [],
+        "ok": true
+      },
+      "/zh/blog/refining-my-site-with-claude/": {
+        "title": "重建之后：用 Claude 打磨我的网站 — Qingze Luo",
+        "h1": "重建之后：用 Claude 打磨我的网站",
+        "overflow": 0,
+        "fonts": "loaded",
+        "consoleErrors": [],
+        "pageErrors": [],
+        "failed": [],
+        "ok": true
+      },
+      "/ja/blog/refining-my-site-with-claude/": {
+        "title": "再構築のあと：Claude でサイトを磨き上げる — Qingze Luo",
+        "h1": "再構築のあと：Claude でサイトを磨き上げる",
+        "overflow": 0,
+        "fonts": "loaded",
+        "consoleErrors": [],
+        "pageErrors": [],
+        "failed": [],
+        "ok": true
+      },
+      "/ko/blog/refining-my-site-with-claude/": {
+        "title": "재구축 이후: Claude로 제 사이트 다듬기 — Qingze Luo",
+        "h1": "재구축 이후: Claude로 제 사이트 다듬기",
         "overflow": 0,
         "fonts": "loaded",
         "consoleErrors": [],
@@ -3653,6 +3813,46 @@
         "failed": [],
         "ok": true
       },
+      "/blog/refining-my-site-with-claude/": {
+        "title": "After the rebuild: refining my site with Claude — Qingze Luo",
+        "h1": "After the rebuild: refining my site with Claude",
+        "overflow": 0,
+        "fonts": "loaded",
+        "consoleErrors": [],
+        "pageErrors": [],
+        "failed": [],
+        "ok": true
+      },
+      "/zh/blog/refining-my-site-with-claude/": {
+        "title": "重建之后：用 Claude 打磨我的网站 — Qingze Luo",
+        "h1": "重建之后：用 Claude 打磨我的网站",
+        "overflow": 0,
+        "fonts": "loaded",
+        "consoleErrors": [],
+        "pageErrors": [],
+        "failed": [],
+        "ok": true
+      },
+      "/ja/blog/refining-my-site-with-claude/": {
+        "title": "再構築のあと：Claude でサイトを磨き上げる — Qingze Luo",
+        "h1": "再構築のあと：Claude でサイトを磨き上げる",
+        "overflow": 0,
+        "fonts": "loaded",
+        "consoleErrors": [],
+        "pageErrors": [],
+        "failed": [],
+        "ok": true
+      },
+      "/ko/blog/refining-my-site-with-claude/": {
+        "title": "재구축 이후: Claude로 제 사이트 다듬기 — Qingze Luo",
+        "h1": "재구축 이후: Claude로 제 사이트 다듬기",
+        "overflow": 0,
+        "fonts": "loaded",
+        "consoleErrors": [],
+        "pageErrors": [],
+        "failed": [],
+        "ok": true
+      },
       "/feed/": {
         "title": "RSS feed — Qingze Luo",
         "h1": "RSS feed",
@@ -4488,6 +4688,46 @@
       "/ko/blog/before-4-0/": {
         "title": "잠깐, 명조 4.0에 몽저우가 없다고?! 수이수이와의 데이트는 어쩌고?! — Qingze Luo",
         "h1": "잠깐, 명조 4.0에 몽저우가 없다고?! 수이수이와의 데이트는 어쩌고?!",
+        "overflow": 0,
+        "fonts": "loaded",
+        "consoleErrors": [],
+        "pageErrors": [],
+        "failed": [],
+        "ok": true
+      },
+      "/blog/refining-my-site-with-claude/": {
+        "title": "After the rebuild: refining my site with Claude — Qingze Luo",
+        "h1": "After the rebuild: refining my site with Claude",
+        "overflow": 0,
+        "fonts": "loaded",
+        "consoleErrors": [],
+        "pageErrors": [],
+        "failed": [],
+        "ok": true
+      },
+      "/zh/blog/refining-my-site-with-claude/": {
+        "title": "重建之后：用 Claude 打磨我的网站 — Qingze Luo",
+        "h1": "重建之后：用 Claude 打磨我的网站",
+        "overflow": 0,
+        "fonts": "loaded",
+        "consoleErrors": [],
+        "pageErrors": [],
+        "failed": [],
+        "ok": true
+      },
+      "/ja/blog/refining-my-site-with-claude/": {
+        "title": "再構築のあと：Claude でサイトを磨き上げる — Qingze Luo",
+        "h1": "再構築のあと：Claude でサイトを磨き上げる",
+        "overflow": 0,
+        "fonts": "loaded",
+        "consoleErrors": [],
+        "pageErrors": [],
+        "failed": [],
+        "ok": true
+      },
+      "/ko/blog/refining-my-site-with-claude/": {
+        "title": "재구축 이후: Claude로 제 사이트 다듬기 — Qingze Luo",
+        "h1": "재구축 이후: Claude로 제 사이트 다듬기",
         "overflow": 0,
         "fonts": "loaded",
         "consoleErrors": [],

@@ -13,6 +13,7 @@ const pages = [
   '/projects/liuxi/', '/zh/projects/liuxi/', '/ja/projects/liuxi/', '/ko/projects/liuxi/',
   '/blog/', '/zh/blog/', '/ja/blog/', '/ko/blog/',
   '/blog/before-4-0/', '/zh/blog/before-4-0/', '/ja/blog/before-4-0/', '/ko/blog/before-4-0/',
+  '/blog/refining-my-site-with-claude/', '/zh/blog/refining-my-site-with-claude/', '/ja/blog/refining-my-site-with-claude/', '/ko/blog/refining-my-site-with-claude/',
   '/feed/', '/zh/feed/', '/ja/feed/', '/ko/feed/',
   ...['/explore/', ...PAGES.map((page) => href(page.id))].flatMap((path) => ['', '/zh', '/ja', '/ko'].map((locale) => locale + path)),
 ];

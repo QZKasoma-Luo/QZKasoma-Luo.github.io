@@ -25,7 +25,7 @@ page.on('console', (msg) => { if (msg.type() === 'error') errors.push(msg.text()
 page.on('pageerror', (err) => errors.push(String(err)));
 
 await page.goto(`${base}blog/?intro=off`, { waitUntil: 'networkidle' });
-check('all posts are listed', (await visiblePosts(page)) === 6, `${await visiblePosts(page)} visible`);
+check('all posts are listed', (await visiblePosts(page)) === 7, `${await visiblePosts(page)} visible`);
 
 await page.click('[data-blog-filter="life"]');
 check('life filter keeps the life post', (await visiblePosts(page)) === 1, `${await visiblePosts(page)} visible`);
@@ -38,17 +38,17 @@ check('life filter is pressed', (await page.getAttribute('[data-blog-filter="lif
 check('all filter is released', (await page.getAttribute('[data-blog-filter="all"]', 'aria-pressed')) === 'false');
 
 await page.click('[data-blog-filter="all"]');
-check('all filter restores every post', (await visiblePosts(page)) === 6);
+check('all filter restores every post', (await visiblePosts(page)) === 7);
 
 await page.click('[data-blog-filter="course"]');
 check('course filter keeps the course notes', (await visiblePosts(page)) === 4);
 check('message stays hidden while posts match', !(await emptyShown(page)));
 
 await page.click('[data-blog-filter="project"]');
-check('project filter keeps the project post', (await visiblePosts(page)) === 1);
-check('project filter shows the right post', await page.evaluate(() => {
-  const visible = [...document.querySelectorAll('#blog-posts .post')].find((el) => !el.hidden);
-  return Boolean(visible && /Picking up a site/.test(visible.textContent ?? ''));
+check('project filter keeps the project posts', (await visiblePosts(page)) === 2);
+check('project filter shows the right posts', await page.evaluate(() => {
+  const visible = [...document.querySelectorAll('#blog-posts .post')].filter((el) => !el.hidden).map((el) => el.textContent ?? '').join(' ');
+  return /Picking up a site/.test(visible) && /After the rebuild/.test(visible);
 }));
 
 await page.click('[data-blog-filter="all"]');
@@ -58,15 +58,18 @@ check('search narrows to one post', (await visiblePosts(page)) === 1);
 await page.fill('#blog-search', 'kruskal');
 check('search matches the description', (await visiblePosts(page)) === 1);
 
-await page.fill('#blog-search', 'air-gapped');
-check('search finds the new project post', (await visiblePosts(page)) === 1);
+await page.fill('#blog-search', 'v4.1 flash');
+check('search finds the DeepSeek project post', (await visiblePosts(page)) === 1);
+
+await page.fill('#blog-search', 'claude');
+check('search finds the Claude project post', (await visiblePosts(page)) === 1);
 
 await page.fill('#blog-search', 'no-such-post-xyz');
 check('unmatched search shows the message', (await visiblePosts(page)) === 0 && (await emptyShown(page)));
 
 await page.fill('#blog-search', '');
 await page.click('[data-blog-filter="all"]');
-check('clearing restores every post', (await visiblePosts(page)) === 6);
+check('clearing restores every post', (await visiblePosts(page)) === 7);
 
 await page.goto(`${base}zh/blog/?intro=off`, { waitUntil: 'networkidle' });
 check('zh labels match their categories', await page.evaluate(() =>

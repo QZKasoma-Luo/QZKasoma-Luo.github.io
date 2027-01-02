@@ -1,6 +1,6 @@
 ---
 title: "Picking up a site I left in 2023"
-description: "A personal site untouched since 2023, rebuilt and kept alive with a locally deployed, air-gapped DeepSeek on a Mac mini."
+description: "A personal site untouched since 2023, rebuilt and kept alive from an isolated Mac mini with DeepSeek V4.1 Flash through the DeepSeek API."
 date: 2026-11-15
 tags: [Astro, DeepSeek, Workflow, Accessibility]
 category: project
@@ -23,9 +23,9 @@ The visual direction changed too: warm archival paper, near-black ink, a touch o
 
 English is the source. Simplified Chinese and Japanese are generated at build time, with every translated string cached in the repository, so CI needs no API key. Three static sites, each with its own RSS feed.
 
-## Letting the local DeepSeek do the work
+## Letting DeepSeek do the work
 
-Most of the execution on this rebuild was not typed line by line by me. The model runs locally on an air-gapped Mac mini (M-series chip, quietly humming along), connected through DeepSeek Harness into an agent that can actually do things: read the repository docs, edit files, run `npm run check` and the build, drive Playwright to screenshot and click through three browsers, run axe for accessibility, and hand me the results.
+Most of the execution on this rebuild was not typed line by line by me. DeepSeek Harness runs on an isolated Mac mini (M-series chip, quietly humming along) and turns DeepSeek V4.1 Flash, called through the DeepSeek API, into an agent that can actually do things: read the repository docs, edit files, run `npm run check` and the build, drive Playwright to screenshot and click through three browsers, run axe for accessibility, and hand me the results.
 
 My job was closer to editing and signing off: is this content true, are the dates and roles right, do we keep this design, can this change be pushed. The model is good at finishing repetitive checks (like 90 page, viewport, and browser combinations in regression) and at producing a working patch once I describe the problem. But it does not know which parts of my experience are real, so anything factual gets my signature.
 
