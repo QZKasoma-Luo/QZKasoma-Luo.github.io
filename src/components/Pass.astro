@@ -41,7 +41,7 @@ const strap = 'QINGZE LUO';
     <div class="pass-pair">
       <div class="pass-row">
         <span class="key">Availability</span>
-        <p>{site.availability}</p>
+        <p>{site.availability.split(/(co-op)/).map((part, i) => (i % 2 ? <span class="nb">{part}</span> : part))}</p>
       </div>
       <div class="pass-row">
         <span class="key">Based in</span>

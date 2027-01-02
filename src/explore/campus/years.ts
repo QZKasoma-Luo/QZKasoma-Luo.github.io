@@ -33,7 +33,7 @@ export const STOPS: Stop[] = [
   { id: 'back', at: month(2023, 8), year: '2023', place: 'engineering' },
   { id: 'degree', at: month(2025, 6), year: '2025', place: 'fountain' },
   { id: 'masters', at: month(2025, 9), year: '2025', place: 'engineering' },
-  { id: 'next', at: month(2027, 1), year: '2027' },
+  { id: 'next', at: month(2027, 5), year: '2027' },
 ];
 /** The stop whose time a month falls in. */
 export const spell = (months: number) => [...STOPS].reverse().find((s) => months >= s.at - 0.01) ?? STOPS[0];

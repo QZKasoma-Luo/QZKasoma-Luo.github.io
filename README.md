@@ -2,7 +2,7 @@
 
 Personal site for **Qingze Luo** — a graduate student in Electrical and Computer Engineering
 at the University of Victoria, with a BSc in Computer Science, looking for co-op work
-starting January 2027 across security, privacy, IT audit, and software development/testing.
+starting May 2027 across security, privacy, IT audit, and software development/testing.
 
 Live site: <https://qzkasoma-luo.github.io>
 
@@ -102,7 +102,7 @@ Edit `src/data/site.yaml`:
 ```yaml
 site:
   name: Qingze Luo
-  availability: Open to co-op · January 2027
+  availability: Looking for a co-op from May 2027
   tagline: ...
   focus: [Security, Privacy, IT audit, Software development & testing]
   socials:

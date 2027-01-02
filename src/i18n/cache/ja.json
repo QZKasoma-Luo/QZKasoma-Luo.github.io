@@ -130,6 +130,7 @@
     "— home": "— ホーム",
     "(To be Continued…)": "（続く…）",
     "© 2026 Qingze Luo. Built with care.": "© 2026 Qingze Luo. 心を込めて制作。",
+    "© 2027 Qingze Luo. Built with care.": "© 2027 Qingze Luo. 心を込めて制作。",
     "← All projects": "← すべてのプロジェクト",
     "← All research": "← 研究一覧へ",
     "← All writing": "← すべての記事",
@@ -505,6 +506,7 @@
     "Human-Computer Interaction Summary 1": "人間とコンピュータのインタラクション まとめ 1",
     "Human-Computer Interaction Summary 1 — Qingze Luo": "ヒューマン・コンピュータ・インタラクション まとめ 1 — Qingze Luo",
     "I am a co-author of a <a href=\"/research/ieee-access-iout-ddos/\">paper in IEEE Access</a> on finding and predicting this kind of attack in underwater networks with machine learning. The network here is a toy. Its guard only counts messages, which is far simpler than the methods in the paper, and it shows why counting is not enough.": "私は、水中ネットワークでのこの種の攻撃を、機械学習で検出し予測する <a href=\"/research/ieee-access-iout-ddos/\">IEEE Access の論文</a>の共著者です。ここにあるのは、おもちゃのネットワークです。ガードはメッセージを数えるだけで、論文の手法よりはるかに単純です。そして、数えるだけでは足りない理由がわかります。",
+    "I am looking for a co-op that starts here.": "ここから始まる co-op を探しています。",
     "I built the lock first because all three features will store data behind it. I still need to\ntry it on my demo phone before calling this part done.": "三つの機能はいずれもこのロックの背後にデータを保存するため、最初にロックを実装しました。この部分を完了とする前に、デモ用の端末で試す必要があります。",
     "I do my graduate work at the University of Victoria, on this coast.": "この海岸の街にある University of Victoria の大学院で学んでいます。",
     "I don’t write the code. Claude Code agents do: the game, the engine patches, the scripts that\nbuild the models, textures and sounds, and the writing. My part is direction. I decide what the\ngame should be, play every build, and say what stays and what goes. In the busiest round,\nseventeen lines of work ran at once, each on its own branch. From 21 November to 28 December\n2026 that came to 3,796 commits.": "コードを書いているのは私ではなく、Claude Code のエージェントです。ゲーム本体、エンジンのパッチ、モデルやテクスチャやサウンドを作るスクリプト、そして文章も彼らが書いています。私の役割はディレクションです。ゲームがどうあるべきかを決め、すべてのビルドをプレイし、何を残して何を削るかを決めます。いちばん忙しかった回には17本の作業ラインが同時に動き、それぞれ別のブランチで進みました。2026年11月21日から12月28日までで、合計3,796コミットになりました。",
@@ -515,6 +517,8 @@
     "I start Computer Science at UVic. The yellow buildings are engineering and computer science.": "UVic でコンピュータサイエンスを学び始めます。黄色の建物は、工学とコンピュータサイエンスの棟です。",
     "I start the MASc in Electrical and Computer Engineering, and work in the SOLIDS Lab.": "電気・コンピュータ工学の修士課程（MASc）が始まり、SOLIDS Lab で働いています。",
     "I’m looking for <span class=\"nb\" data-astro-cid-lcdefpme=\"\">co-op</span> work starting in January 2027 — security, privacy, IT audit, or software development and testing.": "2027年1月から開始できる <span class=\"nb\" data-astro-cid-lcdefpme=\"\">co-op</span> の仕事を探しています。セキュリティ、プライバシー、IT audit、またはソフトウェア開発・テストの分野です。",
+    "I’m looking for <span class=\"nb\" data-astro-cid-lcdefpme=\"\">co-op</span> work starting in May 2027 — security, privacy, IT audit, or software development and testing.": "2027年5月から開始できる <span class=\"nb\" data-astro-cid-lcdefpme=\"\">co-op</span> の仕事を探しています。セキュリティ、プライバシー、IT audit、またはソフトウェア開発・テストの分野です。",
+    "I’m looking for a co-op starting in <strong>May 2027</strong>, with a focus on security, privacy, IT audit, and software development and testing. I care about work that is careful, reproducible, and honest about its limits.": "私は<strong>2027年5月</strong>から始まるco-opを探しており、セキュリティ、プライバシー、IT audit、ソフトウェア開発・テストに重点を置いています。丁寧で再現可能、かつ限界について正直な仕事を大切にしています。",
     "I’m looking for co-op work starting in January 2027 — security, privacy, IT audit, or software development and testing.": "2027年1月から開始できるco-opの仕事を探しています。セキュリティ、プライバシー、IT audit、またはソフトウェア開発・テストの分野です。",
     "I’m preparing for co-op opportunities starting in <strong>January 2027</strong>, with a focus on security, privacy, IT audit, and software development and testing. I care about work that is careful, reproducible, and honest about its limits.": "私は<strong>2027年1月</strong>から始まるco-opの機会に備えており、セキュリティ、プライバシー、IT audit、ソフトウェア開発・テストに重点を置いています。丁寧で再現可能、かつ限界について正直な仕事を大切にしています。",
     "I’m Qingze, a graduate student in Electrical and Computer Engineering at the University of Victoria, with a BSc in Computer Science. My interests sit where <strong>security, privacy, and software engineering</strong> meet: understanding how systems handle sensitive data, testing whether they behave as intended, and writing down what I find.": "私はQingzeです。University of Victoriaの電気・コンピュータ工学専攻の大学院生で、コンピュータサイエンスの学士号を取得しています。私の関心は<strong>セキュリティ、プライバシー、ソフトウェアエンジニアリング</strong>が交わる領域にあります。システムが機密データをどのように扱うかを理解し、意図したとおりに動作するかをテストし、発見したことを記録しています。",
@@ -614,6 +618,8 @@
     "MASc Electrical &amp; Computer Engineering<small data-astro-cid-lcdefpme=\"\">University of Victoria · BSc Computer Science</small>": "MASc 電気・コンピュータ工学<small data-astro-cid-lcdefpme=\"\">University of Victoria · コンピュータサイエンス学士</small>",
     "Master of Applied Science": "応用科学修士",
     "Master’s degree": "修士課程",
+    "May 2027": "2027年5月",
+    "May 2027: Next: co-op": "2027年5月：次は co-op",
     "Memory": "メモリ",
     "Messages a minute": "毎分のメッセージ数",
     "messages in 12 seconds": "件 / 12秒",
@@ -660,6 +666,7 @@
     "Nicholson Manufacturing, Sidney · Sep–Dec 2022": "Nicholson Manufacturing、Sidney · 2022年9月〜12月",
     "Nine posters about my projects and the places I know. Each has one part you can move. Pull the line, take the inks apart, or keep one as a picture.": "私のプロジェクトと、なじみのある場所についての九枚のポスター。どれにも動かせる部分が一つあります。ロープを引いたり、インクを分けたり、画像として保存したりできます。",
     "Nine sheets about my projects and places. Each has a part you can move. Pull the line sideways for the next one.": "私のプロジェクトと、なじみのある場所についての九枚です。どれにも動かせる部分があります。ロープを横に引くと、次の一枚が来ます。",
+    "Nine sheets in two inks each, hanging on a line, the front one for my game Liuxi. Every one has a part that moves.": "二色刷りの九枚が、一本のロープに掛かっています。いちばん手前は、私のゲーム Liuxi のポスターです。どれにも動く部分があります。",
     "Nine sheets in two inks each, hanging on a line. Every one has a part that moves.": "二色刷りの九枚が、一本のロープに掛かっています。どれにも動く部分があります。",
     "No deployment claim.": "公開済みであるとの主張は行いません。",
     "No posts match these filters.": "条件に一致する記事はありません。",
@@ -764,6 +771,7 @@
     "Qingze Luo — Security, Privacy & Software Engineering": "Qingze Luo — セキュリティ、プライバシー、ソフトウェアエンジニアリング",
     "Qingze Luo — writing": "Qingze Luo — 執筆",
     "Qingze Luo — Writing": "Qingze Luo — 執筆",
+    "Qingze Luo is a graduate student in Electrical and Computer Engineering at the University of Victoria, with a BSc in Computer Science. He works across security, privacy, IT audit, and software development and testing, and is looking for a co-op starting May 2027.": "Qingze LuoはUniversity of VictoriaのElectrical and Computer Engineeringの大学院生で、Computer Scienceの学士号を取得しています。セキュリティ、プライバシー、IT audit、ソフトウェア開発・テストに携わっており、2027年5月から始まるco-opを探しています。",
     "Qingze Luo is a graduate student in Electrical and Computer Engineering at the University of Victoria, with a BSc in Computer Science. He works across security, privacy, IT audit, and software development and testing, and is open to co-op opportunities starting January 2027.": "Qingze LuoはUniversity of VictoriaのElectrical and Computer Engineeringの大学院生で、Computer Scienceの学士号を取得しています。セキュリティ、プライバシー、IT audit、ソフトウェア開発・テストに携わっており、2027年1月開始のco-opの機会を受け付けています。",
     "Qingze Luo's pig avatar": "Qingze Luoのブタのアバター",
     "Qingzhou bridge": "青州橋",
@@ -1179,6 +1187,7 @@
     "穗穗 &amp; 秧秧 · official art · © KURO GAMES": "穗穗 &amp; 秧秧 · 公式アート · © KURO GAMES",
     "穗穗 and 秧秧 standing together, with a blue bird flying between them": "穗穗と秧秧が並んで立ち、その間を青い鳥が飛んでいる",
     "穗穗 with long blonde hair, holding a folding fan painted with a landscape, in a white, black, and gold outfit": "長い金髪の穗穗が、山水画が描かれた扇子を手に、白・黒・金の衣装をまとっています",
-    "Nine sheets in two inks each, hanging on a line, the front one for my game Liuxi. Every one has a part that moves.": "二色刷りの九枚が、一本のロープに掛かっています。いちばん手前は、私のゲーム Liuxi のポスターです。どれにも動く部分があります。"
+    "Looking for a <span class=\"nb\" data-astro-cid-ge2uvauf=\"\">co-op</span> from May 2027": "2027年5月からの<span class=\"nb\" data-astro-cid-ge2uvauf=\"\">co-op</span>を探しています",
+    "Looking for a <span class=\"nb\" data-astro-cid-cm3dasru=\"\">co-op</span> from May 2027": "2027年5月からの<span class=\"nb\" data-astro-cid-cm3dasru=\"\">co-op</span>を探しています"
   }
 }

@@ -105,6 +105,7 @@
     "— home": "— 홈",
     "(To be Continued…)": "(계속…)",
     "© 2026 Qingze Luo. Built with care.": "© 2026 Qingze Luo. 정성껏 제작했습니다.",
+    "© 2027 Qingze Luo. Built with care.": "© 2027 Qingze Luo. 정성껏 제작했습니다.",
     "← All projects": "← 모든 프로젝트",
     "← All research": "← 전체 연구",
     "← Back to blog": "← 블로그로 돌아가기",
@@ -464,6 +465,7 @@
     "Human-Computer Interaction Summary 1": "인간-컴퓨터 상호작용 요약 1",
     "Human-Computer Interaction Summary 1 — Qingze Luo": "인간-컴퓨터 상호작용 요약 1 — Qingze Luo",
     "I am a co-author of a <a href=\"/research/ieee-access-iout-ddos/\">paper in IEEE Access</a> on finding and predicting this kind of attack in underwater networks with machine learning. The network here is a toy. Its guard only counts messages, which is far simpler than the methods in the paper, and it shows why counting is not enough.": "저는 수중 네트워크에서 이런 공격을 머신러닝으로 탐지하고 예측하는 <a href=\"/research/ieee-access-iout-ddos/\">IEEE Access 논문</a>의 공저자입니다. 여기의 네트워크는 장난감입니다. 가드는 메시지를 세기만 하므로 논문의 방법보다 훨씬 단순하며, 세는 것만으로는 왜 부족한지 보여 줍니다.",
+    "I am looking for a co-op that starts here.": "이때부터 시작하는 co-op을 찾고 있습니다.",
     "I built the lock first because all three features will store data behind it. I still need to\ntry it on my demo phone before calling this part done.": "세 기능 모두 잠금 뒤에 데이터를 저장할 것이므로 잠금을 먼저 만들었습니다. 이 부분을 완료라고 부르기 전에 아직 데모용 휴대폰에서 시험해 봐야 합니다.",
     "I do my graduate work at the University of Victoria, on this coast.": "이 해안 도시에 있는 University of Victoria에서 대학원 과정을 밟고 있습니다.",
     "I don’t write the code. Claude Code agents do: the game, the engine patches, the scripts that\nbuild the models, textures and sounds, and the writing. My part is direction. I decide what the\ngame should be, play every build, and say what stays and what goes. In the busiest round,\nseventeen lines of work ran at once, each on its own branch. From 21 November to 28 December\n2026 that came to 3,796 commits.": "저는 코드를 쓰지 않습니다. Claude Code 에이전트들이 씁니다. 게임, 엔진 패치, 모델과 텍스처와 사운드를 만드는 스크립트, 그리고 글까지요. 제 몫은 디렉팅입니다. 게임이 어떤 모습이어야 하는지 정하고, 모든 빌드를 직접 플레이하며, 무엇을 남기고 무엇을 뺄지 결정합니다. 가장 바빴던 라운드에는 열일곱 갈래의 작업이 동시에 진행되었고, 각각 별도의 브랜치에서 돌아갔습니다. 2026년 11월 21일부터 12월 28일까지 커밋은 모두 3,796개였습니다.",
@@ -474,6 +476,8 @@
     "I start Computer Science at UVic. The yellow buildings are engineering and computer science.": "UVic에서 컴퓨터 과학 공부를 시작합니다. 노란 건물은 공학과 컴퓨터 과학 건물입니다.",
     "I start the MASc in Electrical and Computer Engineering, and work in the SOLIDS Lab.": "전기 및 컴퓨터 공학 석사 과정(MASc)을 시작하고, SOLIDS Lab에서 일합니다.",
     "I’m looking for <span class=\"nb\" data-astro-cid-lcdefpme=\"\">co-op</span> work starting in January 2027 — security, privacy, IT audit, or software development and testing.": "2027년 1월부터 시작하는 <span class=\"nb\" data-astro-cid-lcdefpme=\"\">co-op</span> 근무를 찾고 있습니다. 보안, 프라이버시, IT audit, 또는 소프트웨어 개발 및 테스트 분야입니다.",
+    "I’m looking for <span class=\"nb\" data-astro-cid-lcdefpme=\"\">co-op</span> work starting in May 2027 — security, privacy, IT audit, or software development and testing.": "2027년 5월부터 시작하는 <span class=\"nb\" data-astro-cid-lcdefpme=\"\">co-op</span> 근무를 찾고 있습니다. 보안, 프라이버시, IT audit, 또는 소프트웨어 개발 및 테스트 분야입니다.",
+    "I’m looking for a co-op starting in <strong>May 2027</strong>, with a focus on security, privacy, IT audit, and software development and testing. I care about work that is careful, reproducible, and honest about its limits.": "저는 <strong>2027년 5월</strong>부터 시작하는 co-op을 찾고 있으며, 보안, 프라이버시, IT audit, 소프트웨어 개발 및 테스트에 중점을 두고 있습니다. 신중하고 재현 가능하며 한계를 솔직히 밝히는 작업을 중요하게 생각합니다.",
     "I’m looking for co-op work starting in January 2027 — security, privacy, IT audit, or software development and testing.": "2027년 1월부터 시작하는 co-op 근무를 찾고 있습니다. 보안, 프라이버시, IT audit, 또는 소프트웨어 개발 및 테스트 분야입니다.",
     "I’m preparing for co-op opportunities starting in <strong>January 2027</strong>, with a focus on security, privacy, IT audit, and software development and testing. I care about work that is careful, reproducible, and honest about its limits.": "저는 <strong>2027년 1월</strong>부터 시작하는 co-op 기회를 준비하고 있으며, 보안, 프라이버시, IT audit, 소프트웨어 개발 및 테스트에 중점을 두고 있습니다. 신중하고 재현 가능하며 한계를 솔직히 밝히는 작업을 중요하게 생각합니다.",
     "I’m Qingze, a graduate student in Electrical and Computer Engineering at the University of Victoria, with a BSc in Computer Science. My interests sit where <strong>security, privacy, and software engineering</strong> meet: understanding how systems handle sensitive data, testing whether they behave as intended, and writing down what I find.": "저는 University of Victoria에서 Electrical and Computer Engineering 대학원 과정을 밟고 있는 Qingze이며, Computer Science 학사 학위를 보유하고 있습니다. 저의 관심은 <strong>보안, 프라이버시, 소프트웨어 엔지니어링</strong>이 교차하는 지점에 있습니다. 시스템이 민감한 데이터를 어떻게 처리하는지 이해하고, 의도한 대로 동작하는지 테스트하며, 발견한 내용을 기록합니다.",
@@ -569,6 +573,8 @@
     "MASc Electrical &amp; Computer Engineering": "MASc Electrical &amp; Computer Engineering",
     "Master of Applied Science": "응용과학 석사",
     "Master’s degree": "석사 과정",
+    "May 2027": "2027년 5월",
+    "May 2027: Next: co-op": "2027년 5월: 다음은 co-op",
     "Memory": "메모리",
     "Messages a minute": "분당 메시지 수",
     "messages in 12 seconds": "건 / 12초",
@@ -613,6 +619,7 @@
     "Nicholson Manufacturing, Sidney · Sep–Dec 2022": "Nicholson Manufacturing, Sidney · 2022년 9월~12월",
     "Nine posters about my projects and the places I know. Each has one part you can move. Pull the line, take the inks apart, or keep one as a picture.": "제 프로젝트와 제가 아는 곳에 관한 포스터 아홉 장입니다. 저마다 움직일 수 있는 부분이 하나 있습니다. 줄을 당기거나, 잉크를 떼어 내거나, 그림으로 저장해 보세요.",
     "Nine sheets about my projects and places. Each has a part you can move. Pull the line sideways for the next one.": "제 프로젝트와 제가 아는 곳에 관한 아홉 장입니다. 저마다 움직일 수 있는 부분이 있습니다. 줄을 옆으로 당기면 다음 장이 나옵니다.",
+    "Nine sheets in two inks each, hanging on a line, the front one for my game Liuxi. Every one has a part that moves.": "두 가지 잉크로 찍은 아홉 장이 줄에 걸려 있습니다. 맨 앞의 한 장은 제 게임 류시의 포스터입니다. 저마다 움직이는 부분이 있습니다.",
     "Nine sheets in two inks each, hanging on a line. Every one has a part that moves.": "두 가지 잉크로 찍은 아홉 장이 줄에 걸려 있습니다. 저마다 움직이는 부분이 있습니다.",
     "No deployment claim.": "배포 주장은 없습니다.",
     "No posts match these filters.": "이 필터와 일치하는 글이 없습니다.",
@@ -714,6 +721,7 @@
     "Qingze Luo": "Qingze Luo",
     "Qingze Luo — Blog": "Qingze Luo — 블로그",
     "Qingze Luo — Security, Privacy & Software Engineering": "Qingze Luo — 보안, 프라이버시 및 소프트웨어 엔지니어링",
+    "Qingze Luo is a graduate student in Electrical and Computer Engineering at the University of Victoria, with a BSc in Computer Science. He works across security, privacy, IT audit, and software development and testing, and is looking for a co-op starting May 2027.": "Qingze Luo는 University of Victoria에서 전기 및 컴퓨터 공학 석사 과정에 재학 중이며, 컴퓨터 과학 학사 학위를 보유하고 있습니다. 보안, 프라이버시, IT audit, 소프트웨어 개발 및 테스트 전반에서 일하며, 2027년 5월부터 시작하는 co-op을 찾고 있습니다.",
     "Qingze Luo is a graduate student in Electrical and Computer Engineering at the University of Victoria, with a BSc in Computer Science. He works across security, privacy, IT audit, and software development and testing, and is open to co-op opportunities starting January 2027.": "Qingze Luo는 University of Victoria에서 전기 및 컴퓨터 공학 석사 과정에 재학 중이며, 컴퓨터 과학 학사 학위를 보유하고 있습니다. 보안, 프라이버시, IT audit, 소프트웨어 개발 및 테스트 전반에서 일하며, 2027년 1월부터 시작하는 co-op 기회에 열려 있습니다.",
     "Qingze Luo's pig avatar": "Qingze Luo의 돼지 아바타",
     "Qingzhou bridge": "칭저우교",
@@ -1117,6 +1125,7 @@
     "穗穗 &amp; 秧秧 · official art · © KURO GAMES": "穗穗 &amp; 秧秧 · 공식 일러스트 · © KURO GAMES",
     "穗穗 and 秧秧 standing together, with a blue bird flying between them": "함께 서 있는 穗穗와 秧秧, 그 사이로 푸른 새가 날아간다",
     "穗穗 with long blonde hair, holding a folding fan painted with a landscape, in a white, black, and gold outfit": "긴 금발에 산수화가 그려진 접부채를 든 穗穗, 흰색·검은색·금색 의상",
-    "Nine sheets in two inks each, hanging on a line, the front one for my game Liuxi. Every one has a part that moves.": "두 가지 잉크로 찍은 아홉 장이 줄에 걸려 있습니다. 맨 앞의 한 장은 제 게임 류시의 포스터입니다. 저마다 움직이는 부분이 있습니다."
+    "Looking for a <span class=\"nb\" data-astro-cid-ge2uvauf=\"\">co-op</span> from May 2027": "2027년 5월부터 시작하는 <span class=\"nb\" data-astro-cid-ge2uvauf=\"\">co-op</span>을 찾고 있습니다",
+    "Looking for a <span class=\"nb\" data-astro-cid-cm3dasru=\"\">co-op</span> from May 2027": "2027년 5월부터 시작하는 <span class=\"nb\" data-astro-cid-cm3dasru=\"\">co-op</span>을 찾고 있습니다"
   }
 }

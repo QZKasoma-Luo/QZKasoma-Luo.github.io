@@ -40,7 +40,7 @@ const stops = [
     </div>
     <p class="lead">{site.tagline}</p>
     <div class="hero-actions">
-      <a class="btn btn-solid" href="#contact"><span>{site.availability}</span><Icon name="next" /></a>
+      <a class="btn btn-solid" href="#contact"><span>{site.availability.split(/(co-op)/).map((part, i) => (i % 2 ? <span class="nb">{part}</span> : part))}</span><Icon name="next" /></a>
       <a class="btn btn-ghost" href="#projects"><span>See my projects</span></a>
     </div>
 
@@ -353,6 +353,10 @@ const stops = [
     flex-wrap: wrap;
     gap: 10px;
     margin-top: clamp(18px, 3vh, 30px);
+  }
+  /* On a phone the availability takes two lines: make them even. co-op itself never breaks. */
+  .hero-actions .btn > span {
+    text-wrap: balance;
   }
 
   .track {

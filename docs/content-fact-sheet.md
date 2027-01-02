@@ -19,7 +19,7 @@ résumé and direct owner confirmation are the only two bases for that flag.
 | Location | Victoria, BC, Canada | City only; no street address. |
 | GitHub | `https://github.com/QZKasoma-Luo` | Contact link. |
 | LinkedIn | `https://www.linkedin.com/in/qingze/` | Confirmed from the PDF annotation. |
-| Availability | Open to co-op · January 2027 | Owner brief. |
+| Availability | Looking for a co-op from May 2027 | Owner brief. Moved from January 2027 at the owner’s request on 2027-01-01 (“改成 正在寻找May 2027开始的Co-op”). |
 | Focus | Security, privacy, IT audit, software development & testing | Positioning, not a credential. |
 | Education | MASc Electrical and Computer Engineering, University of Victoria, Sep 2025 – present | Current program. |
 | Education | BSc Computer Science, University of Victoria, Sep 2020 – Jun 2025 | Completed degree. |
