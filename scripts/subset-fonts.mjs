@@ -32,7 +32,7 @@ const FACES = {
 /** Everything set in --font-display. Keep in step with the stylesheets. */
 const DISPLAY = [
   'h1', 'h2', 'h3', 'h4', '.kind', '.key', '.btn', '.skip-link', '.back-link', '.sec-link', '.eyebrow',
-  '.nav-links', '.menu-panel > a', '.footer-links', '.stop', '.note a', '.exp-go', '.contact-lead', '.filter-btn', '.dial', '.intro-corner', '.intro-start',
+  '.nav-links', '.menu-panel > a', '.footer-links', '.stop', '.note a', '.exp-go', '.contact-lead', '.filter-btn', '.dial', '.intro-corner', '.intro-start', '.video-play',
   // The Explore pages and their section on the front page
   '.stage-up', '.stage-key', '.mark', '.range', '.more', '.rail-name b', '.hub-row b', '.live-page b', '.campus-note a', '.coasts-caption b',
   '.net-share-text', '.net-say', '.net-strip b', '.line-plan legend b', '.pad-hint', '.pad-clear', '.digits-say', '.digits-cap b',

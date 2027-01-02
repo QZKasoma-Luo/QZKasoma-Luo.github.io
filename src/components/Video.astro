@@ -1,7 +1,7 @@
 ---
 // A video on YouTube. Until play is pressed it is a picture and a link, and nothing comes from
 // YouTube. Then the player comes from youtube-nocookie.com, and the site's music stops for it.
-// Without scripts the button is a link to the video on YouTube.
+// Without scripts the button is a link to the video on YouTube. Neither link starts the music.
 interface Props {
   youtube: string;
   title: string;
@@ -29,7 +29,7 @@ const sizes = '(max-width: 900px) 92vw, 62vw';
   <figcaption>
     <strong data-video-title>{title}</strong>
     <span>The video plays from YouTube, and nothing is loaded from there until you press play.</span>
-    <a href={watch} target="_blank" rel="noreferrer">Watch on YouTube ↗</a>
+    <a href={watch} target="_blank" rel="noreferrer" data-own-sound>Watch on YouTube ↗</a>
   </figcaption>
 </figure>
 

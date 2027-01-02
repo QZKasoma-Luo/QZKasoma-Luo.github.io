@@ -120,7 +120,7 @@ public/
 
 blog 的 `category` 三选一：`life`（个人生活分享）、`course`（课程笔记）、`project`（项目开发心得）；博客列表按它筛选。
 
-当前公开内容：4 段经历、IEEE Access 论文、游戏《流息·风之回廊》（Liuxi: The Wind Cloister，in progress，首页单独一行领头）、CUDA KNN（group）、Flextronics 看板（independent / not deployed）、pigy Android（in progress）、RAG demo（in progress）、4 篇课程笔记 + 2 篇项目复盘 + 1 篇生活随笔。
+当前公开内容：4 段经历、IEEE Access 论文、游戏《流息·风之回廊》（Liuxi: The Wind Cloister，in progress，首页单独一行领头，项目页有 YouTube 试玩视频）、CUDA KNN（group）、Flextronics 看板（independent / not deployed）、pigy Android（in progress）、RAG demo（in progress）、4 篇课程笔记 + 2 篇项目复盘 + 1 篇生活随笔。
 仍是草稿：DP 论文、IoUT 项目（IoUT 已并入 SOLIDS Lab 经历）。
 
 ## 4. 设计系统：野外终端（2026-12）
@@ -370,7 +370,7 @@ CI 不传 `DEEPSEEK_API_KEY`。如果新增英文内容没跑过本地 `npm run 
 2. `npm run shots`（或 `npm run shots -- <项目>`）：裁成 16:9，写出 `public/images/projects/<项目>/<名字>.avif/.webp`（1280 × 720）和 `<名字>-s.avif/.webp`（640 × 360）。一张大图 AVIF 约 50–110 KB；
 3. 在项目的 Markdown 里写 `shots`：`name`、`alt`（给读屏的，写画面里有什么）、`caption`（图下一行字）。按写的顺序显示：第一张通栏，其余两两一排，张数是偶数时最后一张也通栏。点开是大图查看器（左右键、滑动换张，Esc 关），没有脚本时链接直接打开图片；
 4. 想让它领头首页：写 `lead: true`。它排在项目最前面，单独占一行：海报在第一列，标题和简介横跨后面几列，和下面一行的海报对齐；手机上就是货架上的第一张。**首页只放画的海报，不放截图**（哥哥定的），截图只在项目自己的页面上。只有第一个写了 `lead` 的项目领头；
-5. 视频：`video: { youtube: <链接里 11 位的 id>, title: <标题>, cover: <可选，播放前显示哪张截图> }`。不写 `cover` 时用第二张（第一张是画廊开头的大图，页面不以同一张开头两次）；写了就必须是 `shots` 里的名字，否则构建报错。画廊里会去掉这张，同一页不重复。按播放之前页面不向 YouTube 发任何请求；按了才从 youtube-nocookie.com 载入播放器，同时停掉站里的倒计时音乐（`data-own-sound`、`hush()`）。视频的说明文字第一次出现时要跑 `npm run i18n`；
+5. 视频：`video: { youtube: <链接里 11 位的 id>, title: <标题>, cover: <可选，播放前显示哪张截图> }`。不写 `cover` 时用第二张（第一张是画廊开头的大图，页面不以同一张开头两次）；写了就必须是 `shots` 里的名字，否则构建报错。画廊里会去掉这张，同一页不重复。按播放之前页面不向 YouTube 发任何请求；按了才从 youtube-nocookie.com 载入播放器，同时停掉站里的倒计时音乐（`data-own-sound`、`hush()`）；说明里的「Watch on YouTube ↗」也带 `data-own-sound`，第一下点它不会让音乐开始。播放按钮上的字用标题字体：`.video-play` 在 `scripts/subset-fonts.mjs` 的 `DISPLAY` 里（新写一个用 `--font-display` 的样式，也要加进这个列表，不然 `fonts:check` 看不到它的字，那几个字会换成系统字体）。视频的说明文字第一次出现时要跑 `npm run i18n`；
 6. `npm run build && npm run i18n`，看四种语言的项目页和首页，`npm run fonts:check`。
 
 ### 加一篇论文

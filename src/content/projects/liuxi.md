@@ -38,6 +38,9 @@ shots:
   - name: rim
     alt: "Floating islands at dusk above a rolling sea of clouds, with small pieces of land and orange persimmon trees drifting off the edge."
     caption: "The Rim at dusk: a ring of land falling away from the island's edge."
+video:
+  youtube: F-Z-w8qD9Mo
+  title: "Liuxi: The Wind Cloister | An Open World Above the Clouds (Godot, In Development)"
 lead: true
 featured: true
 order: 0
